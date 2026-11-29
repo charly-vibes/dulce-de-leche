@@ -12,12 +12,21 @@ report their age honestly.
 ### Requirement: consistency checks never mutate the working tree
 
 `ddl gates consistency` SHALL run every check in a scratch copy and
-SHALL leave the selected repository's working tree byte-identical.
+SHALL leave the selected repository's working tree byte-identical. The
+run SHALL be hermetic: no network access, no `bd` invocation, no writes
+into nested repositories. A check that would require any of those SHALL
+report `unknown` with the reason.
 
 #### Scenario: the source tree is untouched
 
 - **WHEN** the gate runs on a repository with any set of checks
 - **THEN** a tree hash taken before and after SHALL be equal
+
+#### Scenario: a check needing the network is unknown, not attempted
+
+- **WHEN** a check would require network access to decide
+- **THEN** it SHALL report `unknown` naming the requirement
+- **AND** the run SHALL NOT attempt the access
 
 ### Requirement: a generator must converge
 
@@ -61,21 +70,28 @@ with no producer; absent declarations SHALL be advisory only.
 - **THEN** the gate SHALL emit `no-contract` advisories
 - **AND** SHALL exit 0
 
-### Requirement: a derived artifact must not appear fresher than its sources
+### Requirement: a derived artifact must not predate its source
 
-For declared derivation edges, the gate SHALL report an artifact that
-appears fresher than a chain of its sources allows, naming the artifact
-and the segment that hides the age.
+For every declared `derived_from` edge, the artifact's last change —
+the commit time of the most recent commit touching its path, or mtime
+for an untracked file, marked `untracked` — SHALL be at or after the
+source's last change. Each edge is checked individually, so a chain
+needs no separate walk.
 
-#### Scenario: a chain that hides age is reported
+#### Scenario: a stale derivation is reported with both times
 
-- **WHEN** a declared derived artifact appears fresher than a chain of
-  its sources allows
-- **THEN** the gate SHALL emit one finding naming the artifact and the
-  segment that hides the age
+- **WHEN** a declared artifact's last change is earlier than its
+  source's last change
+- **THEN** the gate SHALL emit one finding naming the artifact, the
+  source, and both times
 
-#### Scenario: an exhausted chain walk is not clean
+#### Scenario: an undeterminable time is unknown, never passing
 
-- **WHEN** the chain walk reaches its depth or time budget
-- **THEN** the gate SHALL report `unknown` with the explored scope
-- **AND** SHALL NOT report the chain as passing
+- **WHEN** either side's last change cannot be determined
+- **THEN** that edge SHALL report `unknown` with the reason
+- **AND** SHALL NOT be counted as passing
+
+#### Scenario: an up-to-date derivation is silent
+
+- **WHEN** the artifact's last change is at or after its source's
+- **THEN** no finding SHALL be emitted for that edge

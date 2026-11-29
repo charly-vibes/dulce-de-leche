@@ -22,12 +22,24 @@ is reported as the manifest's labeled error, never as a finding — the
 same discipline as model documents: a broken declaration is an error,
 not a violation.
 
-**Decision 4 — freshness is compared along declared edges only.** With
-no `derived_from` edge there is no claim to check, so there is no
-finding. This keeps the check honest: it never guesses a chain from
-timestamps or file order.
+**Decision 4 — staleness is a per-EDGE comparison with a defined
+clock.** With no `derived_from` edge there is no claim to check, so
+there is no finding — the check never guesses a relationship from
+timestamps or file order. The clock is defined once: an artifact's
+last change is the author/commit time of its most recent commit touching
+that path, with untracked files falling back to mtime and marked
+`untracked`. The rule is `artifact.last_change ≥ source.last_change`
+for every declared edge; a chain therefore needs no separate walk,
+because its edges are checked individually. Undeterminable times report
+`unknown` with the reason — the same honesty the kernel applies to a
+bounded search.
 
-**Decision 5 — advisory first, blocking after a repo has passed.** A
+**Decision 5 — the run is hermetic.** No network, no `bd` invocation, no
+writes into nested repositories, and nothing outside the scratch copy.
+A check that would need any of those reports `unknown` instead. This is
+what makes the gate safe to run in a pre-commit hook and in CI.
+
+**Decision 6 — advisory first, blocking after a repo has passed.** A
 new fleet gate that blocks on day one gets disabled on day one. Each
 check reports advisory findings until a repo passes a full run; the
 promotion to blocking is recorded in the repo's gate configuration, so
