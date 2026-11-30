@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- e9a9097a0dd73b08255d836cf0c75ff0d0ff13ba openspec: archive fix-agent-instrumentation-check — sync deltas, close DDL-k4s9 as duplicate (2026-11-30T22:39:15Z)
 - 130d89aa90c66c49c9dbc7e7cc2d547fb5998af1 beads: close DDL-64aw — funkalization docs.yml fixed, standard_conformance fully green (2026-11-30T22:28:15Z)
 - 57b5e51320bc57b500d0f1567556c019fcdc1c79 beads: issue-review remediation — metadata, re-anchors, AC/steps sections, fix-agent-instrumentation-check ticket (DDL-k4s9) (2026-11-30T22:21:07Z)
 - 84d241d895576805899ce0414e6e35b54de47775 gates: never duplicate a foreign validation: key; CRLF-safe detect; per-finding doctor fixes (2026-11-30T21:48:04Z)
 - ea09c20267299a32b14d8fbe7453408616c3245c status: refresh brief render and tracked export (closes DDL-f2hd) (2026-11-30T21:29:35Z)
-- 2d1f4364253d51278a418852927af246834e347e gates: stamp beads ticket-schema validation; doctor check ddl.repo.beads-validation (2026-11-30T21:28:03Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: human — owner: charly — reason: human green dow
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-11-30T22:36:16Z | fresh | none |
-| git | present | 2026-11-30T22:28:15Z | fresh | none |
+| git | present | 2026-11-30T22:39:15Z | fresh | none |
 | openspec | present | 2026-11-30T22:35:48Z | fresh | none |
 | whisper | present | 2026-11-27T15:06:02Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | fresh | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-11-30T22:39:04Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-11-30T22:46:44Z; per-source observed_at and staleness are listed above.

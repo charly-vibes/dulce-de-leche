@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-11-30",
-    "generated_at": "2026-11-30T22:39:04.392196708Z",
+    "generated_at": "2026-11-30T22:46:44.956467865Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-11-30T22:28:15Z",
+        "observed_at": "2026-11-30T22:39:15Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -326,6 +326,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "e9a9097a0dd73b08255d836cf0c75ff0d0ff13ba",
+        "committed_at": "2026-11-30T22:39:15Z",
+        "subject": "openspec: archive fix-agent-instrumentation-check — sync deltas, close DDL-k4s9 as duplicate",
+        "outcome": null
+      },
+      {
         "sha": "130d89aa90c66c49c9dbc7e7cc2d547fb5998af1",
         "committed_at": "2026-11-30T22:28:15Z",
         "subject": "beads: close DDL-64aw — funkalization docs.yml fixed, standard_conformance fully green",
@@ -347,12 +353,6 @@
         "sha": "ea09c20267299a32b14d8fbe7453408616c3245c",
         "committed_at": "2026-11-30T21:29:35Z",
         "subject": "status: refresh brief render and tracked export (closes DDL-f2hd)",
-        "outcome": null
-      },
-      {
-        "sha": "2d1f4364253d51278a418852927af246834e347e",
-        "committed_at": "2026-11-30T21:28:03Z",
-        "subject": "gates: stamp beads ticket-schema validation; doctor check ddl.repo.beads-validation",
         "outcome": null
       }
     ],
@@ -381,8 +381,8 @@
         "recent": 195
       }
     },
-    "head_sha": "130d89aa90c66c49c9dbc7e7cc2d547fb5998af1",
-    "source_hash": "ed5ed10a0db090499963ac2f8a60b21f79c48bd8b48ca298b3c48922da22edf0",
+    "head_sha": "e9a9097a0dd73b08255d836cf0c75ff0d0ff13ba",
+    "source_hash": "b7d9103f1627ac09817b3959403e8d866a0e4a322ac4a3b1616d0fb0e52e5d12",
     "warnings": []
   },
   "warnings": [],
