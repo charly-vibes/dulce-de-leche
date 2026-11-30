@@ -12,7 +12,6 @@ none
 
 - DDL-3et — Research: Hegel property-based testing plan (antithesis-research) (status: open; priority: 1; age: 14d)
 - DDL-44k — fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9) (status: open; priority: 1; age: 5d)
-- DDL-64aw — funkalization: fix docs.yml so ddl's standard_conformance s2/s6 go green (pre-push gate red) (status: open; priority: 1; age: 0d)
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 3d; blocked by: DDL-js72, DDL-qfc5)
 - DDL-7a7 — Implement Hegel property tests (status: open; priority: 1; age: 14d; blocked by: DDL-3et)
 - DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 5d)
@@ -25,7 +24,8 @@ none
 - DDL-3av — Fleet-wide: release tarballs ship binaries without the exec bit — curl | tar xz && ./tool fails (status: open; priority: 2; age: 56d)
 - DDL-85p — Standard: testaruda-backed just test recipes across the DDL repos (status: open; priority: 2; age: 45d)
 - DDL-9kz.10 — DESIGN: choose how to reduce pi edit exact-match friction (8.2% of edit calls fail) (status: open; priority: 2; age: 5d)
-(38 more omitted)
+- DDL-9kz.11.1 — docs: fleet-incidents entry - 'session-close protocol invisible to non-pi harnesses' (status: open; priority: 2; age: 5d)
+(37 more omitted)
 
 ## Blocked / waiting
 
@@ -40,10 +40,10 @@ none
 
 - DDL-3et — Research: Hegel property-based testing plan (antithesis-research) (status: open; priority: 1; age: 14d)
 - DDL-44k — fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9) (status: open; priority: 1; age: 5d)
-- DDL-64aw — funkalization: fix docs.yml so ddl's standard_conformance s2/s6 go green (pre-push gate red) (status: open; priority: 1; age: 0d)
 - DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 5d)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 5d)
-(40 more omitted)
+- DDL-arb — vampiro main CI red: openspec validate --all exits 1 in dogfood smoke (status: open; priority: 1; age: 47d)
+(39 more omitted)
 
 ## Parked
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- 57b5e51320bc57b500d0f1567556c019fcdc1c79 beads: issue-review remediation — metadata, re-anchors, AC/steps sections, fix-agent-instrumentation-check ticket (DDL-k4s9) (2026-11-30T22:21:07Z)
 - 84d241d895576805899ce0414e6e35b54de47775 gates: never duplicate a foreign validation: key; CRLF-safe detect; per-finding doctor fixes (2026-11-30T21:48:04Z)
 - ea09c20267299a32b14d8fbe7453408616c3245c status: refresh brief render and tracked export (closes DDL-f2hd) (2026-11-30T21:29:35Z)
 - 2d1f4364253d51278a418852927af246834e347e gates: stamp beads ticket-schema validation; doctor check ddl.repo.beads-validation (2026-11-30T21:28:03Z)
 - 8fbca3a5f0e0d6da38cf62c7f1aa3ac719ab79e4 whisper/wai: session 2026-11-29 knowledge routing + wai close handoff (2026-11-29T13:54:10Z)
-- 6b978139f2353621a9febdd4f5e97f19050c4c26 beads: epic DDL-c7xq 'Fleet consistency: executable cross-artifact gates' (2026-11-29T13:50:02Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: human — owner: charly — reason: human green dow
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-11-30T22:20:38Z | fresh | none |
-| git | present | 2026-11-30T21:48:04Z | fresh | none |
+| beads | present | 2026-11-30T22:27:27Z | fresh | none |
+| git | present | 2026-11-30T22:21:07Z | fresh | none |
 | openspec | present | 2026-11-29T13:50:02Z | fresh | none |
 | whisper | present | 2026-11-27T15:06:02Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | fresh | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-11-30T22:20:58Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-11-30T22:28:07Z; per-source observed_at and staleness are listed above.
