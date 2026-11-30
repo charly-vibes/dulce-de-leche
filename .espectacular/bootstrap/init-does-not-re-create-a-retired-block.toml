@@ -1,0 +1,9 @@
+id = "init-does-not-re-create-a-retired-block"
+description = "Init does not re-create a retired block (fix-agent-instrumentation-check, DDL-ehu/DDL-k4s9)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "test_init_gates_leaves_doctor_repo_checks_clean", timeout_seconds = 120 }]

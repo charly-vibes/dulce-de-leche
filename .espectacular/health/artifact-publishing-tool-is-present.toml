@@ -1,0 +1,9 @@
+id = "artifact-publishing-tool-is-present"
+description = "Artifact-publishing tool is present (fix-agent-instrumentation-check, DDL-ehu/DDL-k4s9)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "test_blocks_check_passes_openspec_config_layout", timeout_seconds = 120 }]

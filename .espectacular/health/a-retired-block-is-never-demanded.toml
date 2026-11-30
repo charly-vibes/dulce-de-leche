@@ -1,0 +1,9 @@
+id = "a-retired-block-is-never-demanded"
+description = "A retired block is never demanded (fix-agent-instrumentation-check, DDL-ehu/DDL-k4s9)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "test_blocks_check_reports_retired_openspec_block_once", timeout_seconds = 120 }]

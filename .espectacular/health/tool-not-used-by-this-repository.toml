@@ -1,0 +1,9 @@
+id = "tool-not-used-by-this-repository"
+description = "Tool not used by this repository (fix-agent-instrumentation-check, DDL-ehu/DDL-k4s9)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "test_blocks_check_skips_openspec_without_dir_or_pin", timeout_seconds = 120 }]

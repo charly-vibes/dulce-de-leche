@@ -1,0 +1,9 @@
+id = "block-publishing-tool-is-missing-its-block"
+description = "Block-publishing tool is missing its block (fix-agent-instrumentation-check, DDL-ehu/DDL-k4s9)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "test_blocks_check_missing_agents_lists_only_block_tools", timeout_seconds = 120 }]

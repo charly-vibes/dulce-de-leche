@@ -1,0 +1,9 @@
+id = "hybrid-openspec-layout"
+description = "Hybrid openspec layout (fix-agent-instrumentation-check, DDL-ehu/DDL-k4s9)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "test_blocks_check_openspec_hybrid_layout_names_config_as_authoritative", timeout_seconds = 120 }]

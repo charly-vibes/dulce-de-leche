@@ -1,0 +1,9 @@
+id = "init-does-not-run-a-tool-s-migration-command"
+description = "Init does not run a tool's migration command (fix-agent-instrumentation-check, DDL-ehu/DDL-k4s9)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "cascade_never_invokes_openspec_update", timeout_seconds = 120 }]

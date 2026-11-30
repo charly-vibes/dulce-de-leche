@@ -1,0 +1,9 @@
+id = "legacy-openspec-layout-is-reported-as-migration-not-failure"
+description = "Legacy openspec layout is reported as migration, not failure (fix-agent-instrumentation-check, DDL-ehu/DDL-k4s9)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "test_blocks_check_openspec_legacy_layout_is_a_migration_warning", timeout_seconds = 120 }]
