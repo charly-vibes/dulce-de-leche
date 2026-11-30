@@ -36,6 +36,9 @@ pub struct WiringReport {
     /// What the canonical beads-semantics AGENTS.md block step did
     /// (DDL-4jvz task 3.3).
     pub beads_semantics: crate::installer::BeadsSemanticsChange,
+    /// What the ticket-schema validation stamp did (write-once; user
+    /// edits to the span win over the default block).
+    pub beads_validation: BeadsValidationChange,
 }
 
 /// Apply the full gates wiring under `repo_root`:
@@ -107,6 +110,16 @@ pub fn apply_gates_wiring_with_sad(
         }
         write(&beads_path, &beads_out)?;
     }
+    // 3b. ticket-schema validation stamp (write-once): appends the
+    // default `validation:` block when no span exists; a user-edited span
+    // (extra fields, different enums) is left alone.
+    let (beads_out, beads_validation) = ensure_beads_validation(read(&beads_path)?.as_deref());
+    if beads_validation == BeadsValidationChange::Written {
+        if let Some(parent) = beads_path.parent() {
+            fs::create_dir_all(parent).map_err(DdlError::from)?;
+        }
+        write(&beads_path, &beads_out)?;
+    }
 
     // 4. stage the JSONL export (and config) so the tracked-export invariant
     // holds — `~/.gitignore` commonly excludes `.beads/`, hence `-f`.
@@ -132,6 +145,7 @@ pub fn apply_gates_wiring_with_sad(
         beads_staged,
         session_protocol,
         beads_semantics,
+        beads_validation,
     })
 }
 

@@ -40,6 +40,11 @@ pub fn print_gates_report(report: &crate::gates::WiringReport) {
         );
     }
     println!("  ✓ .beads/config.yaml: {}", beads_label(report.beads));
+    let validation_label = match report.beads_validation {
+        crate::gates::BeadsValidationChange::Written => "stamped",
+        crate::gates::BeadsValidationChange::Unchanged => "already armed (span owned by the repo)",
+    };
+    println!("  ✓ .beads ticket schema: {validation_label}");
     if report.beads_exported {
         println!("  ✓ .beads/issues.jsonl: exported from existing DB before no-db flip");
     }
@@ -71,7 +76,7 @@ pub fn print_gates_report(report: &crate::gates::WiringReport) {
 fn gates_json_summary(report: &crate::gates::WiringReport) -> String {
     use crate::gates::{BeadsChange, Change, SadGateOutcome};
     format!(
-        "gates wired: lefthook {}, sad {}, gitignore +{} entries, beads {}, export {}, staged +{}, session-protocol {}, beads-semantics {}",
+        "gates wired: lefthook {}, sad {}, gitignore +{} entries, beads {}, export {}, staged +{}, session-protocol {}, beads-semantics {}, ticket-schema {}",
         match report.lefthook {
             Change::Created => "created",
             Change::Updated => "updated",
@@ -99,6 +104,10 @@ fn gates_json_summary(report: &crate::gates::WiringReport) -> String {
             crate::installer::BeadsSemanticsChange::Written => "written",
             crate::installer::BeadsSemanticsChange::Rewritten => "rewritten (drift fixed)",
             crate::installer::BeadsSemanticsChange::Unchanged => "unchanged",
+        },
+        match report.beads_validation {
+            crate::gates::BeadsValidationChange::Written => "stamped",
+            crate::gates::BeadsValidationChange::Unchanged => "unchanged",
         },
     )
 }

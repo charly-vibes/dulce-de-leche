@@ -421,6 +421,58 @@ fn beads_block_absent_passes() {
     assert_eq!(block["level"], json!("pass"), "{block}");
 }
 
+// ===================== beads-validation =====================
+
+/// A beads repo with no validation armed → WARN, fix `ddl init --gates`.
+#[test]
+fn beads_validation_unarmed_warns() {
+    let fixture = fixture();
+    std::fs::create_dir_all(fixture.root().join(".beads")).unwrap();
+    let data = doctor_data(&mut fixture.doctor_cmd());
+    let checks = repo_checks(&data);
+    let v = find(&checks, "ddl.repo.beads-validation").expect("beads-validation runs");
+    assert_eq!(v["level"], json!("warn"), "{v}");
+    let detail = v["detail"].as_str().unwrap();
+    assert!(
+        detail.contains("init --gates"),
+        "detail must carry the fix: {detail}"
+    );
+    assert_eq!(v["fix"], json!("ddl init --gates"));
+}
+
+/// The stamped ddl span arms validation → PASS.
+#[test]
+fn beads_validation_stamped_passes() {
+    let fixture = fixture();
+    std::fs::create_dir_all(fixture.root().join(".beads")).unwrap();
+    std::fs::write(
+        fixture.root().join(".beads/config.yaml"),
+        dulce_de_leche::gates::BEADS_VALIDATION_BLOCK,
+    )
+    .unwrap();
+    let data = doctor_data(&mut fixture.doctor_cmd());
+    let checks = repo_checks(&data);
+    let v = find(&checks, "ddl.repo.beads-validation").expect("beads-validation runs");
+    assert_eq!(v["level"], json!("pass"), "{v}");
+}
+
+/// A beads repo whose user hand-armed validation (no ddl span) → PASS:
+/// the check reports armed-ness, not the ddl stamp.
+#[test]
+fn beads_validation_user_armed_passes() {
+    let fixture = fixture();
+    std::fs::create_dir_all(fixture.root().join(".beads")).unwrap();
+    std::fs::write(
+        fixture.root().join(".beads/config.yaml"),
+        "no-db: true\nvalidation:\n  metadata:\n    mode: error\n    fields:\n      lane:\n        type: enum\n        required: true\n        values: [afk, hitl]\n",
+    )
+    .unwrap();
+    let data = doctor_data(&mut fixture.doctor_cmd());
+    let checks = repo_checks(&data);
+    let v = find(&checks, "ddl.repo.beads-validation").expect("beads-validation runs");
+    assert_eq!(v["level"], json!("pass"), "{v}");
+}
+
 // ===================== brief-drift-gate =====================
 
 /// A committed render without the gate entry → FAIL.

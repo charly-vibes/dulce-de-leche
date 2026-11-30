@@ -767,6 +767,46 @@ impl DoctorCheck for RepoBeadsExportCheck {
     }
 }
 
+/// Check the repo's beads ticket-schema validation invariant: bd must
+/// refuse ticket creations whose metadata violates the schema
+/// (validation.metadata.mode: error + fields, bd 1.3.0+). Unarmed
+/// validation is hygiene (Warning), not a status-pipeline failure: bd
+/// keeps working, it just accepts non-conforming tickets.
+pub struct RepoBeadsValidationCheck;
+
+impl DoctorCheck for RepoBeadsValidationCheck {
+    fn name(&self) -> &'static str {
+        "ddl.repo.beads-validation"
+    }
+    fn description(&self) -> &'static str {
+        "Check that .beads/config.yaml arms bd ticket-schema validation (mode: error + fields)"
+    }
+    fn run(
+        &self,
+        repo_root: &Path,
+    ) -> std::result::Result<Vec<LintResult>, Box<dyn std::error::Error>> {
+        let Some(root) = find_git_root(repo_root) else {
+            return Ok(vec![]);
+        };
+        let beads_dir = root.join(".beads");
+        if !beads_dir.is_dir() {
+            return Ok(vec![]);
+        }
+        let config_path = beads_dir.join("config.yaml");
+        let config = config_path
+            .exists()
+            .then(|| std::fs::read_to_string(&config_path))
+            .transpose()
+            .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+        Ok(
+            crate::gates::detect_beads_validation_problems(config.as_deref())
+                .into_iter()
+                .map(|problem| LintResult::with_fix(problem, Severity::Warning, "ddl init --gates"))
+                .collect(),
+        )
+    }
+}
+
 /// Check that incitaciones skills are installed globally.
 pub struct IncitacionesSkillsCheck;
 

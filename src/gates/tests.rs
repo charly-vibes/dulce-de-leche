@@ -190,6 +190,79 @@ fn wiring_report_reports_export_and_staging_fields() {
 }
 
 #[test]
+fn ensure_beads_validation_stamps_once_and_preserves_edits() {
+    let (out, change) = ensure_beads_validation(None);
+    assert_eq!(change, BeadsValidationChange::Written);
+    assert!(out.contains("validation:"));
+    assert!(out.contains("mode: error"));
+    assert!(out.contains("estimate_minutes:"));
+
+    // Foreign config without a validation block gets the span appended,
+    // existing content untouched.
+    let (out2, change2) =
+        ensure_beads_validation(Some("# Beads Configuration File\nno-db: true\n"));
+    assert_eq!(change2, BeadsValidationChange::Written);
+    assert!(out2.starts_with("# Beads Configuration File\nno-db: true\n"));
+
+    // Idempotent.
+    let (out3, change3) = ensure_beads_validation(Some(&out));
+    assert_eq!(change3, BeadsValidationChange::Unchanged);
+    assert_eq!(out3, out);
+
+    // User-edited span (extra field) is left alone — write-once policy.
+    let edited = out.replace(
+        "      lane:",
+        "      origin:\n        type: string\n        required: false\n      lane:",
+    );
+    let (out4, change4) = ensure_beads_validation(Some(&edited));
+    assert_eq!(change4, BeadsValidationChange::Unchanged);
+    assert_eq!(out4, edited);
+}
+
+#[test]
+fn detect_beads_validation_problems_covers_armed_invariant() {
+    // No config at all → the armed invariant is missing.
+    let p = detect_beads_validation_problems(None);
+    assert_eq!(p.len(), 1, "{p:?}");
+    assert!(p[0].contains("init --gates"), "{p:?}");
+
+    // Config without a validation block → not armed.
+    let p = detect_beads_validation_problems(Some("no-db: true\n"));
+    assert_eq!(p.len(), 1, "{p:?}");
+
+    // Armed validation block → healthy.
+    let (stamped, _) = ensure_beads_validation(Some("no-db: true\n"));
+    assert!(detect_beads_validation_problems(Some(&stamped)).is_empty());
+
+    // User hand-configured validation (no ddl span) with mode error → healthy.
+    let manual = "validation:\n  metadata:\n    mode: error\n    fields:\n      lane:\n        type: enum\n        required: true\n";
+    assert!(detect_beads_validation_problems(Some(manual)).is_empty());
+
+    // Mode armed but warn (not error) → creation not refused.
+    let warn =
+        "validation:\n  metadata:\n    mode: warn\n    fields:\n      lane:\n        type: enum\n";
+    let p = detect_beads_validation_problems(Some(warn));
+    assert!(p.iter().any(|m| m.contains("mode")), "{p:?}");
+
+    // Mode error but no fields → schema checks nothing.
+    let no_fields = "validation:\n  metadata:\n    mode: error\n";
+    let p = detect_beads_validation_problems(Some(no_fields));
+    assert!(p.iter().any(|m| m.contains("fields")), "{p:?}");
+}
+
+#[test]
+fn wiring_stamps_beads_validation_and_report_reports_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let report = apply_gates_wiring(dir.path()).unwrap();
+    assert_eq!(report.beads_validation, BeadsValidationChange::Written);
+    let config = std::fs::read_to_string(dir.path().join(".beads/config.yaml")).unwrap();
+    assert!(config.contains("mode: error"), "{config}");
+    // Re-run: idempotent.
+    let report2 = apply_gates_wiring(dir.path()).unwrap();
+    assert_eq!(report2.beads_validation, BeadsValidationChange::Unchanged);
+}
+
+#[test]
 fn beads_nodb_created_flipped_and_stable() {
     let (out, change) = ensure_beads_nodb(None);
     assert_eq!(change, BeadsChange::Created);

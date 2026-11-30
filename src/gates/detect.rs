@@ -52,6 +52,37 @@ pub fn detect_beads_export_problems(i: &BeadsExportProblemsInput) -> Vec<String>
     problems
 }
 
+/// Doctor findings for the beads ticket-schema validation invariant: a
+/// beads repo must arm `validation.metadata` with `mode: error` and at
+/// least one schema field, so bd refuses ticket creations whose metadata
+/// violates the schema (bd 1.3.0+; works in no-db mode). `config` is the
+/// .beads/config.yaml content (None = file missing). Empty ⇒ healthy.
+/// Line-based like `ensure_beads_nodb` — no yaml dependency.
+pub fn detect_beads_validation_problems(config: Option<&str>) -> Vec<String> {
+    let Some(text) = config else {
+        return vec![
+            "ticket schema validation is not configured (.beads/config.yaml missing) — run `ddl init --gates`".to_string(),
+        ];
+    };
+    if !text.lines().any(|l| l.trim_end() == "validation:") {
+        return vec![
+            "ticket schema validation is not configured — run `ddl init --gates` to stamp the validation block".to_string(),
+        ];
+    }
+    let mut problems = Vec::new();
+    if !text.lines().any(|l| l.trim_start() == "mode: error") {
+        problems.push(
+            "beads ticket schema validation mode is not `error` — bd create/update still accept non-conforming tickets (set validation.metadata.mode: error)".to_string(),
+        );
+    }
+    if !text.lines().any(|l| l.trim_start() == "fields:") {
+        problems.push(
+            "beads ticket schema defines no metadata fields — validation checks nothing (add validation.metadata.fields entries)".to_string(),
+        );
+    }
+    problems
+}
+
 /// Read-only inspection of the on-disk lefthook gates wiring (DDL-6zn.5).
 /// Returns one problem message per defect; an empty Vec means the gates are
 /// fully wired: both managed blocks present, inside `commands:`, no

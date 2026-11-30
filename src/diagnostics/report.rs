@@ -204,6 +204,7 @@ pub(crate) fn register_repo_checks(runner: &mut genesis::doctor::DoctorRunner) {
     runner.register(Box::new(RepoAgentBlocksCheck));
     runner.register(Box::new(RepoGitignoreCheck));
     runner.register(Box::new(RepoBeadsExportCheck));
+    runner.register(Box::new(RepoBeadsValidationCheck));
     runner.register(Box::new(RepoPinsCheck));
     runner.register(Box::new(RepoLicenseCheck));
     runner.register(Box::new(RepoFmtCheck));

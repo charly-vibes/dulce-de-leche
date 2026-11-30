@@ -60,6 +60,65 @@ pub fn ensure_beads_nodb(content: Option<&str>) -> (String, BeadsChange) {
     }
 }
 
+/// Outcome of the beads ticket-schema validation stamp.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BeadsValidationChange {
+    /// The validation span was appended to .beads/config.yaml.
+    Written,
+    /// A span already exists — left untouched (write-once policy).
+    Unchanged,
+}
+
+/// Managed-span marker for the stamped ticket-schema block (write-once:
+/// presence alone gates stamping; there is no rewrite path).
+pub const VALIDATION_SPAN_START: &str = "# ddl-ticket-schema:start";
+
+/// The default ticket-schema block stamped by `ddl init --gates`: bd
+/// refuses `bd create`/`bd update` when `metadata.lane` or
+/// `metadata.estimate_minutes` is missing or violates the schema (bd
+/// 1.3.0+, verified in no-db mode). Write-once: a repo that edits the span
+/// (extra fields, different enums) owns it — ddl never rewrites an
+/// existing span, unlike the AGENTS.md managed blocks; the doctor check
+/// (`ddl.repo.beads-validation`) reports armed-ness, not drift.
+pub const BEADS_VALIDATION_BLOCK: &str = "\
+# ddl-ticket-schema:start
+# Ticket metadata schema — bd refuses bd create / bd update when a
+# required metadata field is missing or violates this schema. Write-once:
+# edit this span to change the schema; `ddl init --gates` never rewrites
+# an existing span.
+validation:
+  metadata:
+    mode: error
+    fields:
+      lane:
+        type: enum
+        required: true
+        values: [afk, hitl, design, review]
+      estimate_minutes:
+        type: int
+        required: true
+        min: 5
+        max: 240
+# ddl-ticket-schema:end
+";
+
+/// Stamp the ticket-schema validation span into .beads/config.yaml
+/// `content` (None = missing). Appends when no span exists; an existing
+/// span — ddl-stamped or user-edited — is returned unchanged.
+pub fn ensure_beads_validation(content: Option<&str>) -> (String, BeadsValidationChange) {
+    if let Some(text) = content
+        && text.contains(VALIDATION_SPAN_START)
+    {
+        return (text.to_string(), BeadsValidationChange::Unchanged);
+    }
+    let mut out = content.unwrap_or("").to_string();
+    if !out.is_empty() && !out.ends_with('\n') {
+        out.push('\n');
+    }
+    out.push_str(BEADS_VALIDATION_BLOCK);
+    (out, BeadsValidationChange::Written)
+}
+
 /// Snapshot of the beads export state `apply_gates_wiring` needs to decide
 /// whether a pre-flip export is required (DDLBeads: the funkalization trap —
 /// stamping `no-db: true` over an embedded-Dolt repo with no export makes
