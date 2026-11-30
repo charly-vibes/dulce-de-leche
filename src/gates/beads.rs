@@ -67,6 +67,11 @@ pub enum BeadsValidationChange {
     Written,
     /// A span already exists — left untouched (write-once policy).
     Unchanged,
+    /// A foreign (non-ddl) top-level `validation:` block exists — left
+    /// untouched: appending a second top-level key would make bd's yaml
+    /// parser reject the whole config (duplicate-key detection), bricking
+    /// every bd command in the repo.
+    ForeignBlock,
 }
 
 /// Managed-span marker for the stamped ticket-schema block (write-once:
@@ -103,20 +108,37 @@ validation:
 ";
 
 /// Stamp the ticket-schema validation span into .beads/config.yaml
-/// `content` (None = missing). Appends when no span exists; an existing
-/// span — ddl-stamped or user-edited — is returned unchanged.
+/// `content` (None = missing). Appends when no span and no foreign
+/// `validation:` block exist; an existing span — ddl-stamped or
+/// user-edited — or a foreign block is returned unchanged.
 pub fn ensure_beads_validation(content: Option<&str>) -> (String, BeadsValidationChange) {
-    if let Some(text) = content
-        && text.contains(VALIDATION_SPAN_START)
-    {
+    let Some(text) = content else {
+        return (
+            BEADS_VALIDATION_BLOCK.to_string(),
+            BeadsValidationChange::Written,
+        );
+    };
+    if text.contains(VALIDATION_SPAN_START) {
         return (text.to_string(), BeadsValidationChange::Unchanged);
     }
-    let mut out = content.unwrap_or("").to_string();
+    if has_beads_validation_block(text) {
+        return (text.to_string(), BeadsValidationChange::ForeignBlock);
+    }
+    let mut out = text.to_string();
     if !out.is_empty() && !out.ends_with('\n') {
         out.push('\n');
     }
     out.push_str(BEADS_VALIDATION_BLOCK);
     (out, BeadsValidationChange::Written)
+}
+
+/// A line starting with `validation:` after trimming — matches both the
+/// nested-block form `bd config set validation.*` writes and the
+/// flow-style form a hand-edited config may use. Used by the stamp guard
+/// (never duplicate the key — bd's yaml parser rejects duplicate
+/// top-level keys) and by the doctor's armed-ness check.
+pub fn has_beads_validation_block(text: &str) -> bool {
+    text.lines().any(|l| l.trim().starts_with("validation:"))
 }
 
 /// Snapshot of the beads export state `apply_gates_wiring` needs to decide

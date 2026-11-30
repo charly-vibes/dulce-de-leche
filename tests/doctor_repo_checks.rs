@@ -473,6 +473,25 @@ fn beads_validation_user_armed_passes() {
     assert_eq!(v["level"], json!("pass"), "{v}");
 }
 
+/// A foreign (bd-written) validation block that is not armed → WARN, but
+/// the fix is an EDIT: recommending the stamp here would append a second
+/// top-level `validation:` key and brick bd's config parsing.
+#[test]
+fn beads_validation_foreign_unarmed_suggests_edit() {
+    let fixture = fixture();
+    std::fs::create_dir_all(fixture.root().join(".beads")).unwrap();
+    std::fs::write(
+        fixture.root().join(".beads/config.yaml"),
+        "no-db: true\nvalidation:\n    metadata:\n        mode: warn\n",
+    )
+    .unwrap();
+    let data = doctor_data(&mut fixture.doctor_cmd());
+    let checks = repo_checks(&data);
+    let v = find(&checks, "ddl.repo.beads-validation").expect("beads-validation runs");
+    assert_eq!(v["level"], json!("warn"), "{v}");
+    assert_eq!(v["fix"], json!("edit .beads/config.yaml"));
+}
+
 // ===================== brief-drift-gate =====================
 
 /// A committed render without the gate entry → FAIL.

@@ -801,7 +801,7 @@ impl DoctorCheck for RepoBeadsValidationCheck {
         Ok(
             crate::gates::detect_beads_validation_problems(config.as_deref())
                 .into_iter()
-                .map(|problem| LintResult::with_fix(problem, Severity::Warning, "ddl init --gates"))
+                .map(|(problem, fix)| LintResult::with_fix(problem, Severity::Warning, fix))
                 .collect(),
         )
     }

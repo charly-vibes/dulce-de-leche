@@ -111,8 +111,10 @@ pub fn apply_gates_wiring_with_sad(
         write(&beads_path, &beads_out)?;
     }
     // 3b. ticket-schema validation stamp (write-once): appends the
-    // default `validation:` block when no span exists; a user-edited span
-    // (extra fields, different enums) is left alone.
+    // default `validation:` block when no span AND no foreign block
+    // exists; a user-edited span or a foreign block (appending there
+    // would duplicate the top-level key and brick bd's yaml parser) is
+    // left alone.
     let (beads_out, beads_validation) = ensure_beads_validation(read(&beads_path)?.as_deref());
     if beads_validation == BeadsValidationChange::Written {
         if let Some(parent) = beads_path.parent() {

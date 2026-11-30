@@ -43,6 +43,9 @@ pub fn print_gates_report(report: &crate::gates::WiringReport) {
     let validation_label = match report.beads_validation {
         crate::gates::BeadsValidationChange::Written => "stamped",
         crate::gates::BeadsValidationChange::Unchanged => "already armed (span owned by the repo)",
+        crate::gates::BeadsValidationChange::ForeignBlock => {
+            "foreign validation block present — left untouched (merge manually)"
+        }
     };
     println!("  ✓ .beads ticket schema: {validation_label}");
     if report.beads_exported {
@@ -108,6 +111,7 @@ fn gates_json_summary(report: &crate::gates::WiringReport) -> String {
         match report.beads_validation {
             crate::gates::BeadsValidationChange::Written => "stamped",
             crate::gates::BeadsValidationChange::Unchanged => "unchanged",
+            crate::gates::BeadsValidationChange::ForeignBlock => "foreign-block",
         },
     )
 }

@@ -221,14 +221,16 @@ fn ensure_beads_validation_stamps_once_and_preserves_edits() {
 
 #[test]
 fn detect_beads_validation_problems_covers_armed_invariant() {
-    // No config at all → the armed invariant is missing.
+    // No config at all → the armed invariant is missing; fix is the stamp.
     let p = detect_beads_validation_problems(None);
     assert_eq!(p.len(), 1, "{p:?}");
-    assert!(p[0].contains("init --gates"), "{p:?}");
+    assert!(p[0].0.contains("init --gates"), "{p:?}");
+    assert_eq!(p[0].1, "ddl init --gates");
 
-    // Config without a validation block → not armed.
+    // Config without a validation block → not armed; fix is the stamp.
     let p = detect_beads_validation_problems(Some("no-db: true\n"));
     assert_eq!(p.len(), 1, "{p:?}");
+    assert_eq!(p[0].1, "ddl init --gates");
 
     // Armed validation block → healthy.
     let (stamped, _) = ensure_beads_validation(Some("no-db: true\n"));
@@ -238,16 +240,50 @@ fn detect_beads_validation_problems_covers_armed_invariant() {
     let manual = "validation:\n  metadata:\n    mode: error\n    fields:\n      lane:\n        type: enum\n        required: true\n";
     assert!(detect_beads_validation_problems(Some(manual)).is_empty());
 
-    // Mode armed but warn (not error) → creation not refused.
+    // Mode armed but warn (not error) → creation not refused; the fix is
+    // an EDIT — stamping would duplicate the key and brick bd.
     let warn =
         "validation:\n  metadata:\n    mode: warn\n    fields:\n      lane:\n        type: enum\n";
     let p = detect_beads_validation_problems(Some(warn));
-    assert!(p.iter().any(|m| m.contains("mode")), "{p:?}");
+    assert!(p.iter().any(|(m, _)| m.contains("mode")), "{p:?}");
+    assert!(
+        p.iter().all(|(_, f)| *f == "edit .beads/config.yaml"),
+        "{p:?}"
+    );
 
     // Mode error but no fields → schema checks nothing.
     let no_fields = "validation:\n  metadata:\n    mode: error\n";
     let p = detect_beads_validation_problems(Some(no_fields));
-    assert!(p.iter().any(|m| m.contains("fields")), "{p:?}");
+    assert!(p.iter().any(|(m, _)| m.contains("fields")), "{p:?}");
+
+    // CRLF line endings (Windows-authored config) still read as armed.
+    let crlf = "validation:\r\n    metadata:\r\n        mode: error\r\n        fields:\r\n";
+    assert!(detect_beads_validation_problems(Some(crlf)).is_empty());
+
+    // Flow-style YAML parses in bd but is a known blind spot: reported as
+    // unarmed with the EDIT fix, never the stamp.
+    let flow = "validation: {metadata: {mode: error, fields: {lane: {type: enum}}}}\n";
+    let p = detect_beads_validation_problems(Some(flow));
+    assert!(!p.is_empty(), "{p:?}");
+    assert!(
+        p.iter().all(|(_, f)| *f == "edit .beads/config.yaml"),
+        "{p:?}"
+    );
+}
+
+#[test]
+fn ensure_beads_validation_never_duplicates_a_foreign_block() {
+    // Nested-block form (what `bd config set validation.*` writes).
+    let foreign = "# Beads Configuration File\nno-db: true\nvalidation:\n    metadata:\n        mode: error\n";
+    let (out, change) = ensure_beads_validation(Some(foreign));
+    assert_eq!(change, BeadsValidationChange::ForeignBlock);
+    assert_eq!(out, foreign, "byte-identical: no second validation: key");
+
+    // Flow-style form (hand-edited config).
+    let flow = "validation: {metadata: {mode: error, fields: {lane: {type: enum}}}}\n";
+    let (out2, change2) = ensure_beads_validation(Some(flow));
+    assert_eq!(change2, BeadsValidationChange::ForeignBlock);
+    assert_eq!(out2, flow);
 }
 
 #[test]
@@ -260,6 +296,19 @@ fn wiring_stamps_beads_validation_and_report_reports_it() {
     // Re-run: idempotent.
     let report2 = apply_gates_wiring(dir.path()).unwrap();
     assert_eq!(report2.beads_validation, BeadsValidationChange::Unchanged);
+}
+
+#[test]
+fn wiring_leaves_a_foreign_validation_block_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let foreign =
+        "# Beads Configuration File\nno-db: true\nvalidation:\n    metadata:\n        mode: warn\n";
+    std::fs::create_dir_all(dir.path().join(".beads")).unwrap();
+    std::fs::write(dir.path().join(".beads/config.yaml"), foreign).unwrap();
+    let report = apply_gates_wiring(dir.path()).unwrap();
+    assert_eq!(report.beads_validation, BeadsValidationChange::ForeignBlock);
+    let config = std::fs::read_to_string(dir.path().join(".beads/config.yaml")).unwrap();
+    assert_eq!(config, foreign, "no duplicate validation: key appended");
 }
 
 #[test]

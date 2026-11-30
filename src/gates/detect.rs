@@ -57,28 +57,40 @@ pub fn detect_beads_export_problems(i: &BeadsExportProblemsInput) -> Vec<String>
 /// least one schema field, so bd refuses ticket creations whose metadata
 /// violates the schema (bd 1.3.0+; works in no-db mode). `config` is the
 /// .beads/config.yaml content (None = file missing). Empty ⇒ healthy.
-/// Line-based like `ensure_beads_nodb` — no yaml dependency.
-pub fn detect_beads_validation_problems(config: Option<&str>) -> Vec<String> {
+/// Returns (message, fix command) pairs: stamping is only ever offered
+/// for a missing block — when a block exists the fix is an edit, so a
+/// wrong diagnosis can never trigger the duplicate-`validation:`-key
+/// brick (`ensure_beads_validation` also refuses to stamp there).
+/// Line-based like `ensure_beads_nodb` — no yaml dependency; flow-style
+/// YAML parses in bd but reads as unarmed here (advisory false warning,
+/// edit-fix only).
+pub fn detect_beads_validation_problems(config: Option<&str>) -> Vec<(String, &'static str)> {
+    const INIT: &str = "ddl init --gates";
+    const EDIT: &str = "edit .beads/config.yaml";
     let Some(text) = config else {
-        return vec![
+        return vec![(
             "ticket schema validation is not configured (.beads/config.yaml missing) — run `ddl init --gates`".to_string(),
-        ];
+            INIT,
+        )];
     };
-    if !text.lines().any(|l| l.trim_end() == "validation:") {
-        return vec![
+    if !crate::gates::has_beads_validation_block(text) {
+        return vec![(
             "ticket schema validation is not configured — run `ddl init --gates` to stamp the validation block".to_string(),
-        ];
+            INIT,
+        )];
     }
     let mut problems = Vec::new();
-    if !text.lines().any(|l| l.trim_start() == "mode: error") {
-        problems.push(
-            "beads ticket schema validation mode is not `error` — bd create/update still accept non-conforming tickets (set validation.metadata.mode: error)".to_string(),
-        );
+    if !text.lines().any(|l| l.trim() == "mode: error") {
+        problems.push((
+            "beads ticket schema validation mode is not `error` — bd create/update still accept non-conforming tickets (edit .beads/config.yaml: set validation.metadata.mode: error)".to_string(),
+            EDIT,
+        ));
     }
-    if !text.lines().any(|l| l.trim_start() == "fields:") {
-        problems.push(
-            "beads ticket schema defines no metadata fields — validation checks nothing (add validation.metadata.fields entries)".to_string(),
-        );
+    if !text.lines().any(|l| l.trim() == "fields:") {
+        problems.push((
+            "beads ticket schema defines no metadata fields — validation checks nothing (edit .beads/config.yaml: add validation.metadata.fields entries)".to_string(),
+            EDIT,
+        ));
     }
     problems
 }
