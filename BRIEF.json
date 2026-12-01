@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-01",
-    "generated_at": "2026-12-01T20:59:04.137645025Z",
+    "generated_at": "2026-12-01T22:06:11.388920726Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-01T20:59:03Z",
+        "observed_at": "2026-12-01T22:06:06Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-01T20:16:31Z",
+        "observed_at": "2026-12-01T20:59:04Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -74,7 +74,7 @@
       {
         "id": "DDL-44k",
         "title": "fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9)",
-        "status": "open",
+        "status": "in_progress",
         "priority": 1,
         "blocked_by": [],
         "age_days": 6,
@@ -184,8 +184,8 @@
         "confirmed_at": null
       },
       {
-        "id": "DDL-0m8n",
-        "title": "[bug] fleet: pin-move protocols update ci.yml/guard scripts but miss versions.ddl.toml — 2 incidents today (wai, specodelic)",
+        "id": "DDL-0kff",
+        "title": "[bug] wai: ah-check RED on main (417 no-tests-declared) — blocks the DDL-44k adoption push",
         "status": "open",
         "priority": 2,
         "blocked_by": [],
@@ -194,12 +194,12 @@
         "confirmed_at": null
       },
       {
-        "id": "DDL-3av",
-        "title": "Fleet-wide: release tarballs ship binaries without the exec bit — curl | tar xz && ./tool fails",
+        "id": "DDL-0m8n",
+        "title": "[bug] fleet: pin-move protocols update ci.yml/guard scripts but miss versions.ddl.toml — 2 incidents today (wai, specodelic)",
         "status": "open",
         "priority": 2,
         "blocked_by": [],
-        "age_days": 57,
+        "age_days": 0,
         "reason": null,
         "confirmed_at": null
       }
@@ -288,16 +288,6 @@
         "confirmed_at": null
       },
       {
-        "id": "DDL-44k",
-        "title": "fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9)",
-        "status": "open",
-        "priority": 1,
-        "blocked_by": [],
-        "age_days": 6,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
         "id": "DDL-76lm",
         "title": "Epic: make repo-status SSOT self-maintaining (session-mined frictions)",
         "status": "open",
@@ -316,11 +306,27 @@
         "age_days": 6,
         "reason": null,
         "confirmed_at": null
+      },
+      {
+        "id": "DDL-9kz",
+        "title": "Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective)",
+        "status": "open",
+        "priority": 1,
+        "blocked_by": [],
+        "age_days": 6,
+        "reason": null,
+        "confirmed_at": null
       }
     ],
     "parked": [],
     "needs_retriage": [],
     "recent": [
+      {
+        "sha": "76fcd50f2fb931d2dd7ed6b3349fe80f8efc73a0",
+        "committed_at": "2026-12-01T20:59:04Z",
+        "subject": "beads: close DDL-eki4 — v0.12.0 shipped end to end (crates.io, tap, scoop, contract bundle, provenance); wild-side fix landed",
+        "outcome": null
+      },
       {
         "sha": "27eaa84123a71bb41b003f9f5a9cb3d4b32acefd",
         "committed_at": "2026-12-01T20:16:31Z",
@@ -344,12 +350,6 @@
         "committed_at": "2026-12-01T15:50:44Z",
         "subject": "beads: close DDL-wv0r — dogfood binary upgraded to 0.12.0 from HEAD (general skew fix stays with DDL-fkmt/DDL-8i5q)",
         "outcome": null
-      },
-      {
-        "sha": "196dd56d6431745cf381e5432d9ed5f0795e520d",
-        "committed_at": "2026-12-01T15:43:55Z",
-        "subject": "chore(release): v0.12.0 — contract bundles attached to GitHub releases (bd wild-twd); self-pin + changelog dated",
-        "outcome": null
       }
     ],
     "health": {
@@ -372,13 +372,13 @@
       "applied": true,
       "omitted_counts": {
         "blocked": 5,
-        "in_flight": 57,
-        "next": 56,
+        "in_flight": 62,
+        "next": 60,
         "recent": 195
       }
     },
-    "head_sha": "27eaa84123a71bb41b003f9f5a9cb3d4b32acefd",
-    "source_hash": "0c7d3c3910e60b7260f934ec8cb3ba172c8bd2d35fab371ecd29be0a8a66970a",
+    "head_sha": "76fcd50f2fb931d2dd7ed6b3349fe80f8efc73a0",
+    "source_hash": "aff5bc17d6602c6ff6d0e6d6856bb749e91747cc70be3f8aed3d27d10d93cbaa",
     "warnings": []
   },
   "warnings": [],

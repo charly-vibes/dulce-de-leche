@@ -12,7 +12,7 @@ none
 
 - DDL-0p6t — [bug] ddl migrate: refuse (or warn+--force) when migration would change git-tracked paths (status: open; priority: 1; age: 0d)
 - DDL-3et — Research: Hegel property-based testing plan (antithesis-research) (status: open; priority: 1; age: 15d)
-- DDL-44k — fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9) (status: open; priority: 1; age: 6d)
+- DDL-44k — fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9) (status: in_progress; priority: 1; age: 6d)
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 4d)
 - DDL-7a7 — Implement Hegel property tests (status: open; priority: 1; age: 15d; blocked by: DDL-3et)
 - DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 6d)
@@ -23,9 +23,9 @@ none
 - DDL-cfxh — [bug] gently: pre-commit specodelic/spk-lint gate is RED on a pre-existing spec Reference-Typing violation - it blocks EVERY commit, including the beads export (status: open; priority: 1; age: 6d)
 - DDL-spmj — [bug] ah doctor version-drift: .espectacular/config.toml tool_version 0.12.3 vs binary 0.13.0 (status: open; priority: 1; age: 0d)
 - DDL-01q — Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation). (status: open; priority: 2; age: 46d)
+- DDL-0kff — [bug] wai: ah-check RED on main (417 no-tests-declared) — blocks the DDL-44k adoption push (status: open; priority: 2; age: 0d)
 - DDL-0m8n — [bug] fleet: pin-move protocols update ci.yml/guard scripts but miss versions.ddl.toml — 2 incidents today (wai, specodelic) (status: open; priority: 2; age: 0d)
-- DDL-3av — Fleet-wide: release tarballs ship binaries without the exec bit — curl | tar xz && ./tool fails (status: open; priority: 2; age: 57d)
-(57 more omitted)
+(62 more omitted)
 
 ## Blocked / waiting
 
@@ -40,10 +40,10 @@ none
 
 - DDL-0p6t — [bug] ddl migrate: refuse (or warn+--force) when migration would change git-tracked paths (status: open; priority: 1; age: 0d)
 - DDL-3et — Research: Hegel property-based testing plan (antithesis-research) (status: open; priority: 1; age: 15d)
-- DDL-44k — fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9) (status: open; priority: 1; age: 6d)
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 4d)
 - DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 6d)
-(56 more omitted)
+- DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 6d)
+(60 more omitted)
 
 ## Parked
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- 76fcd50f2fb931d2dd7ed6b3349fe80f8efc73a0 beads: close DDL-eki4 — v0.12.0 shipped end to end (crates.io, tap, scoop, contract bundle, provenance); wild-side fix landed (2026-12-01T20:59:04Z)
 - 27eaa84123a71bb41b003f9f5a9cb3d4b32acefd fix(release): gh release attach matches the bundle's hyphen filename (ddl-${VERSION}-contract-bundle.tar.gz) — underscore glob never matched; DDL-eki4 second instance (2026-12-01T20:16:31Z)
 - cf14391b77c8303f501f9eefc8786c4d5c368490 beads: file the pin-move-misses-versions.ddl.toml fleet class (wai + specodelic incidents today; s4 matrix caught both) (2026-12-01T18:56:21Z)
 - 583ba4fe65e7e4399bef651ba4be0ee92874a1b8 fix(release): pin wild-vibes to 0.2.0 — 0.2.1 never existed on crates.io; v0.12.0 publish job died on the extractor install (DDL-eki4) (2026-12-01T18:47:44Z)
 - c0dffcf1bf49b707339e2707ee549701815d0344 beads: close DDL-wv0r — dogfood binary upgraded to 0.12.0 from HEAD (general skew fix stays with DDL-fkmt/DDL-8i5q) (2026-12-01T15:50:44Z)
-- 196dd56d6431745cf381e5432d9ed5f0795e520d chore(release): v0.12.0 — contract bundles attached to GitHub releases (bd wild-twd); self-pin + changelog dated (2026-12-01T15:43:55Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: human — owner: charly — reason: human green dow
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-01T20:59:03Z | fresh | none |
-| git | present | 2026-12-01T20:16:31Z | fresh | none |
+| beads | present | 2026-12-01T22:06:06Z | fresh | none |
+| git | present | 2026-12-01T20:59:04Z | fresh | none |
 | openspec | present | 2026-11-30T22:35:48Z | fresh | none |
 | whisper | present | 2026-12-01T15:19:25Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | fresh | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-01T20:59:04Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-01T22:06:11Z; per-source observed_at and staleness are listed above.
