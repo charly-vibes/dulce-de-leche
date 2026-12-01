@@ -286,3 +286,34 @@ Commands:
 **dulce-de-leche (ddl)** will enable **agents and human maintainers of charly-vibes repositories** to **install, configure, diagnose, and upgrade the full 17-tool charly-vibes ecosystem with zero manual per-tool steps** by **collapsing install, config migration, health diagnosis, and version upgrades into the single commands `ddl init`, `ddl install`, `ddl migrate`, `ddl status`, `ddl doctor`, `ddl upgrade`, and `ddl scope`** within **one `ddl init` run under 30 minutes for a clean machine and one `ddl upgrade` run under 5 minutes for the whole fleet**, as measured by **`ddl doctor` reporting 17/17 managed tools healthy with zero drift findings**, compared to **the pre-ddl baseline of a dozen independent install paths, per-tool config formats, and untracked version drift across the ecosystem**.
 
 **Kill criteria:** if by **2027-03-01** `ddl doctor` cannot reach ≥15/17 managed tools healthy on clean macOS, Linux, and Windows machines in under 30 minutes from bare `ddl init`, or a routine `ddl upgrade` still requires more than 15 minutes of documented manual intervention per release cycle, the ecosystem-orchestrator value proposition is falsified and **charly** (project owner) must either re-scope ddl to the subset that works or archive the tool.
+<!-- SESSION-PROTOCOL:START -->
+
+## Session-close protocol (every harness, every session)
+
+A work session is NOT complete when the edits are done — it is complete
+when the tracker and git reflect it. Close out with this ritual:
+
+1. File issues for remaining work: `bd create <title>` (bd owns issue
+   lifecycle; do not leave follow-ups in chat or TODO comments).
+2. Run the quality gates: `just ci` (tests/linters/build; red -> green
+   before you commit).
+3. Close finished work with evidence: `bd close <id> -r "<what shipped,
+   how verified>"`.
+4. Export the tracker (git is the sync mechanism; the global gitignore
+   excludes `.beads/`, hence the forced add):
+   `bd export -o .beads/issues.jsonl && git add -f .beads/issues.jsonl && git commit`
+5. `git pull --rebase` then `git push`. Work is NOT complete until the
+   push succeeds; never say "ready to push when you are" — push.
+6. `wai close` so the next session can resume cleanly.
+
+<!-- SESSION-PROTOCOL:END -->
+<!-- BEADS-SEMANTICS:START -->
+
+## Beads storage semantics
+
+- The live bd database is per-machine — it is never committed.
+- `.beads/issues.jsonl` is the committed export, an output of `bd export`.
+- Git is the sync mechanism: commit and pull/push the export like any
+  tracked file. There is no dolt remote and no `bd dolt push`/`bd dolt pull`.
+
+<!-- BEADS-SEMANTICS:END -->
