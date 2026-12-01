@@ -6,7 +6,7 @@
 - [ ] 1.2 `FeedObtainer` trait (subprocess protocol, per-tool timeout, error capture) + descriptor field `status_feed` on the tool table in `src/platform/tool.rs` (podras, bd, openspec, git)
 - [ ] 1.3 Feed obtainers: podras `brief --json` envelope, bd `bd list --json` counts, git branch/ahead-behind/dirty via genesis git helpers, openspec `openspec list --json`
 - [ ] 1.4 Staleness engine per design D2: brief feed = committed `BRIEF.json` `data` payload (volatile fields `generated_at`/`as_of`/`cli_version`/`observed_at` normalized out) vs fresh envelope payload, or committed render vs fresh render where a render exists; beads feed = tracked `.beads/issues.jsonl` vs `bd export` temp diff; git = live. Unit tests pin the whisper-class case (tracker unchanged ⇒ not stale) and the volatile-fields case (two fresh envelopes with differing `generated_at` ⇒ equal after normalization, not stale) using content diff, not timestamps
-- [ ] 1.5 `ddl status --refresh`: dot-ddl file lock, write ordering (obtain → `podras brief --write` when applicable → `bd export` → record write), per-step reporting, actionable failure output naming the remaining command
+- [ ] 1.5 `ddl status --refresh`: dot-ddl file lock, write ordering (`bd export` → `podras brief --write` when applicable → obtain → record write; DDL-8pdf correction — the render consumes the tracked export, so the export lands first), per-step reporting, actionable failure output naming the remaining command
 - [ ] 1.6 Contract-precedence in-band header: emitted outputs identify ddl + `generated_at` + live record as source of truth (spec scenario)
 - [ ] 1.7 Unmanaged status artifact detection: root-level hand-written status files (`AGENT-SUMMARY.md` class) reported with last-commit date
 

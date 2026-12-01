@@ -337,7 +337,7 @@ fn version_bump_failure_names_committed_version_and_ordering() {
         "failure must carry the committed cli_version; stderr:\n{stderr}"
     );
     assert!(
-        stderr.contains("Run `ddl status --refresh` — it regenerates the brief render (podras brief --write), updates the tracked export (.beads/issues.jsonl), and rewrites the status record; then re-commit."),
+        stderr.contains("Run `ddl status --refresh` — it updates the tracked export (.beads/issues.jsonl), regenerates the brief render (podras brief --write) from it, and rewrites the status record; then re-commit."),
         "failure must state the ordering verbatim; stderr:\n{stderr}"
     );
     assert!(

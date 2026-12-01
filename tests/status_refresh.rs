@@ -341,3 +341,113 @@ fn refresh_without_manifest_refuses_and_writes_nothing() {
         "a refused refresh must not create .ddl/"
     );
 }
+
+/// The tracked store the refresh's `bd export` writes (three tickets — the
+/// live DB after one ticket was filed since the last export).
+const POST_DRIFT_BEADS_EXPORT: &str = "{\"id\":\"ddl-1\",\"title\":\"a\"}\n{\"id\":\"ddl-2\",\"title\":\"b\"}\n{\"id\":\"ddl-3\",\"title\":\"c\"}\n";
+
+/// (DDL-8pdf) The brief render CONSUMES the tracked beads export — podras
+/// reads `.beads/issues.jsonl` (podras `readers/beads.rs`) — so the export
+/// must land BEFORE the render. The former order (render → export)
+/// manufactured the exact content diff the staleness engine reports: after
+/// one refresh whose `bd export` changed the tracked store, the committed
+/// BRIEF.md had been rendered from the pre-export store, doctor's
+/// status-fresh failed, and only a second refresh (whose export was already
+/// a no-op) cleared it. `ddl init --gates` runs this ordering on every
+/// adoption round — the failure surfaced there first.
+///
+/// The podras shim models the real dependency: it renders `tickets: N`
+/// from the CURRENT `.beads/issues.jsonl` line count.
+#[test]
+fn refresh_exports_before_rendering_doctor_stays_fresh() {
+    let fixture = fixture(true);
+    write_exec(
+        fixture.bin.path(),
+        "podras",
+        r#"
+count=$(grep -c '"id"' .beads/issues.jsonl 2>/dev/null || printf '0')
+envelope() {
+  printf '{"ok":true,"schema_version":"brief.v1","generated_at":"2026-11-27T08:00:00Z","data":{"tickets":%s}}' "$count"
+}
+case " $* " in
+  *" --write "*)
+    dest="."
+    prev=""
+    for a in "$@"; do
+      if [ "$prev" = "--out-dir" ] && [ -n "$a" ]; then dest="$a"; fi
+      prev="$a"
+    done
+    mkdir -p "$dest"
+    printf '# Brief\n\ntickets: %s\n\n## Sources & freshness\n\ngenerated_at: 2026-11-27T08:00:00Z\n' "$count" > "$dest/BRIEF.md"
+    envelope > "$dest/BRIEF.json"
+    ;;
+  *)
+    envelope
+    ;;
+esac
+"#,
+    );
+    // Seed: committed render matches the tracked (two-ticket) store — the
+    // repo is content-fresh before the refresh, exactly like a repo whose
+    // brief was last rendered after its previous export.
+    std::fs::write(
+        fixture.root().join("BRIEF.md"),
+        "# Brief\n\ntickets: 2\n\n## Sources & freshness\n\ngenerated_at: 2026-11-27T08:00:00Z\n",
+    )
+    .unwrap();
+    std::fs::write(
+        fixture.root().join("BRIEF.json"),
+        "{\"ok\":true,\"schema_version\":\"brief.v1\",\"generated_at\":\"2026-11-27T08:00:00Z\",\"data\":{\"tickets\":2}}",
+    )
+    .unwrap();
+
+    // ONE refresh (the `ddl init --gates` tail path) must leave the repo
+    // doctor-clean: export the drifted store, THEN render from it.
+    let mut refresh = Command::cargo_bin("ddl").unwrap();
+    common::clean_git_env(&mut refresh);
+    refresh.current_dir(fixture.root());
+    refresh.env("PATH", shim_path(fixture.bin.path()));
+    refresh.env("PODRAS_FIXTURE_MD", FIXTURE_BRIEF_MD);
+    refresh.env("PODRAS_FIXTURE_JSON", FIXTURE_BRIEF_JSON);
+    refresh.env("BD_FIXTURE_LIST", FIXTURE_BD_LIST);
+    refresh.env("BD_FIXTURE_EXPORT", POST_DRIFT_BEADS_EXPORT);
+    refresh.env("OPENSPEC_FIXTURE_LIST", FIXTURE_OPENSPEC_LIST);
+    refresh.arg("status").arg("--refresh");
+    refresh.timeout(CMD_TIMEOUT);
+    refresh.assert().success();
+
+    // Doctor re-obtains every feed fresh: its render reads the post-export
+    // store, so it must agree with the committed render after ONE refresh.
+    let mut doctor = Command::cargo_bin("ddl").unwrap();
+    common::clean_git_env(&mut doctor);
+    doctor.current_dir(fixture.root());
+    doctor.env("PATH", shim_path(fixture.bin.path()));
+    doctor.env("BD_FIXTURE_LIST", FIXTURE_BD_LIST);
+    doctor.env("BD_FIXTURE_EXPORT", POST_DRIFT_BEADS_EXPORT);
+    doctor.env("OPENSPEC_FIXTURE_LIST", FIXTURE_OPENSPEC_LIST);
+    doctor.arg("doctor").arg("--json");
+    doctor.timeout(CMD_TIMEOUT);
+    let out = doctor.assert().success().get_output().stdout.clone();
+    let envelope: Value = serde_json::from_slice(&out).expect("valid JSON envelope");
+    let checks = envelope["data"]["repo"]["checks"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    let fresh = checks
+        .iter()
+        .find(|c| c["check"] == json!("ddl.repo.status-fresh"))
+        .expect("status-fresh check must run in a wired repo");
+    assert_eq!(
+        fresh["level"],
+        json!("pass"),
+        "one refresh over a drifted store must leave doctor status-fresh clean: {}",
+        fresh["detail"]
+    );
+    // The committed render was regenerated from the POST-export store.
+    let brief =
+        std::fs::read_to_string(fixture.root().join("BRIEF.md")).expect("brief render exists");
+    assert!(
+        brief.contains("tickets: 3"),
+        "the render must reflect the post-export store: {brief:?}"
+    );
+}
