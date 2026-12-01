@@ -299,7 +299,7 @@ jobs:
             dist/ddl_${VERSION}_darwin_amd64.tar.gz \
             dist/ddl_${VERSION}_darwin_arm64.tar.gz \
             dist/ddl_${VERSION}_windows_amd64.zip \
-            dist/ddl_${VERSION}-contract-bundle.tar.gz \
+            dist/ddl-${VERSION}-contract-bundle.tar.gz \
             dist/checksums.txt \
             dist/provenance.json
         env:
