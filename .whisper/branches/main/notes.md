@@ -216,3 +216,119 @@
   Refs: whisper repo-scope note (inert-hooks correction, 20261127T122526Z) unchanged and still valid; gates run handles live at .ddl/gates/run.json when a run exists.
   
   Previous entry: none for this topic.
+- 2026-11-30T22:49:19Z [id:4346c82265b37e72aeaad85063bfe7526b0c4baf88f87ffd5c4aa3d581501c54] (#remediation-round-3) [next] Format: 1
+  Timestamp: 2026-11-30T22:10:00Z
+  Repo: charly-vibes/dulce-de-leche (github.com/charly-vibes)
+  Branch: main @ dc951fd — origin/main == HEAD, push verified
+  Session: omp session, charly-vibes workspace (id unknown to agent)
+  
+  Task: wrap-up handoff — beads ticket-schema validation + issue-review remediation round (all threads closed)
+  
+  Objective: wire bd's validation.metadata schema check into ddl (stamp + doctor), remediate the 52-issue issue-review findings, and unblock the fleet's pre-push gate.
+  
+  Phase: complete. Nothing in progress; no bd claims held.
+  
+  State (all pushed, gates green):
+  - ddl: beads ticket-schema validation shipped (2d1f436, 84d241d): init --gates stamps a write-once `# ddl-ticket-schema:` span (lane enum + estimate_minutes, mode error); doctor check ddl.repo.beads-validation; foreign-block guard prevents the duplicate-validation-key bd brick.
+  - Issue-review remediation (57b5e51): lane/complexity/estimate on 44 tickets, 17 re-anchors after revalidation, AC/Steps/Alternatives authored (bd lint 0 warnings on 52), co-mod notes, DDL-k4s9 filed.
+  - funkalization: docs.yml s2/s6 fix (a363f04, ticket funkalization-879 closed) — standard_conformance 23/23; pre-push gate green for every ddl push since 130d89a (no --no-verify).
+  - openspec: fix-agent-instrumentation-check archived with deltas synced (e9a9097); DDL-k4s9 closed duplicate of DDL-ehu; 10 espectacular contract stubs added.
+  - espectacular cargo runner enabled (dc951fd, DDL-npit closed): ah check --run-tests 118/118 green. Plain ah check gate stays structural-only by design.
+  - Dogfood repo NOT armed: .beads/config.yaml validation block deliberately absent; decision ticket DDL-b4x0 (HITL) tracks arming.
+  
+  Next action: none pending from this session. /renew can resume this entry.
+  Unresolved/owned elsewhere: ddl worktree still carries other sessions' dirty files (.github/workflows/release.yml, CHANGELOG.md, README.md, scripts/make-contract-bundle.sh); funkalization has untracked openspec/experiments/* — not mine, do not touch. DDL-9gso/DDL-cfxh (gently clippy + spec gate reds) still open. Existing-session tickets with fresh metadata await pickup via bd ready.
+  Authorization limits: pushes to main were explicitly authorized this session by charly; keep asking for future pushes.
+  Validation: cargo test gates green (doctor_repo_checks 19, gates lib 36, brief_drift 9); just pre-push green on 130d89a and e9a9097.
+- 2026-12-01T14:00:01Z [id:b11687e553ce8dbbd3fea6fe671eb4c5abfb93b36e0b597932fb5c74b127c650] (#beads-constraints) - 2026-12-01T14:30:00Z [id:auto] (#beads-constraints) [next] Format: 1
+  Timestamp: 2026-12-01T14:30:00Z
+  Repo: charly-vibes/dulce-de-leche (github.com/charly-vibes)
+  Branch: main @ df64fdc — origin/main == HEAD, push verified
+  Session: omp session, charly-vibes workspace
+  
+  Task: beads constraint survey + estimated_tokens decision analysis + ticket filing (rule-of-5 reviewed, all pushed)
+  
+  Objective: before arming beads ticket-schema validation (DDL-b4x0), inventory what constraints bd can enforce and whether estimated_tokens / a cleaner split belongs in the armed schema.
+  
+  Phase: complete. Nothing in progress; no bd claims held.
+  
+  State (all pushed: coffee 0184ed2, incitaciones e4ed0f2, ddl 2f35615 + df64fdc):
+  - bd constraint inventory (probed in scratch repo, cleaned up): bd close natively REFUSES issues with open blocking deps (use --force); validation.metadata enforces enum/int/string fields on create/update (NO arrays); bd lint checks template sections only (cannot police numeric fields); close --reason is NOT enforceable; bd gate (human/timer/gh:run/gh:pr/bead) blocks formula steps.
+  - estimated_tokens: recommendation = do NOT arm. Only native field is estimated_minutes (-e); token capture is unmeasured (coffee agent_metrics.tasks.tokens = 0). Decision gates on coffe-t54h.
+  - Rule-of-5 review: TypeSafe-verified (jev-latest), EDGE-001 (deferral had no kill criterion) verified at 0.55 conf < 0.8 gate -> REVIEW_REQUIRED, folded into coffe-t54h as the decision gate (tokens vs estimate_minutes per lane; r >= 0.8 lane-stable => never arm; else arm OPTIONAL with required:false + min/max).
+  - Tickets filed: coffe-t54h (coffee; tokens-per-task capture + kill criterion), incitaciones-o99 (issue-review split-recipe reference: cut at red-green-refactor boundaries, child contract with own AC/Meter/anti-goals/base_commit/files-subset, real-only deps, parent open-with-AC-or-supersede, re-split support, per-child PRE-005/006 recheck, advisory boundary preserved), DDL-rox7 (bd export stdout footgun in no-db mode: bd export without -o never reaches tracked issues.jsonl; doctor freshness check and/or just beads-export recipe), DDL-wv0r (dogfood binary skew: ~/.cargo/bin/ddl is 0.10.0 built 2026-11-19, predates status --refresh from DDL-76lm/0.11.0, so the brief-drift gate hint self-defeats; fix = reinstall + ddl.repo.binary-freshness doctor check).
+  - DDL-b4x0 note on record: arm lane + estimate_minutes only, mode error; estimated_tokens decision gates on coffe-t54h output.
+  
+  Next action: charly decides DDL-b4x0 (HITL arming); optional quick win = reinstall ddl binary per DDL-wv0r (cargo install --path . --locked) so ddl status --refresh works on this machine.
+  
+  Unresolved/owned elsewhere: ddl worktree still carries the other session's dirty files (.github/workflows/release.yml, .whisper/branches/main/notes.md, CHANGELOG.md, README.md, scripts/make-contract-bundle.sh) — not ours, do not touch. coffee worktree likewise (agent_metrics_*, config/fpa.json, specs, tests, .whisper/, .genesis/). DDL-9gso/DDL-cfxh (gently gate reds) still open.
+  
+  Authorization limits: pushes to main were explicitly authorized per commit this session (charly approved each); keep asking for future pushes. Commits went through the commit namespace selecting only our files.
+  
+  Validation: not applicable (advisory/analysis session, no source changes); tracker-only commits passed full pre-commit + pre-push gates in all three repos. Brief renders regenerated via podras brief --write (note: the gate's hint 'ddl status --refresh' fails on the stale installed binary — DDL-wv0r).
+  
+  Previous entry: none for this topic.
+- 2026-12-01T14:46:24Z [id:20eb78e6c096624820c19edadc21209754f11eee7e0022a7006d80ab71c14c09] (#ddl-friction-review) Format: 1
+  2026-12-01T14:45:25Z | repo: charly-vibes/dulce-de-leche | branch: main | HEAD: de742c8037150fb3518c1523b0b28f7ca55dbab7 | session: 01a231e8-c9da-7652-8d7c-67db66a2639e
+  Task: ddl-friction-review — mine pi/omp/codex sessions for ddl/ecosystem frictions, file + review tickets (superseded by 200b61522fa2490d845fd351454ba0df2cbe7ef7653d48923fbd1400b6c2dc43)
+  
+  ## Objective
+  Investigate failure modes of using ddl and the 17-tool ecosystem from real agent sessions; file session-mined tickets; run the issue-review (Rule of 5) on them.
+  
+  ## Current phase: review (findings delivered; remediation advisory, pending)
+  
+  ## State
+  - Research artifact committed + pushed: .wai/projects/dulce-de-leche/research/2026-12-01-session-friction-modes-ddl-ecosystem.md (pushed df64fdc..de742c8, user-authorized). Raw per-store reports in /tmp/ddl-invest/{pi,omp,codex}-findings.md (temp dir — copy into .wai if they must survive).
+  - 11 tickets filed (labels session-mined) + exported: DDL-jtgl (doctor JSON contract, P2), DDL-5z53 (init partial failure, P2), DDL-op4r (upgrade remediation hint, P2), DDL-0p6t (migrate vs git-tracked paths, P1), DDL-fkmt (installed-vs-pin skew + self-upgrade, P2), DDL-ahr5 (release secret loud-failure, P2), DDL-p4dw (ddl clean + disk check, P3), DDL-ertg (wai mojibake, P3), DDL-g0oh (pre-push remote assertion, P3), DDL-avmq (session-search self-pollution, P3), DDL-y4sb (fi model readiness, P3).
+  - issue-review verdict: NEEDS_UPDATES — 14 findings (0 CRITICAL, 3 HIGH). PASS 0 remediation applied and committed (de742c8): metadata.files, estimates, base_commit=de742c8, lane/complexity on all 11.
+  - bd-primary mirror DONE: all 11 tickets carry a Parked note; 6 carry specific pending edits (fkmt split + discovered-from, g0oh retag design, ertg genesis-side owner rec, jtgl/0p6t anti-goals, ahr5 hard-fail + design child). bd ready/bd show recover everything.
+  
+  ## Exact next action
+  Apply the advisory review remediation as normal bd edits: 6 bd acceptance/Meter commands + the two splits (DDL-fkmt self-upgrade child blocked-by DDL-fkmt; DDL-ahr5 token-plumbing design child) + retag DDL-g0oh afk→design + anti-goals on DDL-jtgl/DDL-0p6t. Then decide ALIGN-001: file tickets for artifact improvements #8 (ddl init --kind) and #9 (gate-mode observability — verified DDL-9kz.6 shipped only the runner) or record the deferral in the artifact. Then podras brief --write, bd export -o .beads/issues.jsonl, commit (push was authorized this session; re-confirm for new work).
+  
+  ## Constraints / authorization limits
+  - Push to remote: authorized by user 2026-12-01 ("yes, commit and push"). Re-confirm before further pushes.
+  - Review scope boundary: advisory — content edits (acceptance/anti-goals/splits) were reported, not applied; applying them later is a normal bd edit.
+  - Dirty worktree files (.github/workflows/release.yml, .whisper/branches/main/notes.md, CHANGELOG.md, README.md, scripts/make-contract-bundle.sh) belong to the wild-twd contract-bundle session — NOT this one; do not commit them.
+  - DDL-avmq keeps metadata.files=[] by design (harness ticket, DDL-9kz.9.4 precedent) — accepted PASS 0 exception.
+  
+  ## Validation
+  git push succeeded (df64fdc..de742c8, branch up to date with origin). just test NOT run (no code changed).
+  
+  ## Unresolved
+  - ALIGN-001 gap: two artifact improvements unfiled (init --kind; gate-mode observability). ALIGN-002: doctor-outside-wired-repo FAIL mode unfiled (P3 candidate).
+  - Issue-review full report lives in the omp session transcript (01a231e8) — per-ticket Meter suggestions quoted there and summarized in bd notes.
+  
+  /renew can resume this entry.
+- 2026-12-01T15:17:37Z [id:200b61522fa2490d845fd351454ba0df2cbe7ef7653d48923fbd1400b6c2dc43] (#ddl-friction-review) - 2026-12-01T~20:30:00Z [next] Format: 1
+  Timestamp: 2026-12-01T20:30:00Z
+  Repo: charly-vibes/dulce-de-leche (github.com/charly-vibes)
+  Branch: main @ 6d14dee (this round's commit; two newer unpushed commits 1dfcf32/268cd4f from a concurrent session are NOT this work)
+  Session: omp session, charly-vibes workspace (id unknown to agent)
+  
+  Task: friction-review remediation — apply the 2026-12-01 issue-review advisory findings + ALIGN decisions (orchestrated)
+  
+  Objective: execute the parked next action of #ddl-friction-review (20eb78e6): apply all 14 review findings to the 11 session-mined tickets and close the ALIGN gaps.
+  
+  Phase: complete. Nothing in progress; no bd claims held.
+  
+  State (pushed: 6d14dee, beads direct-main sanctioned pattern; pre-commit + pre-push gates green):
+  - Acceptance + runnable Meter on all 11 tickets; Steps-to-Reproduce sections added; bd lint 0 warnings on 71 (incl. 3 pre-existing on DDL-spmj/wv0r/rox7).
+  - Anti-goals: DDL-jtgl (don't relax golden fixture), DDL-0p6t (don't widen git-tracked skip set).
+  - DDL-fkmt split -> DDL-8i5q self-upgrade child (blocked-by fkmt); discovered-from DDL-wv0r; close-independence + co-mod note re DDL-p4dw.
+  - DDL-ahr5: hard-fail semantics pinned; token plumbing split -> DDL-4p4u design child (blocked-by ahr5).
+  - DDL-g0oh retagged afk->design with recorded semantics (pre-push remote assertion, fails closed) + DDL-gzak co-mod note; DDL-ertg owner decision recorded (genesis-side fix, wai reporting repo); DDL-p4dw P/R/R header criterion; DDL-y4sb retag rationale (complexity:m accepted, design-gated).
+  - ALIGN-001 decided FILE: #8 -> DDL-x1t1 (ddl init --kind), #9 -> DDL-5ykw (gate-mode observability); ALIGN-002 -> DDL-g6an (doctor outside wired repo, P3). Artifact Resolution section appended.
+  - 316 issues exported to .beads/issues.jsonl; brief renders regenerated via podras brief --write (post-export — the brief-drift gate catches exports landing after the render).
+  - wild-twd fully closed earlier this session: PR #122 merged (6c74c99, wild-twd-contract-bundle branch deleted).
+  
+  Next action: none pending from this round. Tickets await pickup via bd ready (the 14 remediated tickets now carry full AC/Meter).
+  
+  Constraints/authorization limits: push to main for THIS round authorized by user ("go on the friction-review remediation"); keep asking for future pushes. Feature branch + PR for code changes. Concurrent session's unpushed commits (1dfcf32, 268cd4f — zapar-plan adoption) belong to that session; do not push or revert them.
+  
+  Validation: bd lint 0 warnings on 71; gates green on commit + push; cargo not run (tracker-only round).
+  
+  Unresolved: DDL-9gso/DDL-cfxh (gently gate reds) still open; DDL-wv0r dogfood binary reinstall still pending (0.10.0 vs status --refresh).
+  
+  Previous entry: 20eb78e6c096624820c19edadc21209754f11eee7e0022a7006d80ab71c14c09 — fully executed by this round (superseded). (supersedes 20eb78e6c096624820c19edadc21209754f11eee7e0022a7006d80ab71c14c09)
+- 2026-12-01T15:19:25Z [id:708f55cb77818eb0e77a202e45233438dd4cf84da7f7309c2598203212078c84] 2026-12-01 handoff (zapar-plan adoption session): 3 repos committed but NOT pushed, awaiting explicit authorization — ddl ahead 3 (470d16d,1dfcf32,268cd4f), wai ahead 3 (c77a99c,ddd9ad3,e18392e), specodelic ahead 8 (505159e2,6dac1cda + 6 pre-session). Pending human decisions: specodelic-c9x7 (bless requirement-ID heading convention upstream?), ACP-style ledger + ephemeral preview branch adoption (unticketed by design — podras/human call). Ticket set is READY_TO_WORK per issue-review remediation: DDL-spmj/-oc8n/-0n4x/-je4i, wai-2how/-tekt, specodelic-c9x7.
