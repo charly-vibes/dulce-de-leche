@@ -13,7 +13,7 @@ none
 - DDL-0p6t — [bug] ddl migrate: refuse (or warn+--force) when migration would change git-tracked paths (status: open; priority: 1; age: 0d)
 - DDL-3et — Research: Hegel property-based testing plan (antithesis-research) (status: open; priority: 1; age: 15d)
 - DDL-44k — fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9) (status: open; priority: 1; age: 6d)
-- DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 4d; blocked by: DDL-qfc5)
+- DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 4d)
 - DDL-7a7 — Implement Hegel property tests (status: open; priority: 1; age: 15d; blocked by: DDL-3et)
 - DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 6d)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 6d)
@@ -25,24 +25,24 @@ none
 - DDL-01q — Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation). (status: open; priority: 2; age: 46d)
 - DDL-3av — Fleet-wide: release tarballs ship binaries without the exec bit — curl | tar xz && ./tool fails (status: open; priority: 2; age: 57d)
 - DDL-4p4u — [design] fleet-owned token/config source for release publishing (status: open; priority: 2; age: 0d; blocked by: DDL-ahr5)
-(58 more omitted)
+(57 more omitted)
 
 ## Blocked / waiting
 
-- DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 4d; blocked by: DDL-qfc5)
 - DDL-7a7 — Implement Hegel property tests (status: open; priority: 1; age: 15d; blocked by: DDL-3et)
 - DDL-4p4u — [design] fleet-owned token/config source for release publishing (status: open; priority: 2; age: 0d; blocked by: DDL-ahr5)
 - DDL-8i5q — [task] ddl: self-upgrade path for ddl itself ('ddl upgrade ddl') (status: open; priority: 2; age: 0d; blocked by: DDL-fkmt)
 - DDL-fjam — feat(pretender): read the staged blob instead of the working-tree copy (status: open; priority: 2; age: 6d; blocked by: DDL-qxji)
-(6 more omitted)
+- DDL-je4i — retrofit requirement IDs to remaining 4 specs (bootstrap, cli-core, dot-ddl, version-management) (status: open; priority: 2; age: 0d; blocked by: DDL-oc8n)
+(5 more omitted)
 
 ## Next / ready
 
 - DDL-0p6t — [bug] ddl migrate: refuse (or warn+--force) when migration would change git-tracked paths (status: open; priority: 1; age: 0d)
 - DDL-3et — Research: Hegel property-based testing plan (antithesis-research) (status: open; priority: 1; age: 15d)
 - DDL-44k — fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9) (status: open; priority: 1; age: 6d)
+- DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 4d)
 - DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 6d)
-- DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 6d)
 (56 more omitted)
 
 ## Parked
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- d2b7980c47916fc3f96c14dea4951b491b8a27e7 beads: close DDL-js72 — beads-semantics block loop live-verified (init writes, doctor FAILs contradictory span, init rewrites); file DDL-3jes legacy v:1-block follow-up; DDL-5z53 wiring-skip evidence; brief renders regenerated (2026-12-01T15:32:58Z)
 - 22a5291e863f25884ffc8d456b25fbbc1e1faaa6 wai: session-end handoff 2026-12-01 (zapar-plan adoption + issue-review remediation) (2026-12-01T15:20:03Z)
 - d464607b7a840afe88858b8e2199534f9ebc7924 whisper: session close routing — brief-drift new-tickets trigger (repo), zapar-adoption handoff (branch main) (2026-12-01T15:19:53Z)
 - 268cd4f2fb8949e22b4aa51e646d3d669f44a6b4 tickets: issue-review remediation — metadata/estimates/lanes, oc8n split + tracer scope, red gate named, retrofit child [DDL-spmj DDL-oc8n DDL-0n4x DDL-je4i] (2026-12-01T15:15:03Z)
 - 1dfcf322b657752b2ceadf94b02953c7cdcfa13a docs: zapar plan-maestro adoption provenance + registry (ALIGN-001 pointer for ticket bodies) (2026-12-01T15:14:23Z)
-- 6d14deedb9290430fb28a26cd31cf9be02849526 beads: apply the 2026-12-01 issue-review remediation round on the 11 session-mined tickets (2026-12-01T15:13:03Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: human — owner: charly — reason: human green dow
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-01T15:32:31Z | fresh | none |
-| git | present | 2026-12-01T15:20:03Z | fresh | none |
+| beads | present | 2026-12-01T15:34:35Z | fresh | none |
+| git | present | 2026-12-01T15:32:58Z | fresh | none |
 | openspec | present | 2026-11-30T22:35:48Z | fresh | none |
 | whisper | present | 2026-12-01T15:19:25Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | fresh | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-01T15:32:58Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-01T15:34:35Z; per-source observed_at and staleness are listed above.

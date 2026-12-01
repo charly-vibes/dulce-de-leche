@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-01",
-    "generated_at": "2026-12-01T15:32:58.091557413Z",
+    "generated_at": "2026-12-01T15:34:35.887870868Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-01T15:32:31Z",
+        "observed_at": "2026-12-01T15:34:35Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-01T15:20:03Z",
+        "observed_at": "2026-12-01T15:32:58Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -86,9 +86,7 @@
         "title": "Epic: make repo-status SSOT self-maintaining (session-mined frictions)",
         "status": "open",
         "priority": 1,
-        "blocked_by": [
-          "DDL-qfc5"
-        ],
+        "blocked_by": [],
         "age_days": 4,
         "reason": null,
         "confirmed_at": null
@@ -210,18 +208,6 @@
     ],
     "blocked": [
       {
-        "id": "DDL-76lm",
-        "title": "Epic: make repo-status SSOT self-maintaining (session-mined frictions)",
-        "status": "open",
-        "priority": 1,
-        "blocked_by": [
-          "DDL-qfc5"
-        ],
-        "age_days": 4,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
         "id": "DDL-7a7",
         "title": "Implement Hegel property tests",
         "status": "open",
@@ -268,6 +254,18 @@
         "age_days": 6,
         "reason": null,
         "confirmed_at": null
+      },
+      {
+        "id": "DDL-je4i",
+        "title": "retrofit requirement IDs to remaining 4 specs (bootstrap, cli-core, dot-ddl, version-management)",
+        "status": "open",
+        "priority": 2,
+        "blocked_by": [
+          "DDL-oc8n"
+        ],
+        "age_days": 0,
+        "reason": null,
+        "confirmed_at": null
       }
     ],
     "next": [
@@ -302,18 +300,18 @@
         "confirmed_at": null
       },
       {
-        "id": "DDL-9gso",
-        "title": "[bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export)",
+        "id": "DDL-76lm",
+        "title": "Epic: make repo-status SSOT self-maintaining (session-mined frictions)",
         "status": "open",
         "priority": 1,
         "blocked_by": [],
-        "age_days": 6,
+        "age_days": 4,
         "reason": null,
         "confirmed_at": null
       },
       {
-        "id": "DDL-9kz",
-        "title": "Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective)",
+        "id": "DDL-9gso",
+        "title": "[bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export)",
         "status": "open",
         "priority": 1,
         "blocked_by": [],
@@ -325,6 +323,12 @@
     "parked": [],
     "needs_retriage": [],
     "recent": [
+      {
+        "sha": "d2b7980c47916fc3f96c14dea4951b491b8a27e7",
+        "committed_at": "2026-12-01T15:32:58Z",
+        "subject": "beads: close DDL-js72 — beads-semantics block loop live-verified (init writes, doctor FAILs contradictory span, init rewrites); file DDL-3jes legacy v:1-block follow-up; DDL-5z53 wiring-skip evidence; brief renders regenerated",
+        "outcome": null
+      },
       {
         "sha": "22a5291e863f25884ffc8d456b25fbbc1e1faaa6",
         "committed_at": "2026-12-01T15:20:03Z",
@@ -348,12 +352,6 @@
         "committed_at": "2026-12-01T15:14:23Z",
         "subject": "docs: zapar plan-maestro adoption provenance + registry (ALIGN-001 pointer for ticket bodies)",
         "outcome": null
-      },
-      {
-        "sha": "6d14deedb9290430fb28a26cd31cf9be02849526",
-        "committed_at": "2026-12-01T15:13:03Z",
-        "subject": "beads: apply the 2026-12-01 issue-review remediation round on the 11 session-mined tickets",
-        "outcome": null
       }
     ],
     "health": {
@@ -375,14 +373,14 @@
     "truncation": {
       "applied": true,
       "omitted_counts": {
-        "blocked": 6,
-        "in_flight": 58,
+        "blocked": 5,
+        "in_flight": 57,
         "next": 56,
         "recent": 195
       }
     },
-    "head_sha": "22a5291e863f25884ffc8d456b25fbbc1e1faaa6",
-    "source_hash": "7804aa519d5dee2b33dd0e3d0fb50b1a2c87ad807df82a54cabcac816d563438",
+    "head_sha": "d2b7980c47916fc3f96c14dea4951b491b8a27e7",
+    "source_hash": "0936f1d13179915eddab26670b27771c51b23d68caad38a84acc1b737b2d50e4",
     "warnings": []
   },
   "warnings": [],
