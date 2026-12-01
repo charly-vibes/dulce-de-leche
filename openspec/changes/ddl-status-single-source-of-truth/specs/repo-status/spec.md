@@ -75,17 +75,22 @@ Every obtained feed entry in the status record SHALL carry `observed_at` and a
 ### Requirement: Obtain-and-write ordering
 
 The CLI SHALL provide `ddl status --refresh` that performs the full status pipeline in a
-single ordering so agents never re-derive it: write-side updates (bd issue changes) are
-followed by render regeneration (`podras brief --write`) where a brief exists, then
-tracked export update (`bd export` to `.beads/issues.jsonl`), then record refresh.
+single ordering so agents never re-derive it: tracked export update (`bd export` to
+`.beads/issues.jsonl`) — the store the render consumes — followed by render regeneration
+(`podras brief --write`) where a brief exists, then feed obtainment against the updated
+artifacts, then record refresh (DDL-8pdf: rendering before exporting bakes the
+pre-export store into the committed render, and the ordering itself manufactures the
+content diff the freshness check then reports).
 
-#### Scenario: Refresh regenerates the render before exporting
+#### Scenario: Refresh exports before regenerating the render
 
-- **WHEN** user runs `ddl status --refresh` in a repo with a podras brief and beads
-- **THEN** the system runs the ordering: bd-side writes are already done by the caller,
-  the brief render is regenerated, the tracked export is updated, the record is refreshed
-- **AND** a pre-commit `brief-drift` check passes after the ordering without a manual
-  retry loop
+- **WHEN** user runs `ddl status --refresh` in a repo with a podras brief and beads,
+  and the tracked export predates the live tracker state
+- **THEN** the system runs the ordering: the tracked export is updated first, the brief
+  render is regenerated from it, the feeds are obtained against the updated artifacts,
+  the record is refreshed
+- **AND** a pre-commit `brief-drift` check passes after ONE ordering run without a
+  manual retry loop
 
 #### Scenario: Render ordering failure is actionable
 

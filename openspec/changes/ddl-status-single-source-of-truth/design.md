@@ -95,8 +95,12 @@ for v1 because its failure modes (multi-project resolution, DDL-9kz.9.2) are ope
 ### D4 — `--refresh` runs the write ordering with the existing file lock
 
 `ddl status --refresh` reuses dot-ddl's file locking (Requirement: File Locking) and
-executes: re-obtain feeds → regenerate brief render (when podras + brief exist) →
-`bd export` to the tracked path → rewrite record. Steps are individually reported; a
+executes: `bd export` to the tracked path → regenerate brief render (when podras + brief
+exist) → re-obtain feeds → rewrite record (order corrected by DDL-8pdf: the render
+consumes the tracked export — podras reads `.beads/issues.jsonl` — so the export must
+land first; the former render-first order manufactured the exact content diff the
+freshness check then reported, and only a second refresh whose export was already a
+no-op could clear it). Steps are individually reported; a
 failed step names the producer's error and the remaining command (spec: Render ordering
 failure is actionable). The same ordering is what the emitted `brief-drift` gate's
 failure message prescribes — one source of truth for the ordering (answers the 3-retry

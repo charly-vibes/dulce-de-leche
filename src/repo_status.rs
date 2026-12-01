@@ -15,9 +15,10 @@
 //! - the staleness engine (D2): verdicts come from content state —
 //!   committed artifact vs fresh re-obtainment, volatile envelope fields
 //!   normalized out of both sides — never from file timestamps;
-//! - the `--refresh` write ordering (D4): obtain feeds → `podras brief
-//!   --write` → `bd export` → atomic record rewrite, under the dot-ddl
-//!   manifest lock, per-step reported, failures actionable.
+//! - the `--refresh` write ordering (D4): `bd export` → `podras brief
+//!   --write` → obtain feeds → atomic record rewrite, under the dot-ddl
+//!   manifest lock, per-step reported, failures actionable (DDL-8pdf: the
+//!   render consumes the tracked export, so the export lands first);
 //!
 //! Rationale: one owned answer to "what is this repo's status" — freshness
 //! is data computed by ddl, and the ordering a failed step prescribes is
@@ -37,7 +38,7 @@ use crate::manifest::Manifest;
 /// output and the emitted brief-drift gate's failure message — one source
 /// of truth for the ordering (D4), so the gate message and `--refresh`
 /// cannot drift.
-pub const STATUS_ORDERING_MESSAGE: &str = "Run `ddl status --refresh` — it regenerates the brief render (podras brief --write), updates the tracked export (.beads/issues.jsonl), and rewrites the status record; then re-commit.";
+pub const STATUS_ORDERING_MESSAGE: &str = "Run `ddl status --refresh` — it updates the tracked export (.beads/issues.jsonl), regenerates the brief render (podras brief --write) from it, and rewrites the status record; then re-commit.";
 
 /// Contract-precedence statement embedded in the refresh report and in
 /// the `.ddl/status.json` record itself (task 1.6, spec scenario
@@ -686,12 +687,18 @@ pub struct RefreshReport {
 }
 
 /// The `--refresh` ordering under the dot-ddl manifest lock (D4):
-/// obtain feeds (with staleness verdicts vs committed artifacts) → when
-/// podras + brief: `podras brief --write` → `bd export` to the tracked
-/// `.beads/issues.jsonl` (skipped when no beads or bd absent) → atomic
-/// record rewrite. A failed step names the step, the producer's error,
-/// and the exact remaining command ([`STATUS_ORDERING_MESSAGE`]), then
-/// stops — no later steps with stale inputs.
+/// `bd export` to the tracked `.beads/issues.jsonl` (skipped when no
+/// beads or bd absent) → when podras + brief: `podras brief --write` →
+/// obtain feeds (with staleness verdicts vs committed artifacts) → atomic
+/// record rewrite. The export runs FIRST because the render consumes the
+/// tracked export (podras reads `.beads/issues.jsonl`): rendering before
+/// exporting bakes the pre-export store into the committed artifact, and
+/// the ordering itself manufactures the content diff the staleness
+/// engine then reports — only a second refresh (whose export was already
+/// a no-op) could clear it (DDL-8pdf). A failed step names the step, the
+/// producer's error, and the exact remaining command
+/// ([`STATUS_ORDERING_MESSAGE`]), then stops — no later steps with stale
+/// inputs.
 pub fn run_refresh(repo_root: &Path, ddl_dir: &Path, manifest: &Manifest) -> Result<RefreshReport> {
     let manifest_path = ddl_dir.join("manifest.json");
     // Serialize ddl-side writers (D4); released when the guard drops.
@@ -699,7 +706,6 @@ pub fn run_refresh(repo_root: &Path, ddl_dir: &Path, manifest: &Manifest) -> Res
 
     let mut steps: Vec<StepReport> = Vec::new();
 
-    // Step 1: obtain feeds (staleness verdicts computed in-obtainer).
     let ctx = FeedContext {
         repo_root: repo_root.to_path_buf(),
         ddl_dir: ddl_dir.to_path_buf(),
@@ -707,37 +713,10 @@ pub fn run_refresh(repo_root: &Path, ddl_dir: &Path, manifest: &Manifest) -> Res
         bd_installed: manifest.is_installed("bd"),
         openspec_installed: manifest.is_installed("openspec"),
     };
-    let feeds = obtain_all(&ctx);
-    let available = feeds.iter().filter(|f| f.is_available()).count();
-    let stale = feeds
-        .iter()
-        .filter(|f| f.staleness() == Some(Staleness::Stale))
-        .count();
-    steps.push(StepReport {
-        name: "obtain-feeds",
-        ok: true,
-        detail: format!(
-            "{available}/{total} feeds obtained ({stale} stale)",
-            total = feeds.len()
-        ),
-    });
 
-    // WHY: step 2 — the brief render regeneration is skipped unless podras
-    // + brief are both present; every other refresh step is unconditional.
-    if ctx.podras_installed && PodrasFeed::has_brief(repo_root) {
-        run_captured("podras", &["brief", "--write"], repo_root).map_err(|detail| {
-            DdlError::Other(format!(
-                "refresh step `brief render` failed: {detail}\n\n{STATUS_ORDERING_MESSAGE}"
-            ))
-        })?;
-        steps.push(StepReport {
-            name: "brief-render",
-            ok: true,
-            detail: "podras brief --write regenerated BRIEF.md / BRIEF.json".to_string(),
-        });
-    }
-
-    // Step 3: update the tracked export (skip when no beads or bd absent).
+    // Step 1: update the tracked export FIRST (DDL-8pdf). The brief render
+    // consumes the tracked `.beads/issues.jsonl` (podras readers/beads.rs),
+    // so the store must be current before anything renders from it.
     if ctx.bd_installed && repo_root.join(".beads").exists() {
         let exported = run_captured("bd", &["export"], repo_root).map_err(|detail| {
             DdlError::Other(format!(
@@ -752,6 +731,41 @@ pub fn run_refresh(repo_root: &Path, ddl_dir: &Path, manifest: &Manifest) -> Res
             detail: format!("tracked export updated: {}", tracked.display()),
         });
     }
+
+    // Step 2: regenerate the brief render from the post-export store.
+    // WHY: the brief render regeneration is skipped unless podras + brief
+    // are both present; every other refresh step is unconditional.
+    if ctx.podras_installed && PodrasFeed::has_brief(repo_root) {
+        run_captured("podras", &["brief", "--write"], repo_root).map_err(|detail| {
+            DdlError::Other(format!(
+                "refresh step `brief render` failed: {detail}\n\n{STATUS_ORDERING_MESSAGE}"
+            ))
+        })?;
+        steps.push(StepReport {
+            name: "brief-render",
+            ok: true,
+            detail: "podras brief --write regenerated BRIEF.md / BRIEF.json".to_string(),
+        });
+    }
+
+    // Step 3: obtain feeds (staleness verdicts computed in-obtainer) —
+    // AFTER the write steps, so the verdicts and payloads describe the
+    // ordering's end state: the committed artifacts a later doctor check
+    // compares against are exactly the ones these verdicts saw.
+    let feeds = obtain_all(&ctx);
+    let available = feeds.iter().filter(|f| f.is_available()).count();
+    let stale = feeds
+        .iter()
+        .filter(|f| f.staleness() == Some(Staleness::Stale))
+        .count();
+    steps.push(StepReport {
+        name: "obtain-feeds",
+        ok: true,
+        detail: format!(
+            "{available}/{total} feeds obtained ({stale} stale)",
+            total = feeds.len()
+        ),
+    });
 
     // Step 4: rewrite the record atomically.
     let record = StatusRecord::new(feeds);

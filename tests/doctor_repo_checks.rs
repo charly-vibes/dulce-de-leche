@@ -15,7 +15,7 @@ use std::time::Duration;
 /// Timeout for each test.
 const CMD_TIMEOUT: Duration = Duration::from_secs(120);
 
-const ORDERING: &str = "Run `ddl status --refresh` — it regenerates";
+const ORDERING: &str = "Run `ddl status --refresh` — it updates the tracked export";
 
 /// Committed (tracked) fixture bytes: the content side of every
 /// content-diff comparison.
