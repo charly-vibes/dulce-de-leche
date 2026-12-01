@@ -10,6 +10,7 @@ none
 
 ## In flight
 
+- DDL-0p6t — [bug] ddl migrate: refuse (or warn+--force) when migration would change git-tracked paths (status: open; priority: 1; age: 0d)
 - DDL-3et — Research: Hegel property-based testing plan (antithesis-research) (status: open; priority: 1; age: 15d)
 - DDL-44k — fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9) (status: open; priority: 1; age: 6d)
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 4d; blocked by: DDL-js72, DDL-qfc5)
@@ -22,10 +23,9 @@ none
 - DDL-cfxh — [bug] gently: pre-commit specodelic/spk-lint gate is RED on a pre-existing spec Reference-Typing violation - it blocks EVERY commit, including the beads export (status: open; priority: 1; age: 6d)
 - DDL-01q — Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation). (status: open; priority: 2; age: 46d)
 - DDL-3av — Fleet-wide: release tarballs ship binaries without the exec bit — curl | tar xz && ./tool fails (status: open; priority: 2; age: 57d)
+- DDL-5z53 — [bug] ddl init: partial failure envelope is opaque — must name the failed operations (status: open; priority: 2; age: 0d)
 - DDL-85p — Standard: testaruda-backed just test recipes across the DDL repos (status: open; priority: 2; age: 46d)
-- DDL-9kz.10 — DESIGN: choose how to reduce pi edit exact-match friction (8.2% of edit calls fail) (status: open; priority: 2; age: 6d)
-- DDL-9kz.11.1 — docs: fleet-incidents entry - 'session-close protocol invisible to non-pi harnesses' (status: open; priority: 2; age: 6d)
-(38 more omitted)
+(49 more omitted)
 
 ## Blocked / waiting
 
@@ -38,12 +38,12 @@ none
 
 ## Next / ready
 
+- DDL-0p6t — [bug] ddl migrate: refuse (or warn+--force) when migration would change git-tracked paths (status: open; priority: 1; age: 0d)
 - DDL-3et — Research: Hegel property-based testing plan (antithesis-research) (status: open; priority: 1; age: 15d)
 - DDL-44k — fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9) (status: open; priority: 1; age: 6d)
 - DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 6d)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 6d)
-- DDL-arb — vampiro main CI red: openspec validate --all exits 1 in dogfood smoke (status: open; priority: 1; age: 48d)
-(40 more omitted)
+(51 more omitted)
 
 ## Parked
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- df64fdca4ea9f735efaf7e1bcefb97a810dcd596 beads: file DDL-wv0r - dogfood binary skew (0.10.0 predates status --refresh) (2026-12-01T13:57:01Z)
 - 2f3561571415b90e87e530333a38f25cd2298c0c beads: file DDL-rox7 - bd export stdout footgun in no-db mode (2026-12-01T13:55:05Z)
 - dc951fda72e35841bf631774cee89431acbebd55 espectacular: enable the cargo contract runner — ah check --run-tests 118/118 green (closes DDL-npit) (2026-11-30T22:46:54Z)
 - e9a9097a0dd73b08255d836cf0c75ff0d0ff13ba openspec: archive fix-agent-instrumentation-check — sync deltas, close DDL-k4s9 as duplicate (2026-11-30T22:39:15Z)
 - 130d89aa90c66c49c9dbc7e7cc2d547fb5998af1 beads: close DDL-64aw — funkalization docs.yml fixed, standard_conformance fully green (2026-11-30T22:28:15Z)
-- 57b5e51320bc57b500d0f1567556c019fcdc1c79 beads: issue-review remediation — metadata, re-anchors, AC/steps sections, fix-agent-instrumentation-check ticket (DDL-k4s9) (2026-11-30T22:21:07Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: human — owner: charly — reason: human green dow
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-01T13:56:23Z | fresh | none |
-| git | present | 2026-12-01T13:55:05Z | fresh | none |
+| beads | present | 2026-12-01T14:25:21Z | fresh | none |
+| git | present | 2026-12-01T13:57:01Z | fresh | none |
 | openspec | present | 2026-11-30T22:35:48Z | fresh | none |
-| whisper | present | 2026-11-30T22:49:19Z | fresh | none |
+| whisper | present | 2026-12-01T14:00:01Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | fresh | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-01T13:56:58Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-01T14:25:38Z; per-source observed_at and staleness are listed above.

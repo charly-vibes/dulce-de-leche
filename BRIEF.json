@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-01",
-    "generated_at": "2026-12-01T13:56:58.382491732Z",
+    "generated_at": "2026-12-01T14:25:38.285123399Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-01T13:56:23Z",
+        "observed_at": "2026-12-01T14:25:21Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-01T13:55:05Z",
+        "observed_at": "2026-12-01T13:57:01Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -32,7 +32,7 @@
       {
         "name": "whisper",
         "status": "present",
-        "observed_at": "2026-11-30T22:49:19Z",
+        "observed_at": "2026-12-01T14:00:01Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -51,6 +51,16 @@
     "purpose_lite": "dulce-de-leche (ddl) — orchestrator that installs, configures, and updates every charly-vibes tool",
     "focus": [],
     "in_flight": [
+      {
+        "id": "DDL-0p6t",
+        "title": "[bug] ddl migrate: refuse (or warn+--force) when migration would change git-tracked paths",
+        "status": "open",
+        "priority": 1,
+        "blocked_by": [],
+        "age_days": 0,
+        "reason": null,
+        "confirmed_at": null
+      },
       {
         "id": "DDL-3et",
         "title": "Research: Hegel property-based testing plan (antithesis-research)",
@@ -177,32 +187,22 @@
         "confirmed_at": null
       },
       {
+        "id": "DDL-5z53",
+        "title": "[bug] ddl init: partial failure envelope is opaque — must name the failed operations",
+        "status": "open",
+        "priority": 2,
+        "blocked_by": [],
+        "age_days": 0,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
         "id": "DDL-85p",
         "title": "Standard: testaruda-backed just test recipes across the DDL repos",
         "status": "open",
         "priority": 2,
         "blocked_by": [],
         "age_days": 46,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
-        "id": "DDL-9kz.10",
-        "title": "DESIGN: choose how to reduce pi edit exact-match friction (8.2% of edit calls fail)",
-        "status": "open",
-        "priority": 2,
-        "blocked_by": [],
-        "age_days": 6,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
-        "id": "DDL-9kz.11.1",
-        "title": "docs: fleet-incidents entry - 'session-close protocol invisible to non-pi harnesses'",
-        "status": "open",
-        "priority": 2,
-        "blocked_by": [],
-        "age_days": 6,
         "reason": null,
         "confirmed_at": null
       }
@@ -272,6 +272,16 @@
     ],
     "next": [
       {
+        "id": "DDL-0p6t",
+        "title": "[bug] ddl migrate: refuse (or warn+--force) when migration would change git-tracked paths",
+        "status": "open",
+        "priority": 1,
+        "blocked_by": [],
+        "age_days": 0,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
         "id": "DDL-3et",
         "title": "Research: Hegel property-based testing plan (antithesis-research)",
         "status": "open",
@@ -310,21 +320,17 @@
         "age_days": 6,
         "reason": null,
         "confirmed_at": null
-      },
-      {
-        "id": "DDL-arb",
-        "title": "vampiro main CI red: openspec validate --all exits 1 in dogfood smoke",
-        "status": "open",
-        "priority": 1,
-        "blocked_by": [],
-        "age_days": 48,
-        "reason": null,
-        "confirmed_at": null
       }
     ],
     "parked": [],
     "needs_retriage": [],
     "recent": [
+      {
+        "sha": "df64fdca4ea9f735efaf7e1bcefb97a810dcd596",
+        "committed_at": "2026-12-01T13:57:01Z",
+        "subject": "beads: file DDL-wv0r - dogfood binary skew (0.10.0 predates status --refresh)",
+        "outcome": null
+      },
       {
         "sha": "2f3561571415b90e87e530333a38f25cd2298c0c",
         "committed_at": "2026-12-01T13:55:05Z",
@@ -348,12 +354,6 @@
         "committed_at": "2026-11-30T22:28:15Z",
         "subject": "beads: close DDL-64aw — funkalization docs.yml fixed, standard_conformance fully green",
         "outcome": null
-      },
-      {
-        "sha": "57b5e51320bc57b500d0f1567556c019fcdc1c79",
-        "committed_at": "2026-11-30T22:21:07Z",
-        "subject": "beads: issue-review remediation — metadata, re-anchors, AC/steps sections, fix-agent-instrumentation-check ticket (DDL-k4s9)",
-        "outcome": null
       }
     ],
     "health": {
@@ -376,13 +376,13 @@
       "applied": true,
       "omitted_counts": {
         "blocked": 2,
-        "in_flight": 38,
-        "next": 40,
+        "in_flight": 49,
+        "next": 51,
         "recent": 195
       }
     },
-    "head_sha": "2f3561571415b90e87e530333a38f25cd2298c0c",
-    "source_hash": "fcb356318a9930ad0f51a043383eaea5a8a44480acb18552081d625ebfda93d6",
+    "head_sha": "df64fdca4ea9f735efaf7e1bcefb97a810dcd596",
+    "source_hash": "7afd79b6f926ffc527a38d7dce967236ab38817e7e71109ee551a1180d31df3d",
     "warnings": []
   },
   "warnings": [],
