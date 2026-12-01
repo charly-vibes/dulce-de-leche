@@ -241,7 +241,7 @@ jobs:
       # into provenance.json too. The consumer side (refusal law, base
       # cache, shadow rendering) is dulce_de_leche::contract_bundle.
       - name: Install wild extractor
-        run: cargo install wild-vibes --version 0.2.1 --locked
+        run: cargo install wild-vibes --version 0.2.0 --locked  # 0.2.1 was pinned in the wild-twd port but was never published to crates.io (v0.12.0 publish-job failure)
 
       - name: Extract contract bundle
         run: bash scripts/make-contract-bundle.sh "${{ steps.pkg.outputs.version }}" dist

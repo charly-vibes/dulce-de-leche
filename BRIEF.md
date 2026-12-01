@@ -25,7 +25,7 @@ none
 - DDL-01q — Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation). (status: open; priority: 2; age: 46d)
 - DDL-3av — Fleet-wide: release tarballs ship binaries without the exec bit — curl | tar xz && ./tool fails (status: open; priority: 2; age: 57d)
 - DDL-4p4u — [design] fleet-owned token/config source for release publishing (status: open; priority: 2; age: 0d; blocked by: DDL-ahr5)
-(56 more omitted)
+(57 more omitted)
 
 ## Blocked / waiting
 
@@ -43,7 +43,7 @@ none
 - DDL-44k — fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9) (status: open; priority: 1; age: 6d)
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 4d)
 - DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 6d)
-(55 more omitted)
+(56 more omitted)
 
 ## Parked
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- c0dffcf1bf49b707339e2707ee549701815d0344 beads: close DDL-wv0r — dogfood binary upgraded to 0.12.0 from HEAD (general skew fix stays with DDL-fkmt/DDL-8i5q) (2026-12-01T15:50:44Z)
 - 196dd56d6431745cf381e5432d9ed5f0795e520d chore(release): v0.12.0 — contract bundles attached to GitHub releases (bd wild-twd); self-pin + changelog dated (2026-12-01T15:43:55Z)
 - 6605faec835bce6493efdae8fc3140269489843b pins: sync versions.ddl.toml to the installed fleet (testaruda 0.5.11, wai 2026.11.17, pretender 0.12.0, podras 0.3.0; dont stays 0.2.2 — crate channel; bd stays 1.3.4 — dogfood binary is the stale side, DDL-fkmt/wv0r class) (2026-12-01T15:42:21Z)
 - ad393f7f36008c2eca8906b76d7fcc810670b921 beads: close DDL-qfc5 — AGENT-SUM.md archived to .wai/archives (decision: no producer = no convention; status-record pipeline covers it); epic DDL-76lm deps now all resolved (2026-12-01T15:34:40Z)
 - d2b7980c47916fc3f96c14dea4951b491b8a27e7 beads: close DDL-js72 — beads-semantics block loop live-verified (init writes, doctor FAILs contradictory span, init rewrites); file DDL-3jes legacy v:1-block follow-up; DDL-5z53 wiring-skip evidence; brief renders regenerated (2026-12-01T15:32:58Z)
-- 22a5291e863f25884ffc8d456b25fbbc1e1faaa6 wai: session-end handoff 2026-12-01 (zapar-plan adoption + issue-review remediation) (2026-12-01T15:20:03Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: human — owner: charly — reason: human green dow
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-01T15:50:44Z | fresh | none |
-| git | present | 2026-12-01T15:43:55Z | fresh | none |
+| beads | present | 2026-12-01T18:47:39Z | fresh | none |
+| git | present | 2026-12-01T15:50:44Z | fresh | none |
 | openspec | present | 2026-11-30T22:35:48Z | fresh | none |
 | whisper | present | 2026-12-01T15:19:25Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | fresh | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-01T15:50:44Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-01T18:47:44Z; per-source observed_at and staleness are listed above.

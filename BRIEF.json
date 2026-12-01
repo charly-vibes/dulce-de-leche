@@ -1,24 +1,24 @@
 {
   "ok": true,
   "envelope_version": "0.1",
-  "cli_version": "0.3.0",
+  "cli_version": "0.3.1",
   "envelope_kind": "ok",
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-01",
-    "generated_at": "2026-12-01T15:50:44.716526851Z",
+    "generated_at": "2026-12-01T18:47:44.932431737Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-01T15:50:44Z",
+        "observed_at": "2026-12-01T18:47:39Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-01T15:43:55Z",
+        "observed_at": "2026-12-01T15:50:44Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -324,6 +324,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "c0dffcf1bf49b707339e2707ee549701815d0344",
+        "committed_at": "2026-12-01T15:50:44Z",
+        "subject": "beads: close DDL-wv0r — dogfood binary upgraded to 0.12.0 from HEAD (general skew fix stays with DDL-fkmt/DDL-8i5q)",
+        "outcome": null
+      },
+      {
         "sha": "196dd56d6431745cf381e5432d9ed5f0795e520d",
         "committed_at": "2026-12-01T15:43:55Z",
         "subject": "chore(release): v0.12.0 — contract bundles attached to GitHub releases (bd wild-twd); self-pin + changelog dated",
@@ -345,12 +351,6 @@
         "sha": "d2b7980c47916fc3f96c14dea4951b491b8a27e7",
         "committed_at": "2026-12-01T15:32:58Z",
         "subject": "beads: close DDL-js72 — beads-semantics block loop live-verified (init writes, doctor FAILs contradictory span, init rewrites); file DDL-3jes legacy v:1-block follow-up; DDL-5z53 wiring-skip evidence; brief renders regenerated",
-        "outcome": null
-      },
-      {
-        "sha": "22a5291e863f25884ffc8d456b25fbbc1e1faaa6",
-        "committed_at": "2026-12-01T15:20:03Z",
-        "subject": "wai: session-end handoff 2026-12-01 (zapar-plan adoption + issue-review remediation)",
         "outcome": null
       }
     ],
@@ -374,13 +374,13 @@
       "applied": true,
       "omitted_counts": {
         "blocked": 5,
-        "in_flight": 56,
-        "next": 55,
+        "in_flight": 57,
+        "next": 56,
         "recent": 195
       }
     },
-    "head_sha": "196dd56d6431745cf381e5432d9ed5f0795e520d",
-    "source_hash": "07f6387023300266374d9a48fb11e8a648aff47ff67487af2af5a373f25305de",
+    "head_sha": "c0dffcf1bf49b707339e2707ee549701815d0344",
+    "source_hash": "3c455251c8d6dc32c51a6c9ca82bba1b23fad48535d00fe79afe597843322e40",
     "warnings": []
   },
   "warnings": [],
