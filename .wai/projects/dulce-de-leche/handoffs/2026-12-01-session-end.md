@@ -32,12 +32,19 @@ phase: research
 
 ## Context
 
+### git_status
+
+```
+ M .whisper/branches/main/notes.md
+?? .beads/hooks/pre-commit.old
+?? .beads/hooks/pre-push.old
+```
+
 ### open_issues
 
 ```
 ○ DDL-0p6t P1 [bug] [bug] ddl migrate: refuse (or warn+--force) when migration would change git-tracked paths
 ○ DDL-3et P1 Research: Hegel property-based testing plan (antithesis-research)
-○ DDL-44k P1 fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9)
 ○ DDL-76lm P1 [epic] Epic: make repo-status SSOT self-maintaining (session-mined frictions)
 ○ DDL-7a7 P1 Implement Hegel property tests
 ○ DDL-9gso P1 [bug] [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export)
@@ -61,14 +68,18 @@ phase: research
 ○ DDL-cfxh P1 [bug] [bug] gently: pre-commit specodelic/spk-lint gate is RED on a pre-existing spec Reference-Typing violation - it blocks EVERY commit, including the beads export
 ○ DDL-spmj P1 [bug] [bug] ah doctor version-drift: .espectacular/config.toml tool_version 0.12.3 vs binary 0.13.0
 ○ DDL-01q P2 [bug] Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation).
+○ DDL-0kff P2 [bug] wai: ah-check RED on main (417 no-tests-declared) — blocks the DDL-44k adoption push
+○ DDL-0m8n P2 [bug] fleet: pin-move protocols update ci.yml/guard scripts but miss versions.ddl.toml — 2 incidents today (wai, specodelic)
 ○ DDL-3av P2 [bug] Fleet-wide: release tarballs ship binaries without the exec bit — curl | tar xz && ./tool fails
 ○ DDL-4p4u P2 [design] fleet-owned token/config source for release publishing
+○ DDL-4uz0 P2 [bug] fleet: beads post-checkout import validates whole export file - legacy partial-metadata rows (missing lane/estimate_minutes) fail checkout after DDL-b4x0 arming; DDL-gw1 repaired, ~40 rows remain (DDL-9kz.3.x, DDL-9kz.1/.2/.3, DDL-q9b, DDL-0yp, DDL-cbp, DDL-el9, DDL-4jvz, DDL-852c, DDL-csx.* and more) - backfill metadata or relax import to warn on unchanged rows
 ○ DDL-5ykw P2 [task] gates: --mode echo + machine-readable why-passed line (gate-mode observability)
 ○ DDL-5z53 P2 [bug] [bug] ddl init: partial failure envelope is opaque — must name the failed operations
 ○ DDL-85p P2 Standard: testaruda-backed just test recipes across the DDL repos
 ○ DDL-8i5q P2 [task] ddl: self-upgrade path for ddl itself ('ddl upgrade ddl')
 ○ DDL-9kz.11.1 P2 docs: fleet-incidents entry - 'session-close protocol invisible to non-pi harnesses'
 ○ DDL-9kz.11.2 P2 docs: standardization.md section 10 - the session-close protocol must be repo-level (harness-agnostic)
+○ DDL-9lj6 P2 [bug] incitaciones: sad-check RED on main (22 blocking) — blocks the DDL-44k adoption commit
 ○ DDL-9x4 P2 P1 epic: fleet provenance.json rollout — make fail-closed installs actually pass (DDL-yts/wof completion)
 └── ○ DDL-9x4.11 P2 DESIGN: external-tool provenance gap — bd (gastownhall) cannot publish our provenance.json
 ○ DDL-ahr5 P2 [bug] [bug] release pipeline: fail loudly when publish secrets are absent; fleet-owned token plumbing
@@ -77,18 +88,18 @@ phase: research
 ├── ○ DDL-qxji P2 design(pretender): decide the semantics for an index-accurate gate scan
 └── ○ DDL-wstc P2 feat(pretender): CLI surface for index-accurate scanning
 ○ DDL-b4x0 P2 Arm beads ticket-schema validation in this dogfood repo's .beads/config.yaml
+○ DDL-bku2 P2 [bug] dont: global core.hooksPath=~/.git-hooks overrides repo hooks — global pre-commit/pre-push framework hooks (end-of-file-fixer argv bug, lint) gate every commit
 ○ DDL-fkmt P2 [task] ddl doctor: check installed-binary-vs-manifest-pin skew + 'ddl upgrade ddl' self-upgrade
 ○ DDL-gzak P2 gates: migrate src/gates/lefthook.rs onto genesis::git_hooks
 ○ DDL-je4i P2 retrofit requirement IDs to remaining 4 specs (bootstrap, cli-core, dot-ddl, version-management)
-○ DDL-js72 P2 ddl: canonical bd-semantics AGENTS.md block + doctor check for contradictory claims
 ○ DDL-jtgl P2 [bug] [bug] ddl doctor --json: data shape is not a versioned contract — consumers break across minors
 ○ DDL-myf P2 Fleet sweep: migrate the nine legacy openspec repos (openspec update, project.md → config.yaml)
 ○ DDL-oc8n P2 openspec proposal: stable requirement IDs in specs (convention + guard + health-spec tracer)
 ○ DDL-op4r P2 [bug] [bug] ddl upgrade: download-rejected failure gives no channel or remediation hint
-○ DDL-qfc5 P2 Decide AGENT-SUMMARY.md convention: manage it or archive it to .wai
+○ DDL-os27 P2 [task] fleet/bd: legacy 'BEADS INTEGRATION v:1' AGENTS.md blocks claim issues.jsonl is the source of truth
 ○ DDL-rox7 P2 bd footgun: in no-db mode 'bd export' streams to stdout - ticket writes never reach the tracked issues.jsonl unless exported with -o
+○ DDL-s6rz P2 [bug] whisper: armed pretender gate RED on repo-wide complexity debt — blocks the DDL-44k adoption commit
 ○ DDL-t5r P2 ddl: manage just as a DDL tool + doctor gate for the DDL-85p test-runner recipes
-○ DDL-wv0r P2 ddl doctor: dogfood gates run a stale binary - installed ddl 0.10.0 lacks 'status --refresh' (DDL-76lm, shipped 0.11.0) while the brief-drift gate hint prescribes it
 ○ DDL-x1t1 P2 [task] ddl init --kind: kill setup ambiguity (new-tool / foreign-repo / ecosystem repo)
 ○ DDL-0n4x P3 seam-request issue template for cross-tool extension needs
 ○ DDL-59k P3 chore(wai): artifact hygiene - drop the duplicate RO5U review copy and add a cleanup-round research artifact
@@ -109,7 +120,7 @@ phase: research
 ○ DDL-y4sb P3 [task] fi/model harness: first-class model-readiness status surface
 
 --------------------------------------------------------------------------------
-Total: 72 issues (72 open, 0 in progress)
+Total: 75 issues (75 open, 0 in progress)
 
 Status: ○ open  ◐ in_progress  ● blocked  ✓ closed  ❄ deferred
 Priority: P0–P4 (label only; not a status icon)
