@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-01",
-    "generated_at": "2026-12-01T18:47:44.932431737Z",
+    "generated_at": "2026-12-01T18:56:21.468009297Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-01T18:47:39Z",
+        "observed_at": "2026-12-01T18:56:20Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-01T15:50:44Z",
+        "observed_at": "2026-12-01T18:47:44Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -184,24 +184,22 @@
         "confirmed_at": null
       },
       {
+        "id": "DDL-0m8n",
+        "title": "[bug] fleet: pin-move protocols update ci.yml/guard scripts but miss versions.ddl.toml — 2 incidents today (wai, specodelic)",
+        "status": "open",
+        "priority": 2,
+        "blocked_by": [],
+        "age_days": 0,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
         "id": "DDL-3av",
         "title": "Fleet-wide: release tarballs ship binaries without the exec bit — curl | tar xz && ./tool fails",
         "status": "open",
         "priority": 2,
         "blocked_by": [],
         "age_days": 57,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
-        "id": "DDL-4p4u",
-        "title": "[design] fleet-owned token/config source for release publishing",
-        "status": "open",
-        "priority": 2,
-        "blocked_by": [
-          "DDL-ahr5"
-        ],
-        "age_days": 0,
         "reason": null,
         "confirmed_at": null
       }
@@ -324,6 +322,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "583ba4fe65e7e4399bef651ba4be0ee92874a1b8",
+        "committed_at": "2026-12-01T18:47:44Z",
+        "subject": "fix(release): pin wild-vibes to 0.2.0 — 0.2.1 never existed on crates.io; v0.12.0 publish job died on the extractor install (DDL-eki4)",
+        "outcome": null
+      },
+      {
         "sha": "c0dffcf1bf49b707339e2707ee549701815d0344",
         "committed_at": "2026-12-01T15:50:44Z",
         "subject": "beads: close DDL-wv0r — dogfood binary upgraded to 0.12.0 from HEAD (general skew fix stays with DDL-fkmt/DDL-8i5q)",
@@ -345,12 +349,6 @@
         "sha": "ad393f7f36008c2eca8906b76d7fcc810670b921",
         "committed_at": "2026-12-01T15:34:40Z",
         "subject": "beads: close DDL-qfc5 — AGENT-SUM.md archived to .wai/archives (decision: no producer = no convention; status-record pipeline covers it); epic DDL-76lm deps now all resolved",
-        "outcome": null
-      },
-      {
-        "sha": "d2b7980c47916fc3f96c14dea4951b491b8a27e7",
-        "committed_at": "2026-12-01T15:32:58Z",
-        "subject": "beads: close DDL-js72 — beads-semantics block loop live-verified (init writes, doctor FAILs contradictory span, init rewrites); file DDL-3jes legacy v:1-block follow-up; DDL-5z53 wiring-skip evidence; brief renders regenerated",
         "outcome": null
       }
     ],
@@ -374,13 +372,13 @@
       "applied": true,
       "omitted_counts": {
         "blocked": 5,
-        "in_flight": 57,
-        "next": 56,
+        "in_flight": 58,
+        "next": 57,
         "recent": 195
       }
     },
-    "head_sha": "c0dffcf1bf49b707339e2707ee549701815d0344",
-    "source_hash": "3c455251c8d6dc32c51a6c9ca82bba1b23fad48535d00fe79afe597843322e40",
+    "head_sha": "583ba4fe65e7e4399bef651ba4be0ee92874a1b8",
+    "source_hash": "a6305cbff96bfee71c01eddb868d899b9f15eaae10fa839c0edac6b85f723e64",
     "warnings": []
   },
   "warnings": [],
