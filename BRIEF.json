@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-01",
-    "generated_at": "2026-12-01T13:54:53.566615407Z",
+    "generated_at": "2026-12-01T13:56:58.382491732Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-01T13:54:19Z",
+        "observed_at": "2026-12-01T13:56:23Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-11-30T22:46:54Z",
+        "observed_at": "2026-12-01T13:55:05Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -326,6 +326,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "2f3561571415b90e87e530333a38f25cd2298c0c",
+        "committed_at": "2026-12-01T13:55:05Z",
+        "subject": "beads: file DDL-rox7 - bd export stdout footgun in no-db mode",
+        "outcome": null
+      },
+      {
         "sha": "dc951fda72e35841bf631774cee89431acbebd55",
         "committed_at": "2026-11-30T22:46:54Z",
         "subject": "espectacular: enable the cargo contract runner — ah check --run-tests 118/118 green (closes DDL-npit)",
@@ -347,12 +353,6 @@
         "sha": "57b5e51320bc57b500d0f1567556c019fcdc1c79",
         "committed_at": "2026-11-30T22:21:07Z",
         "subject": "beads: issue-review remediation — metadata, re-anchors, AC/steps sections, fix-agent-instrumentation-check ticket (DDL-k4s9)",
-        "outcome": null
-      },
-      {
-        "sha": "84d241d895576805899ce0414e6e35b54de47775",
-        "committed_at": "2026-11-30T21:48:04Z",
-        "subject": "gates: never duplicate a foreign validation: key; CRLF-safe detect; per-finding doctor fixes",
         "outcome": null
       }
     ],
@@ -376,13 +376,13 @@
       "applied": true,
       "omitted_counts": {
         "blocked": 2,
-        "in_flight": 37,
-        "next": 39,
+        "in_flight": 38,
+        "next": 40,
         "recent": 195
       }
     },
-    "head_sha": "dc951fda72e35841bf631774cee89431acbebd55",
-    "source_hash": "b0472ed9bb5a54014ced5b103564d815d7ca7e782e8f741a8fe85360e06e0b25",
+    "head_sha": "2f3561571415b90e87e530333a38f25cd2298c0c",
+    "source_hash": "fcb356318a9930ad0f51a043383eaea5a8a44480acb18552081d625ebfda93d6",
     "warnings": []
   },
   "warnings": [],
