@@ -169,6 +169,22 @@ Full documentation is available at [charly-vibes.github.io/dulce-de-leche](https
 - [Development](https://charly-vibes.github.io/dulce-de-leche/development.html)
 - [Ecosystem standard](docs/standardization.md) — README front-door and release contract
 
+## Contract bundle
+
+Every release ships `ddl-<version>-contract-bundle.tar.gz` — the extracted
+structural contract (`contract.json`) plus a digest-bound `manifest.toml`,
+consumed by the wild contract checker. The manifest is the trust-chain head:
+verify the bundle before use with
+
+```sh
+tar xzf ddl-<version>-contract-bundle.tar.gz
+test "sha256:$(sha256sum contract.json | cut -d' ' -f1)" = \
+  "$(grep contract_sha256 manifest.toml | cut -d'"' -f2)" && echo verified
+```
+
+A `contract_sha256` mismatch means the bundle was tampered with or corrupted —
+refuse it (diagnostic `bundle-digest-mismatch` at the consumer side).
+
 ## Documentation provenance
 
 Rendered docs are generated artifacts; the repository sources are

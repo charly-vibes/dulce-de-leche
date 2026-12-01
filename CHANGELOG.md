@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Release contract bundles (bd wild-twd): every GitHub release now attaches
+  `ddl-<version>-contract-bundle.tar.gz` — the `wild extract` contract of the
+  exact tagged checkout plus a digest-bound `manifest.toml` (tool, version,
+  commit, profile, contract_sha256, extractor_version, extracted_at). The
+  release publish job runs the pinned `wild-vibes` extractor before provenance
+  generation, so the bundle digest is bound into `provenance.json`. Exit-1
+  extractions (honest Unknown gap accounting) still attach; error-class exit 2
+  fails the release. See the README "Contract bundle" section for the
+  verification one-liner.
+
 ## [0.11.0] - 2026-11-27
 
 ### Added
