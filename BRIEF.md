@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- ad393f7f36008c2eca8906b76d7fcc810670b921 beads: close DDL-qfc5 — AGENT-SUM.md archived to .wai/archives (decision: no producer = no convention; status-record pipeline covers it); epic DDL-76lm deps now all resolved (2026-12-01T15:34:40Z)
 - d2b7980c47916fc3f96c14dea4951b491b8a27e7 beads: close DDL-js72 — beads-semantics block loop live-verified (init writes, doctor FAILs contradictory span, init rewrites); file DDL-3jes legacy v:1-block follow-up; DDL-5z53 wiring-skip evidence; brief renders regenerated (2026-12-01T15:32:58Z)
 - 22a5291e863f25884ffc8d456b25fbbc1e1faaa6 wai: session-end handoff 2026-12-01 (zapar-plan adoption + issue-review remediation) (2026-12-01T15:20:03Z)
 - d464607b7a840afe88858b8e2199534f9ebc7924 whisper: session close routing — brief-drift new-tickets trigger (repo), zapar-adoption handoff (branch main) (2026-12-01T15:19:53Z)
 - 268cd4f2fb8949e22b4aa51e646d3d669f44a6b4 tickets: issue-review remediation — metadata/estimates/lanes, oc8n split + tracer scope, red gate named, retrofit child [DDL-spmj DDL-oc8n DDL-0n4x DDL-je4i] (2026-12-01T15:15:03Z)
-- 1dfcf322b657752b2ceadf94b02953c7cdcfa13a docs: zapar plan-maestro adoption provenance + registry (ALIGN-001 pointer for ticket bodies) (2026-12-01T15:14:23Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: human — owner: charly — reason: human green dow
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-12-01T15:34:35Z | fresh | none |
-| git | present | 2026-12-01T15:32:58Z | fresh | none |
+| git | present | 2026-12-01T15:34:40Z | fresh | none |
 | openspec | present | 2026-11-30T22:35:48Z | fresh | none |
 | whisper | present | 2026-12-01T15:19:25Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | fresh | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-01T15:34:35Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-01T15:42:21Z; per-source observed_at and staleness are listed above.

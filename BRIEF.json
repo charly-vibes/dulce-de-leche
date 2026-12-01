@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-01",
-    "generated_at": "2026-12-01T15:34:35.887870868Z",
+    "generated_at": "2026-12-01T15:42:21.929673861Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-01T15:32:58Z",
+        "observed_at": "2026-12-01T15:34:40Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -324,6 +324,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "ad393f7f36008c2eca8906b76d7fcc810670b921",
+        "committed_at": "2026-12-01T15:34:40Z",
+        "subject": "beads: close DDL-qfc5 — AGENT-SUM.md archived to .wai/archives (decision: no producer = no convention; status-record pipeline covers it); epic DDL-76lm deps now all resolved",
+        "outcome": null
+      },
+      {
         "sha": "d2b7980c47916fc3f96c14dea4951b491b8a27e7",
         "committed_at": "2026-12-01T15:32:58Z",
         "subject": "beads: close DDL-js72 — beads-semantics block loop live-verified (init writes, doctor FAILs contradictory span, init rewrites); file DDL-3jes legacy v:1-block follow-up; DDL-5z53 wiring-skip evidence; brief renders regenerated",
@@ -345,12 +351,6 @@
         "sha": "268cd4f2fb8949e22b4aa51e646d3d669f44a6b4",
         "committed_at": "2026-12-01T15:15:03Z",
         "subject": "tickets: issue-review remediation — metadata/estimates/lanes, oc8n split + tracer scope, red gate named, retrofit child [DDL-spmj DDL-oc8n DDL-0n4x DDL-je4i]",
-        "outcome": null
-      },
-      {
-        "sha": "1dfcf322b657752b2ceadf94b02953c7cdcfa13a",
-        "committed_at": "2026-12-01T15:14:23Z",
-        "subject": "docs: zapar plan-maestro adoption provenance + registry (ALIGN-001 pointer for ticket bodies)",
         "outcome": null
       }
     ],
@@ -379,8 +379,8 @@
         "recent": 195
       }
     },
-    "head_sha": "d2b7980c47916fc3f96c14dea4951b491b8a27e7",
-    "source_hash": "0936f1d13179915eddab26670b27771c51b23d68caad38a84acc1b737b2d50e4",
+    "head_sha": "ad393f7f36008c2eca8906b76d7fcc810670b921",
+    "source_hash": "d1c46ef2b7f801ee7407832d9c7fb86341992c475f67fc5162a9e622d27445ad",
     "warnings": []
   },
   "warnings": [],
