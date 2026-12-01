@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- a3db168726cb055c31174e76924bb2394d9e99c4 beads: DDL-44k adoption round — 6/9 repos landed (espectacular, pretender, dont, vampiro, wai-local, ddl), 3 wired-but-frozen by own gate debt (incitaciones DDL-9lj6, whisper DDL-s6rz, wai DDL-0kff); new: DDL-8pdf init status-fresh bug, DDL-bku2 dont hooksPath hijack; specodelic skipped (active session) (2026-12-01T22:06:11Z)
 - 76fcd50f2fb931d2dd7ed6b3349fe80f8efc73a0 beads: close DDL-eki4 — v0.12.0 shipped end to end (crates.io, tap, scoop, contract bundle, provenance); wild-side fix landed (2026-12-01T20:59:04Z)
 - 27eaa84123a71bb41b003f9f5a9cb3d4b32acefd fix(release): gh release attach matches the bundle's hyphen filename (ddl-${VERSION}-contract-bundle.tar.gz) — underscore glob never matched; DDL-eki4 second instance (2026-12-01T20:16:31Z)
 - cf14391b77c8303f501f9eefc8786c4d5c368490 beads: file the pin-move-misses-versions.ddl.toml fleet class (wai + specodelic incidents today; s4 matrix caught both) (2026-12-01T18:56:21Z)
 - 583ba4fe65e7e4399bef651ba4be0ee92874a1b8 fix(release): pin wild-vibes to 0.2.0 — 0.2.1 never existed on crates.io; v0.12.0 publish job died on the extractor install (DDL-eki4) (2026-12-01T18:47:44Z)
-- c0dffcf1bf49b707339e2707ee549701815d0344 beads: close DDL-wv0r — dogfood binary upgraded to 0.12.0 from HEAD (general skew fix stays with DDL-fkmt/DDL-8i5q) (2026-12-01T15:50:44Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: human — owner: charly — reason: human green dow
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-12-01T22:06:06Z | fresh | none |
-| git | present | 2026-12-01T20:59:04Z | fresh | none |
+| git | present | 2026-12-01T22:06:11Z | fresh | none |
 | openspec | present | 2026-11-30T22:35:48Z | fresh | none |
 | whisper | present | 2026-12-01T15:19:25Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | fresh | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-01T22:06:11Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-01T22:15:20Z; per-source observed_at and staleness are listed above.

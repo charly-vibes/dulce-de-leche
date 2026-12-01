@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-01",
-    "generated_at": "2026-12-01T22:06:11.388920726Z",
+    "generated_at": "2026-12-01T22:15:20.153052057Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-01T20:59:04Z",
+        "observed_at": "2026-12-01T22:06:11Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -322,6 +322,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "a3db168726cb055c31174e76924bb2394d9e99c4",
+        "committed_at": "2026-12-01T22:06:11Z",
+        "subject": "beads: DDL-44k adoption round — 6/9 repos landed (espectacular, pretender, dont, vampiro, wai-local, ddl), 3 wired-but-frozen by own gate debt (incitaciones DDL-9lj6, whisper DDL-s6rz, wai DDL-0kff); new: DDL-8pdf init status-fresh bug, DDL-bku2 dont hooksPath hijack; specodelic skipped (active session)",
+        "outcome": null
+      },
+      {
         "sha": "76fcd50f2fb931d2dd7ed6b3349fe80f8efc73a0",
         "committed_at": "2026-12-01T20:59:04Z",
         "subject": "beads: close DDL-eki4 — v0.12.0 shipped end to end (crates.io, tap, scoop, contract bundle, provenance); wild-side fix landed",
@@ -343,12 +349,6 @@
         "sha": "583ba4fe65e7e4399bef651ba4be0ee92874a1b8",
         "committed_at": "2026-12-01T18:47:44Z",
         "subject": "fix(release): pin wild-vibes to 0.2.0 — 0.2.1 never existed on crates.io; v0.12.0 publish job died on the extractor install (DDL-eki4)",
-        "outcome": null
-      },
-      {
-        "sha": "c0dffcf1bf49b707339e2707ee549701815d0344",
-        "committed_at": "2026-12-01T15:50:44Z",
-        "subject": "beads: close DDL-wv0r — dogfood binary upgraded to 0.12.0 from HEAD (general skew fix stays with DDL-fkmt/DDL-8i5q)",
         "outcome": null
       }
     ],
@@ -377,8 +377,8 @@
         "recent": 195
       }
     },
-    "head_sha": "76fcd50f2fb931d2dd7ed6b3349fe80f8efc73a0",
-    "source_hash": "aff5bc17d6602c6ff6d0e6d6856bb749e91747cc70be3f8aed3d27d10d93cbaa",
+    "head_sha": "a3db168726cb055c31174e76924bb2394d9e99c4",
+    "source_hash": "5038d8d18f9dddaae18c301b02a30a330c5e3185ed05828003cead5de7318cb8",
     "warnings": []
   },
   "warnings": [],
