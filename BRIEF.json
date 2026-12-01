@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-01",
-    "generated_at": "2026-12-01T20:16:31.479117198Z",
+    "generated_at": "2026-12-01T20:59:04.137645025Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-01T20:16:27Z",
+        "observed_at": "2026-12-01T20:59:03Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-01T18:56:21Z",
+        "observed_at": "2026-12-01T20:16:31Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -322,6 +322,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "27eaa84123a71bb41b003f9f5a9cb3d4b32acefd",
+        "committed_at": "2026-12-01T20:16:31Z",
+        "subject": "fix(release): gh release attach matches the bundle's hyphen filename (ddl-${VERSION}-contract-bundle.tar.gz) — underscore glob never matched; DDL-eki4 second instance",
+        "outcome": null
+      },
+      {
         "sha": "cf14391b77c8303f501f9eefc8786c4d5c368490",
         "committed_at": "2026-12-01T18:56:21Z",
         "subject": "beads: file the pin-move-misses-versions.ddl.toml fleet class (wai + specodelic incidents today; s4 matrix caught both)",
@@ -343,12 +349,6 @@
         "sha": "196dd56d6431745cf381e5432d9ed5f0795e520d",
         "committed_at": "2026-12-01T15:43:55Z",
         "subject": "chore(release): v0.12.0 — contract bundles attached to GitHub releases (bd wild-twd); self-pin + changelog dated",
-        "outcome": null
-      },
-      {
-        "sha": "6605faec835bce6493efdae8fc3140269489843b",
-        "committed_at": "2026-12-01T15:42:21Z",
-        "subject": "pins: sync versions.ddl.toml to the installed fleet (testaruda 0.5.11, wai 2026.11.17, pretender 0.12.0, podras 0.3.0; dont stays 0.2.2 — crate channel; bd stays 1.3.4 — dogfood binary is the stale side, DDL-fkmt/wv0r class)",
         "outcome": null
       }
     ],
@@ -372,13 +372,13 @@
       "applied": true,
       "omitted_counts": {
         "blocked": 5,
-        "in_flight": 58,
-        "next": 57,
+        "in_flight": 57,
+        "next": 56,
         "recent": 195
       }
     },
-    "head_sha": "cf14391b77c8303f501f9eefc8786c4d5c368490",
-    "source_hash": "15f8e8463994cdef656663e594ca8130344d75d921ce782d93ea1cb655f69c26",
+    "head_sha": "27eaa84123a71bb41b003f9f5a9cb3d4b32acefd",
+    "source_hash": "0c7d3c3910e60b7260f934ec8cb3ba172c8bd2d35fab371ecd29be0a8a66970a",
     "warnings": []
   },
   "warnings": [],
