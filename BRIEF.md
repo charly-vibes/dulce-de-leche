@@ -24,17 +24,17 @@ none
 - DDL-spmj — [bug] ah doctor version-drift: .espectacular/config.toml tool_version 0.12.3 vs binary 0.13.0 (status: open; priority: 1; age: 0d)
 - DDL-01q — Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation). (status: open; priority: 2; age: 46d)
 - DDL-3av — Fleet-wide: release tarballs ship binaries without the exec bit — curl | tar xz && ./tool fails (status: open; priority: 2; age: 57d)
-- DDL-5z53 — [bug] ddl init: partial failure envelope is opaque — must name the failed operations (status: open; priority: 2; age: 0d)
-(52 more omitted)
+- DDL-4p4u — [design] fleet-owned token/config source for release publishing (status: open; priority: 2; age: 0d; blocked by: DDL-ahr5)
+(57 more omitted)
 
 ## Blocked / waiting
 
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 4d; blocked by: DDL-js72, DDL-qfc5)
 - DDL-7a7 — Implement Hegel property tests (status: open; priority: 1; age: 15d; blocked by: DDL-3et)
+- DDL-4p4u — [design] fleet-owned token/config source for release publishing (status: open; priority: 2; age: 0d; blocked by: DDL-ahr5)
+- DDL-8i5q — [task] ddl: self-upgrade path for ddl itself ('ddl upgrade ddl') (status: open; priority: 2; age: 0d; blocked by: DDL-fkmt)
 - DDL-fjam — feat(pretender): read the staged blob instead of the working-tree copy (status: open; priority: 2; age: 6d; blocked by: DDL-qxji)
-- DDL-kw2o — Fleet consistency gates: artifact reachability (duplicate-producer, dangling-consumer) (status: open; priority: 2; age: 2d; blocked by: DDL-h1hp)
-- DDL-oc8n — openspec proposal: stable requirement IDs in specs (convention + retrofit 5 specs) (status: open; priority: 2; age: 0d; blocked by: DDL-spmj)
-(3 more omitted)
+(5 more omitted)
 
 ## Next / ready
 
@@ -43,7 +43,7 @@ none
 - DDL-44k — fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9) (status: open; priority: 1; age: 6d)
 - DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 6d)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 6d)
-(53 more omitted)
+(56 more omitted)
 
 ## Parked
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- 470d16d69334d91ce4765db4bdab23882fdd453b tickets: zapar-plan adoption (ah version drift, requirement IDs proposal, seam-request template) [DDL-spmj DDL-oc8n DDL-0n4x] (2026-12-01T15:07:42Z)
 - 6c74c99a63e2226d5e6f2934bc610d812f0a754d feat(release): attach the contract bundle to ddl releases (bd wild-twd) (#122) (2026-12-01T15:01:00Z)
 - de742c8037150fb3518c1523b0b28f7ca55dbab7 beads: issue-review PASS 0 remediation on the 11 session-mined tickets (metadata.files, estimates, base_commit, lane/complexity tags) (2026-12-01T14:35:59Z)
 - 6f44cd13cba2069e8b15d1086bb6392cf462b36f research: session friction modes for ddl + ecosystem (pi/omp/codex mining) — artifact + 11 session-mined tickets (2026-12-01T14:25:38Z)
 - df64fdca4ea9f735efaf7e1bcefb97a810dcd596 beads: file DDL-wv0r - dogfood binary skew (0.10.0 predates status --refresh) (2026-12-01T13:57:01Z)
-- 2f3561571415b90e87e530333a38f25cd2298c0c beads: file DDL-rox7 - bd export stdout footgun in no-db mode (2026-12-01T13:55:05Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: human — owner: charly — reason: human green dow
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-01T15:07:31Z | fresh | none |
-| git | present | 2026-12-01T15:01:00Z | fresh | none |
+| beads | present | 2026-12-01T15:12:02Z | fresh | none |
+| git | present | 2026-12-01T15:07:42Z | fresh | none |
 | openspec | present | 2026-11-30T22:35:48Z | fresh | none |
 | whisper | present | 2026-12-01T14:46:24Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | fresh | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-01T15:07:41Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-01T15:13:03Z; per-source observed_at and staleness are listed above.

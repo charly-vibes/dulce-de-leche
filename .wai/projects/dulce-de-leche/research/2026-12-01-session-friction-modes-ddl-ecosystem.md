@@ -147,3 +147,9 @@ cat /tmp/ddl-invest/{pi,omp,codex}-findings.md
 # pi: extraction + triage inputs
 # /tmp/ddl-invest/extract.py, friction_pi.txt (126), friction_codex.txt (8)
 ```
+
+## Resolution (2026-12-01)
+
+- ALIGN-001 decided as FILE (not deferred): improvement #8 -> DDL-x1t1; improvement #9 -> DDL-5ykw.
+- ALIGN-002 -> DDL-g6an.
+- Reviewer verdict: issue-review 2026-12-01, NEEDS_UPDATES; remediation round applied 2026-12-01.

@@ -1,24 +1,24 @@
 {
   "ok": true,
   "envelope_version": "0.1",
-  "cli_version": "0.2.0",
+  "cli_version": "0.3.0",
   "envelope_kind": "ok",
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-01",
-    "generated_at": "2026-12-01T15:07:41.854481894Z",
+    "generated_at": "2026-12-01T15:13:03.638866119Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-01T15:07:31Z",
+        "observed_at": "2026-12-01T15:12:02Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-01T15:01:00Z",
+        "observed_at": "2026-12-01T15:07:42Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -197,11 +197,13 @@
         "confirmed_at": null
       },
       {
-        "id": "DDL-5z53",
-        "title": "[bug] ddl init: partial failure envelope is opaque — must name the failed operations",
+        "id": "DDL-4p4u",
+        "title": "[design] fleet-owned token/config source for release publishing",
         "status": "open",
         "priority": 2,
-        "blocked_by": [],
+        "blocked_by": [
+          "DDL-ahr5"
+        ],
         "age_days": 0,
         "reason": null,
         "confirmed_at": null
@@ -234,6 +236,30 @@
         "confirmed_at": null
       },
       {
+        "id": "DDL-4p4u",
+        "title": "[design] fleet-owned token/config source for release publishing",
+        "status": "open",
+        "priority": 2,
+        "blocked_by": [
+          "DDL-ahr5"
+        ],
+        "age_days": 0,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
+        "id": "DDL-8i5q",
+        "title": "[task] ddl: self-upgrade path for ddl itself ('ddl upgrade ddl')",
+        "status": "open",
+        "priority": 2,
+        "blocked_by": [
+          "DDL-fkmt"
+        ],
+        "age_days": 0,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
         "id": "DDL-fjam",
         "title": "feat(pretender): read the staged blob instead of the working-tree copy",
         "status": "open",
@@ -242,30 +268,6 @@
           "DDL-qxji"
         ],
         "age_days": 6,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
-        "id": "DDL-kw2o",
-        "title": "Fleet consistency gates: artifact reachability (duplicate-producer, dangling-consumer)",
-        "status": "open",
-        "priority": 2,
-        "blocked_by": [
-          "DDL-h1hp"
-        ],
-        "age_days": 2,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
-        "id": "DDL-oc8n",
-        "title": "openspec proposal: stable requirement IDs in specs (convention + retrofit 5 specs)",
-        "status": "open",
-        "priority": 2,
-        "blocked_by": [
-          "DDL-spmj"
-        ],
-        "age_days": 0,
         "reason": null,
         "confirmed_at": null
       }
@@ -326,6 +328,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "470d16d69334d91ce4765db4bdab23882fdd453b",
+        "committed_at": "2026-12-01T15:07:42Z",
+        "subject": "tickets: zapar-plan adoption (ah version drift, requirement IDs proposal, seam-request template) [DDL-spmj DDL-oc8n DDL-0n4x]",
+        "outcome": null
+      },
+      {
         "sha": "6c74c99a63e2226d5e6f2934bc610d812f0a754d",
         "committed_at": "2026-12-01T15:01:00Z",
         "subject": "feat(release): attach the contract bundle to ddl releases (bd wild-twd) (#122)",
@@ -348,12 +356,6 @@
         "committed_at": "2026-12-01T13:57:01Z",
         "subject": "beads: file DDL-wv0r - dogfood binary skew (0.10.0 predates status --refresh)",
         "outcome": null
-      },
-      {
-        "sha": "2f3561571415b90e87e530333a38f25cd2298c0c",
-        "committed_at": "2026-12-01T13:55:05Z",
-        "subject": "beads: file DDL-rox7 - bd export stdout footgun in no-db mode",
-        "outcome": null
       }
     ],
     "health": {
@@ -375,14 +377,14 @@
     "truncation": {
       "applied": true,
       "omitted_counts": {
-        "blocked": 3,
-        "in_flight": 52,
-        "next": 53,
+        "blocked": 5,
+        "in_flight": 57,
+        "next": 56,
         "recent": 195
       }
     },
-    "head_sha": "6c74c99a63e2226d5e6f2934bc610d812f0a754d",
-    "source_hash": "2a0f1d09b46e94849ced609f6664235fdd6ac0c671388b96e2c87b82eef29630",
+    "head_sha": "470d16d69334d91ce4765db4bdab23882fdd453b",
+    "source_hash": "e2bc00e4d93285373ca7f66d5700c6158fa15a0fc1046c794b373fb0cbebf4d7",
     "warnings": []
   },
   "warnings": [],
