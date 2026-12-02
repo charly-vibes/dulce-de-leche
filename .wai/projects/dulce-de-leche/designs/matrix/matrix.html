@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Decision Matrix</title>
+<style>
+body{font-family:sans-serif;margin:2rem;color:#1a1a1a;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #ccc;padding:.5rem;text-align:left;vertical-align:top;}th.approach{background:#f5f5f5;}tr.crit td:first-child{font-weight:600;background:#fafafa;white-space:nowrap;}.banner{font-size:1.4rem;font-weight:700;margin-bottom:.25rem;}.decision{margin:.5rem 0 1.5rem;padding:.5rem 1rem;background:#eef;border-left:4px solid #55f;}.unset{color:#999;font-style:italic;background:#f7f7f7;}.chip{display:inline-block;padding:.1rem .5rem;border-radius:.75rem;font-size:.75rem;font-weight:600;color:#fff;margin-top:.25rem;}.chip-green{background:#2a7;}.chip-yellow{background:#da3;}.chip-red{background:#d43;}.chip-neutral{background:#888;}.key{margin-top:2rem;font-size:.85rem;}.key .chip{margin:0 .25rem;}
+</style>
+</head>
+<body>
+<div class="banner">How should ddl obtain tool functionality — stay subprocess-only, link tool library</div>
+<div class="banner">crates, absorb top verbs natively, or a hybrid — for the v0.13 scope cut?</div>
+<div class="banner">**Anchors:** design ticket DDL-lyj5; decision record + crate survey in</div>
+<div class="banner">`research/2026-12-02-why-not-linking-and-what-linking-buys.md`; facade program in</div>
+<div class="banner">`research/2026-12-02-facade-consolidation-survey.md`. Owner: charly. Decide via</div>
+<div class="banner">`wai matrix decide &lt;approach&gt; &quot;&lt;rationale&gt;&quot;`. Facts as of **2026-12-02**.</div>
+<div class="banner">**Scope note — two decisions kept apart.** The fleet bin+lib split is a hygiene</div>
+<div class="banner">workstream recommended independently of this decision (espectacular lib</div>
+<div class="banner">extraction; wai/testaruda/pretender dedup — own tickets, finish regardless).</div>
+<div class="banner">Approach 02 exists to show that the split alone does not change ddl's</div>
+<div class="banner">functionality-obtaining profile; selecting it means &quot;status quo + hygiene ships</div>
+<div class="banner">in v0.13&quot;.</div>
+<div class="banner">**Decision procedure.**</div>
+<div class="banner">- **Gating:** 01-release-decoupling, 02-version-skew-safety — red on either</div>
+<div class="banner">disqualifies (AGENTS.md:174 is a persistent constraint; reversal is an</div>
+<div class="banner">openspec-governed act — research doc §4).</div>
+<div class="banner">- **Preference:** 03-contract-drift-visibility, 05-never-linkable-coverage,</div>
+<div class="banner">06-maintenance-cost, 07-fault-isolation, 08-standalone-testability.</div>
+<div class="banner">- **Informational:** 04-user-install-surface — installs are already collapsed by</div>
+<div class="banner">`ddl init` (docs/src/status.md); the criterion records whether an architecture</div>
+<div class="banner">adds or removes surface, it is not the primary goal.</div>
+<div class="banner">**Judgment markers:** green = serves the criterion · yellow = mixed/conditional,</div>
+<div class="banner">read the fact · red = violates · neutral = no effect.</div>
+<div class="banner">**Re-open condition.** Revisit linking (03/04) when genesis pins converge</div>
+<div class="banner">fleet-wide (today: seven mutually-incompatible versions across 15 Rust repos)</div>
+<div class="banner">AND a measured fragility/perf need appears (cxh-class incidents; 1 recorded as</div>
+<div class="banner">of 2026-12-02).</div>
+<div class="decision">Not decided yet.</div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th class="approach">01-status-quo</th>
+<th class="approach">02-fleet-bin-lib-split</th>
+<th class="approach">03-link-tool-crates</th>
+<th class="approach">04-linkable-subset</th>
+<th class="approach">05-absorb-top-verbs</th>
+</tr>
+</thead>
+<tbody>
+<tr class="crit"><td>01-release-decoupling</td><td>Proven by 4 months of operation: DDL-iqv (genesis 0.6 breakage) was absorbed same-day WITHOUT forcing coordinated releases; openspec D3 + FeedObtainer encode the decoupling (src/repo_status.rs:383-391).<br><span class="chip chip-green">green</span></td>
+<td>ddl untouched - still subprocess-only. Tool repos restructure internally; wire contracts unchanged.<br><span class="chip chip-green">green</span></td>
+<td>Breaking tool releases require a deliberate ddl dep bump; compatible minor updates apply silently at next compile - the silent case is the real drift risk (cf. 02-version-skew-safety cell). adversarial-evaluation.md:125: coordinated release of all crates - now 10+. AGENTS.md:174 + D3 violated; reversal touches 8 governance artifacts (research/2026-12-02-why-not-linking-and-what-linking-buys.md §4).<br><span class="chip chip-red">red</span></td>
+<td>Bounded coupling: only the subset's cycles entangle with ddl; rest stays decoupled. Version-check gate is design.md:427's own stated condition.<br><span class="chip chip-yellow">yellow</span></td>
+<td>No dependency on tool crates, but ddl assumes semantic ownership of absorbed verbs - tool semantic changes must be manually mirrored (drift without version pins to warn).<br><span class="chip chip-yellow">yellow</span></td>
+</tr>
+<tr class="crit"><td>02-version-skew-safety</td><td>Immune to the genesis pin matrix (research/2026-12-02-facade-consolidation-survey.md: 0.13, 0.13.2, 0.13.4, 0.14, 0.15 + 2 renamed deps (sad, bajan) + wild's own port). DDL-l5m skew cannot enter ddl's build graph.<br><span class="chip chip-green">green</span></td>
+<td>Same immunity as 01. Dedup removes one internal drift surface: wai's bin-side private mod tree can diverge from its lib today.<br><span class="chip chip-green">green</span></td>
+<td>Today's pins are mutually semver-incompatible (0.x minors): 0.13, 0.13.2, 0.13.4, 0.14, 0.15, 2 renamed (sad, bajan), 1 ported (wild). A linked ddl compiles multiple genesis copies whose trait types (StatusContributor) do not unify - DDL-l5m permanent inside ddl's build.<br><span class="chip chip-red">red</span></td>
+<td>Gate blocks unpinned drift, but the precondition is unmet today (as of 2026-12-02; genesis itself already publishes 0.16.0): pins must converge first - seven distinct genesis versions across the fleet. Not executable now.<br><span class="chip chip-yellow">yellow</span></td>
+<td>No library pins; semantic skew instead - absorbed behavior diverges from tool behavior silently.<br><span class="chip chip-yellow">yellow</span></td>
+</tr>
+<tr class="crit"><td>03-contract-drift-visibility</td><td>Sized: 1 cxh-class incident in the last 60 days (DDL-cxh, 2026-11-21: ah 0.12.3 init-contract change discovered at RUNTIME in a bare temp dir -&gt; exit 1 partial cascade; fixed by absorbing it - scaffold openspec/ pre-init) plus 1 standing version mediation (openspec init &gt;=2.1 arg branch). Wire dialects parsed by hand per tool.<br><span class="chip chip-red">red</span></td>
+<td>Unchanged - still wire parsing; cxh-class runtime drift remains possible.<br><span class="chip chip-red">red</span></td>
+<td>DDL-cxh-class breakage becomes a ddl CI build error at a deliberate dep bump instead of a runtime surprise in a user's init cascade.<br><span class="chip chip-green">green</span></td>
+<td>Same build-time benefit as 03, scoped to the subset.<br><span class="chip chip-green">green</span></td>
+<td>ddl owns the grammar for absorbed verbs, violating design.md:21 (Each tool keeps its own CLI grammar and identity); drift surfaces as ddl-vs-tool behavior divergence with no build signal.<br><span class="chip chip-red">red</span></td>
+</tr>
+<tr class="crit"><td>04-user-install-surface</td><td>Users install 17 CLIs either way; the goal &quot;no need to install many things&quot; is already served by `ddl init --yes --gates` (one command, docs/src/status.md). Nothing here worsens or improves it.<br><span class="chip chip-neutral">neutral</span></td>
+<td>Same 17 CLIs shipped; internal packaging only.<br><span class="chip chip-neutral">neutral</span></td>
+<td>No change for users - tools keep their CLIs/identities (design.md:21); ddl's internals change only.<br><span class="chip chip-neutral">neutral</span></td>
+<td>Unchanged for users.<br><span class="chip chip-neutral">neutral</span></td>
+<td>The only approach that moves the install/learn goal: absorbed verbs are served by ddl itself - one fewer CLI per absorbed verb (the original user ask). Rejected in the record precisely because it breaks identity (design.md:47; DDL-cfd).<br><span class="chip chip-green">green</span></td>
+</tr>
+<tr class="crit"><td>05-never-linkable-coverage</td><td>Uniform architecture: every tool - including bd (Go), openspec (TS), incitaciones (TS) - speaks the same subprocess --json protocol. No fragment.<br><span class="chip chip-green">green</span></td>
+<td>Unchanged uniform protocol.<br><span class="chip chip-green">green</span></td>
+<td>bd (Go), openspec (TS), incitaciones (TS) stay subprocess: two architectures coexist; the core loop (issues 46%, openspec 52% adoption, DDL-9kz.7) never unifies.<br><span class="chip chip-red">red</span></td>
+<td>Trio excluded by design; two modes coexist but the boundary is explicit and small.<br><span class="chip chip-yellow">yellow</span></td>
+<td>Absorption works only for verbs ddl can own (status, gates, brief); tracker/spec semantics (bd, openspec) are out of reach - absorbing them means reimplementing the tools.<br><span class="chip chip-yellow">yellow</span></td>
+</tr>
+<tr class="crit"><td>06-maintenance-cost</td><td>No shared-library semver surface to maintain; standing version-compat maintenance remains (EMBEDDED_COMPATIBILITY src/manifest.rs:223, lock.json contract digests, multi-place version pins). Cost concentrates in per-contract absorption tickets (cxh class) as they arise.<br><span class="chip chip-green">green</span></td>
+<td>One-time cost now: 4 repos at M (espectacular extract; wai/testaruda/pretender dedup), 11 at S (research/2026-12-02-facade-consolidation-survey.md §5). Low upkeep after.<br><span class="chip chip-neutral">neutral</span></td>
+<td>Semver discipline x14 crates, MSRV alignment, coordinated bumps; silent-rot pre-mortem (Elephant #3) returns: ddl fails to compile when unpinned.<br><span class="chip chip-red">red</span></td>
+<td>Smaller surface (2-3 crates max) but same per-crate discipline; genesis pin convergence is a fleet-wide chore first.<br><span class="chip chip-yellow">yellow</span></td>
+<td>Permanent reimplementation tax: every absorbed verb duplicates tool semantics ddl must keep current; the silent-rot pre-mortem (adversarial-evaluation Elephant #3) applies to ddl's copies.<br><span class="chip chip-red">red</span></td>
+</tr>
+<tr class="crit"><td>07-fault-isolation</td><td>FeedObtainer captures tool failure as data with per-tool deadlines, output caps, process-group kill (repo_status.rs:395-411); detached runner for gates (DDL-9kz.6, PR #115).<br><span class="chip chip-green">green</span></td>
+<td>Unchanged - ddl keeps subprocess isolation.<br><span class="chip chip-green">green</span></td>
+<td>Tool panic kills ddl in-process; capture-as-data (FeedObtainer) lost for linked tools.<br><span class="chip chip-red">red</span></td>
+<td>In-process for the subset; isolation retained elsewhere.<br><span class="chip chip-yellow">yellow</span></td>
+<td>In-process, ddl's own code - no subprocess failure modes for absorbed verbs.<br><span class="chip chip-green">green</span></td>
+</tr>
+<tr class="crit"><td>08-standalone-testability</td><td>Leaves the fleet split unfinished: espectacular has NO lib; wai main.rs duplicates its lib mod tree (parallel compilation); testaruda main.rs 1089 ln bin-only; pretender bin carries cli/check/events/init/report (research/2026-12-02-facade-consolidation-survey.md §5).<br><span class="chip chip-red">red</span></td>
+<td>The whole point: lib-based unit tests everywhere (several suites already assume the lib), dedup wai, espectacular becomes extractable. Value independent of any linking decision.<br><span class="chip chip-green">green</span></td>
+<td>Linking presumes the split (02) but adds nothing beyond it; the split's value exists either way.<br><span class="chip chip-neutral">neutral</span></td>
+<td>Same benefits as 02 if the split proceeds; subset adds none.<br><span class="chip chip-neutral">neutral</span></td>
+<td>Tool repos untouched.<br><span class="chip chip-neutral">neutral</span></td>
+</tr>
+</tbody>
+</table>
+<div class="key"><strong>Assessment key:</strong> <span class="chip chip-neutral">neutral</span><span class="chip chip-green">green</span><span class="chip chip-yellow">yellow</span><span class="chip chip-red">red</span> — a cell with no color is <em>not yet assessed</em>; neutral is a judgment ("clear"), not incompleteness.</div>
+</body>
+</html>

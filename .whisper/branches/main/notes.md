@@ -332,3 +332,61 @@
   
   Previous entry: 20eb78e6c096624820c19edadc21209754f11eee7e0022a7006d80ab71c14c09 — fully executed by this round (superseded). (supersedes 20eb78e6c096624820c19edadc21209754f11eee7e0022a7006d80ab71c14c09)
 - 2026-12-01T15:19:25Z [id:708f55cb77818eb0e77a202e45233438dd4cf84da7f7309c2598203212078c84] 2026-12-01 handoff (zapar-plan adoption session): 3 repos committed but NOT pushed, awaiting explicit authorization — ddl ahead 3 (470d16d,1dfcf32,268cd4f), wai ahead 3 (c77a99c,ddd9ad3,e18392e), specodelic ahead 8 (505159e2,6dac1cda + 6 pre-session). Pending human decisions: specodelic-c9x7 (bless requirement-ID heading convention upstream?), ACP-style ledger + ephemeral preview branch adoption (unticketed by design — podras/human call). Ticket set is READY_TO_WORK per issue-review remediation: DDL-spmj/-oc8n/-0n4x/-je4i, wai-2how/-tekt, specodelic-c9x7.
+- 2026-12-01T22:24:03Z [id:aa4537afe1075c72dffeb5c75dfa70dc79ec1e158751cc4d182fc5aea603dddc] (#resume-ddl-44k) Format: 1
+  Timestamp: 2026-12-01T22:23:39Z
+  Repo: charly-vibes/dulce-de-leche
+  Branch: main @ 0d03cb3 (clean; untracked .beads/hooks/*.old are bd-installer backups)
+  Session: omp 01a2322f-4cf3-721d-aa33-454a7c03c24b (dulce-de-leche)
+  Task: resume-ddl-44k — v0.12.0 shipped, then fleet adoption round (DDL-44k claim OPEN, state mirrored in ticket)
+  
+  OBJECTIVE: finish the fleet adoption of ddl 0.12.0 wiring (gates + beads config + status records) and the follow-ups it surfaced.
+  
+  STATE (all pushed to origin):
+  - v0.12.0 RELEASED end-to-end (GitHub release 8 assets incl. contract bundle, crates.io, homebrew, scoop). Three release bugs fixed at root: wild-vibes 0.2.1 nonexistent pin (DDL-eki4 closed), bundle filename underscore-vs-hyphen (fixed ddl+wild), macOS runner-queue wedge (rerun --failed).
+  - Adoption: 6/9 landed+pushed (espectacular 678dc8f, pretender 2e35b20, dont 90f892c, vampiro 8aa6a6d, ddl 0d03cb3, wai commit-local). 3 wired-but-frozen by own gate debt: incitaciones DDL-9lj6 (sad 22 blocking), whisper DDL-s6rz (pretender complexity), wai DDL-0kff (ah 417 no-tests-declared). specodelic SKIPPED (80 dirty, active session). Beads validation: 8/9 stamped mode:error.
+  
+  NEXT ACTIONS (priority order):
+  1. DDL-8pdf TDD fix in ddl: init writes stale podras feed hash — doctor status-fresh FAILs immediately after init; 'ddl status --refresh' clears it. Start from a failing test in tests/doctor_repo_checks.rs or the init ordering; repo standard just test (testaruda).
+  2. Three gate-debt tickets (DDL-9lj6/DDL-s6rz/DDL-0kff) unblock the frozen repos' adoption pushes — each is the repo's own pre-existing debt.
+  3. specodelic wiring pass once its active session lands (80 dirty files).
+  4. DDL-bku2 (dont global hooksPath hijack) + DDL-0m8n (pin-move misses versions.ddl.toml) — open design/fix tickets.
+  
+  CONSTRAINTS / AUTH LIMITS:
+  - Push/re-tag/release require explicit authorization per repo (granted this session for ddl, wai, specodelic, wild, dont, vampiro, pretender, espectacular adoption pushes; NOT standing).
+  - dont: global core.hooksPath=~/.git-hooks overrides repo hooks; commit --no-verify is the recorded workaround.
+  - vampiro: session's in-flight AGENTS.md/README/.genesis/tools.toml edits are dirty by intent — do not commit them.
+  - specodelic: do not touch until its session's 80 dirty files resolve.
+  - bd primary: full state mirrored in DDL-44k notes; this entry carries only cross-ticket context.
+  
+  VALIDATION: per-repo ddl doctor --json 0 fail after refresh; ddl suite green (38/38 result lines) pre-release; status_edge_cases PATH flake fixed (empty-PATH child).
+  Previous entry: none (new task topic)
+- 2026-12-02T13:58:27Z [id:c290f96a8044d879771ca94dfa0d76737541d862a4d0ae5db6e73a4a96f507ed] (#resume-DDL-4uz0) Format: 1
+  Timestamp: 2026-12-02T00:20:00Z
+  Repo: charly-vibes/dulce-de-leche
+  Branch: main
+  HEAD: e6498e8 (PR #123 squash merge)
+  Session: omp, id not recorded
+  Task: DDL-8pdf refresh-ordering fix shipped; continuation = DDL-4uz0 (fleet beads post-checkout import metadata debt)
+  
+  Objective: decide and land the fix for DDL-4uz0 - after DDL-b4x0 armed ticket-schema validation, bd's post-checkout import validates the WHOLE .beads/issues.jsonl and fails on ~40 legacy rows with partial metadata (missing lane/estimate_minutes). First row to trip on checkout: DDL-487, then the DDL-9kz.3.x family. Every checkout prints the import error until resolved.
+  
+  Current phase: unstarted (state saved immediately after the DDL-8pdf merge).
+  
+  State:
+  - DDL-8pdf CLOSED, merged as e6498e8 via PR #123 (CI green after one rerun; first run failed on installer::tests::test_probe_version_at_finds_version_in_ddl_bin - DDL-01q flake family, passed twice isolated locally and green on CI rerun; do not treat as real).
+  - DDL-gw1 metadata repaired (lane=afk, estimate_minutes=60) as the schema-validation instance.
+  - Validator semantics pinned: metadata=null PASSES (e.g. DDL-8pdf); a PARTIAL metadata object with required keys missing FAILS. Schema lives in .beads/config.yaml ddl-ticket-schema span: lane enum afk/hitl/design/review, estimate_minutes int 5-240, mode error. Span is write-once; ddl init --gates never rewrites it.
+  - bd CLI: create needs --metadata '{"lane":...,"estimate_minutes":...}'; update takes --set-metadata k=v.
+  - Enumerate remaining rows: jq 'select(.metadata != null) | select((.metadata.lane == null) or (.metadata.estimate_minutes == null)) | .id' .beads/issues.jsonl
+  
+  Exact next action: choose backfill vs relax-to-warn. Backfill = loop bd update --set-metadata over the jq list (lane=afk, plausible estimate_minutes 5-240), bd export -o .beads/issues.jsonl, verify import converges on next checkout. Relax-to-warn = edit the managed validation span (mode) => openspec proposal required.
+  
+  Constraints/authorization limits: schema span changes need an openspec proposal; never push directly to main (feature branch + PR; CI gates must pass; push needs explicit user authorization - granted in-session for #123, not standing). Managed blocks (WAI/OPENSPEC/BEADS) not editable. bd is per-machine; .beads/issues.jsonl is a committed export (git add -f).
+  
+  Ticket ownership: DDL-4uz0 open, unassigned, state mirrored via bd note. DDL-8pdf closed. DDL-44k (adoption epic) still in_progress from a previous session, not claimed here - 3 of 9 repos remain.
+  
+  Validation: bd export succeeded (326 issues); local just ci green at 93933a7; CI run green on PR #123; post-checkout import currently FAILS on DDL-487 (expected, this ticket).
+  
+  Unresolved: none beyond the open decision above. Machine-local leftovers intentionally untouched: .whisper/branches/main/notes.md modified; .beads/hooks/pre-commit.old and pre-push.old untracked.
+  
+  Say /renew to resume.
