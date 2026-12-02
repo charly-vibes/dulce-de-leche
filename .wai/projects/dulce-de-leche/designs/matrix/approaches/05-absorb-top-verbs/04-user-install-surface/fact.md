@@ -1,0 +1,1 @@
+The only approach that moves the install/learn goal: absorbed verbs are served by ddl itself - one fewer CLI per absorbed verb (the original user ask). Rejected in the record precisely because it breaks identity (design.md:47; DDL-cfd).

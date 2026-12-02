@@ -1,0 +1,1 @@
+Today's pins are mutually semver-incompatible (0.x minors): 0.13, 0.13.2, 0.13.4, 0.14, 0.15, 2 renamed (sad, bajan), 1 ported (wild). A linked ddl compiles multiple genesis copies whose trait types (StatusContributor) do not unify - DDL-l5m permanent inside ddl's build.

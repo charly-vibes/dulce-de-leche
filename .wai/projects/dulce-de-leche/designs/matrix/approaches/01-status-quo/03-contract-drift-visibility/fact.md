@@ -1,0 +1,1 @@
+Sized: 1 cxh-class incident in the last 60 days (DDL-cxh, 2026-11-21: ah 0.12.3 init-contract change discovered at RUNTIME in a bare temp dir -> exit 1 partial cascade; fixed by absorbing it - scaffold openspec/ pre-init) plus 1 standing version mediation (openspec init >=2.1 arg branch). Wire dialects parsed by hand per tool.

@@ -1,0 +1,1 @@
+No shared-library semver surface to maintain; standing version-compat maintenance remains (EMBEDDED_COMPATIBILITY src/manifest.rs:223, lock.json contract digests, multi-place version pins). Cost concentrates in per-contract absorption tickets (cxh class) as they arise.

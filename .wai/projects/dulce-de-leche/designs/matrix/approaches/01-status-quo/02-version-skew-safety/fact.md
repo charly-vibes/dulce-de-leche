@@ -1,0 +1,1 @@
+Immune to the genesis pin matrix (research/2026-12-02-facade-consolidation-survey.md: 0.13, 0.13.2, 0.13.4, 0.14, 0.15 + 2 renamed deps (sad, bajan) + wild's own port). DDL-l5m skew cannot enter ddl's build graph.
