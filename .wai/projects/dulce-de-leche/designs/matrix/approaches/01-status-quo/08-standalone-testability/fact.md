@@ -1,0 +1,1 @@
+Leaves the fleet split unfinished: espectacular has NO lib; wai main.rs duplicates its lib mod tree (parallel compilation); testaruda main.rs 1089 ln bin-only; pretender bin carries cli/check/events/init/report (research/2026-12-02-facade-consolidation-survey.md §5).

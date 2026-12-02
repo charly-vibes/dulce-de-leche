@@ -1,0 +1,1 @@
+Proven by 4 months of operation: DDL-iqv (genesis 0.6 breakage) was absorbed same-day WITHOUT forcing coordinated releases; openspec D3 + FeedObtainer encode the decoupling (src/repo_status.rs:383-391).

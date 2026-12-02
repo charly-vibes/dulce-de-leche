@@ -1,0 +1,1 @@
+Gate blocks unpinned drift, but the precondition is unmet today (as of 2026-12-02; genesis itself already publishes 0.16.0): pins must converge first - seven distinct genesis versions across the fleet. Not executable now.
