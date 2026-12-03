@@ -25,7 +25,7 @@ none
 - DDL-spmj — [bug] ah doctor version-drift: .espectacular/config.toml tool_version 0.12.3 vs binary 0.13.0 (status: open; priority: 1; age: 2d)
 - DDL-01q — Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation). (status: open; priority: 2; age: 48d)
 - DDL-0kff — [bug] wai: ah-check RED on main (417 no-tests-declared) — blocks the DDL-44k adoption push (status: open; priority: 2; age: 2d)
-(73 more omitted)
+(74 more omitted)
 
 ## Blocked / waiting
 
@@ -43,7 +43,7 @@ none
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 6d)
 - DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 8d)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 8d)
-(71 more omitted)
+(72 more omitted)
 
 ## Parked
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- e880539a56dca855f774a6955f5b7a6745d9ea61 chore(wai): session handoff for the DDL-os27 beads-block sweep (2026-12-03T15:44:58Z)
+- 0ce47f39b32ea5b07f41a00df9ccfa240618e0b3 feat(doctor): flag source-of-truth claims in any AGENTS.md beads block (DDL-os27) (2026-12-03T15:29:40Z)
 - 2e72510055751399ac1f1df503806b231bfb707a chore(record): file facade implementation tickets (8) — brief/work/recall/configs dispatch, contract-ssot Phase A, fleet bundle, bin+lib hygiene (2026-12-02T21:44:57Z)
 - 87cf4b7776e52eddc5d7fb9ff6c3ee676f4d4813 facade program: telemetry, decision matrix, integration-contract + fleet-bundle proposals (#125) (2026-12-02T21:43:53Z)
 - 1ddebfbe4bfc868159052e61aac144a315cbac10 chore(record): capture scheduled snapshot (2026-12-02T03:05:56Z)
-- e6498e877bd188d27d56f2baa716b1769e004c95 fix(status): refresh exports the tracked beads store before rendering the brief (DDL-8pdf) (#123) (2026-12-01T23:59:37Z)
-- 0d03cb39cd8bec5fbe56214ab4ce84223d6a007d adoption: arm beads ticket-schema validation in the dogfood repo (DDL-b4x0) + init wiring self-application; fix status_edge_cases flake — missing-tool test no longer depends on ambient PATH coverage (empty-PATH child, DDL-01q family) (2026-12-01T22:18:41Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-02T21:44:41Z | fresh | none |
-| git | present | 2026-12-02T21:44:57Z | fresh | none |
+| beads | present | 2026-12-03T16:44:16Z | fresh | none |
+| git | present | 2026-12-03T15:44:58Z | fresh | none |
 | openspec | present | 2026-12-03T15:22:20Z | fresh | none |
 | whisper | present | 2026-12-02T22:13:47Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-03T15:29:27Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-03T16:45:02Z; per-source observed_at and staleness are listed above.

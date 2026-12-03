@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-03",
-    "generated_at": "2026-12-03T15:29:27.093652077Z",
+    "generated_at": "2026-12-03T16:45:02.693953756Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-02T21:44:41Z",
+        "observed_at": "2026-12-03T16:44:16Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-02T21:44:57Z",
+        "observed_at": "2026-12-03T15:44:58Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -322,6 +322,18 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "e880539a56dca855f774a6955f5b7a6745d9ea61",
+        "committed_at": "2026-12-03T15:44:58Z",
+        "subject": "chore(wai): session handoff for the DDL-os27 beads-block sweep",
+        "outcome": null
+      },
+      {
+        "sha": "0ce47f39b32ea5b07f41a00df9ccfa240618e0b3",
+        "committed_at": "2026-12-03T15:29:40Z",
+        "subject": "feat(doctor): flag source-of-truth claims in any AGENTS.md beads block (DDL-os27)",
+        "outcome": null
+      },
+      {
         "sha": "2e72510055751399ac1f1df503806b231bfb707a",
         "committed_at": "2026-12-02T21:44:57Z",
         "subject": "chore(record): file facade implementation tickets (8) — brief/work/recall/configs dispatch, contract-ssot Phase A, fleet bundle, bin+lib hygiene",
@@ -337,18 +349,6 @@
         "sha": "1ddebfbe4bfc868159052e61aac144a315cbac10",
         "committed_at": "2026-12-02T03:05:56Z",
         "subject": "chore(record): capture scheduled snapshot",
-        "outcome": null
-      },
-      {
-        "sha": "e6498e877bd188d27d56f2baa716b1769e004c95",
-        "committed_at": "2026-12-01T23:59:37Z",
-        "subject": "fix(status): refresh exports the tracked beads store before rendering the brief (DDL-8pdf) (#123)",
-        "outcome": null
-      },
-      {
-        "sha": "0d03cb39cd8bec5fbe56214ab4ce84223d6a007d",
-        "committed_at": "2026-12-01T22:18:41Z",
-        "subject": "adoption: arm beads ticket-schema validation in the dogfood repo (DDL-b4x0) + init wiring self-application; fix status_edge_cases flake — missing-tool test no longer depends on ambient PATH coverage (empty-PATH child, DDL-01q family)",
         "outcome": null
       }
     ],
@@ -372,13 +372,13 @@
       "applied": true,
       "omitted_counts": {
         "blocked": 5,
-        "in_flight": 73,
-        "next": 71,
+        "in_flight": 74,
+        "next": 72,
         "recent": 195
       }
     },
-    "head_sha": "2e72510055751399ac1f1df503806b231bfb707a",
-    "source_hash": "018e7a01eded6d822077db2404d6bed1fd31ab6cf86e7db1ed3d0d79d6d98566",
+    "head_sha": "e880539a56dca855f774a6955f5b7a6745d9ea61",
+    "source_hash": "be0d2e464fa179873de477013ad49034383dd71d8e99c9be76ad97d492eb0731",
     "warnings": []
   },
   "warnings": [],
