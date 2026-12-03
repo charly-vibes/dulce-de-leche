@@ -1210,19 +1210,45 @@ impl DoctorCheck for RepoStatusFreshCheck {
     }
 }
 
-/// Check that the repo's AGENTS.md beads-semantics block states the
-/// export/sync semantics (DDL-852c task 2.2, DDL-4jvz task 3.3 check side).
+/// Check that the repo's AGENTS.md beads blocks state the export/sync
+/// semantics (DDL-852c task 2.2, DDL-4jvz task 3.3 check side; widened
+/// scan per DDL-os27).
 ///
-/// FAIL when a beads block — ddl-managed or not — claims
-/// `.beads/issues.jsonl` is the source of truth: the export is a committed
-/// OUTPUT of `bd export` (the live per-machine DB is the store, git is the
-/// sync), and that contradiction is the exact class that misleads agents
-/// into treating the jsonl as writable state. PASS when the block states
-/// the export/sync semantics or when no beads block exists (writing the
-/// block is `ddl init --gates` wiring's job). A span that merely drifted
-/// from the canonical text is reported (warning) via
+/// FAIL when ANY AGENTS.md line — in the ddl-managed
+/// `BEADS-SEMANTICS` span, a bd-generated legacy `BEADS INTEGRATION`
+/// block, or loose prose — claims `.beads/issues.jsonl` is the source
+/// of truth: the export is a committed OUTPUT of `bd export` (the live
+/// per-machine DB is the store, git is the sync), and that
+/// contradiction is the exact class that misleads agents into treating
+/// the jsonl as writable state. The fix hint distinguishes owners: a
+/// claim inside the managed span is rewritten by `ddl init --gates`; a
+/// claim outside it lives in a bd-owned block that init must not
+/// rewrite, so the hint is a manual/bd-side edit. A line that negates
+/// the claim ("issues.jsonl is an export, not the source of truth")
+/// is a correct disclaimer, not a contradiction. PASS when no line
+/// claims it, including repos with no beads block at all (writing the
+/// block is `ddl init --gates` wiring's job). A managed span that
+/// merely drifted from the canonical text is reported (warning) via
 /// [`crate::gates::detect_beads_semantics_block_problems`].
 pub struct RepoBeadsBlockCheck;
+
+/// True when the line claims `.beads/issues.jsonl` is the source of
+/// truth. A negation token before the claim (`not`, `never`, `n't`)
+/// marks a correct statement — "issues.jsonl is an export, not the
+/// source of truth" — rather than a contradiction; the claim itself
+/// ("… committed to git — the source of truth") carries no negation.
+fn claims_export_is_source_of_truth(line: &str) -> bool {
+    let lower = line.to_lowercase();
+    let Some(claim_at) = lower.find("source of truth") else {
+        return false;
+    };
+    if !lower.contains("issues.jsonl") {
+        return false;
+    }
+    !lower[..claim_at]
+        .split_whitespace()
+        .any(|token| token == "not" || token == "never" || token.ends_with("n't"))
+}
 
 impl DoctorCheck for RepoBeadsBlockCheck {
     fn name(&self) -> &'static str {
@@ -1249,35 +1275,71 @@ impl DoctorCheck for RepoBeadsBlockCheck {
             // wiring's finding, not a semantics contradiction).
             return Ok(vec![]);
         };
-        // Extract the span between the markers (ddl-managed or not — the
-        // contradiction check applies to any text inside the span).
-        let span = {
-            let begin = match text.find(crate::installer::BEADS_SEMANTICS_MARKER) {
-                Some(b) => b,
-                None => return Ok(vec![]),
+        // Managed-span byte range, when the marker is present: a claim
+        // inside it is rewritten by `ddl init --gates`; a claim outside
+        // it (bd-generated legacy block, DDL-os27) is not.
+        let managed = text
+            .find(crate::installer::BEADS_SEMANTICS_MARKER)
+            .map(|begin| {
+                let end_marker = "<!-- BEADS-SEMANTICS:END -->";
+                let end = text[begin..]
+                    .find(end_marker)
+                    .map_or(text.len(), |idx| begin + idx + end_marker.len());
+                (begin, end)
+            });
+        // Scan the WHOLE file: the live contradiction class lives in the
+        // bd-generated `BEADS INTEGRATION v:1` blocks (DDL-os27), which
+        // sit outside the managed span — scanning only the span PASSed
+        // every fleet repo carrying them. A claim may also be
+        // soft-wrapped across two lines (subject ends one line, "is the
+        // source of truth" starts the next), so each line is also tested
+        // joined with its successor; a negation in the joined sentence
+        // ("don't treat JSONL as the source of truth") still passes.
+        let lines: Vec<&str> = text.lines().collect();
+        let mut offset = 0usize;
+        let mut finding: Option<(String, bool)> = None;
+        for (i, line) in lines.iter().enumerate() {
+            let joined = |line: &str| -> Option<String> {
+                let next = *lines.get(i + 1)?;
+                if !line.contains("issues.jsonl")
+                    || !next.to_lowercase().contains("source of truth")
+                {
+                    return None;
+                }
+                Some(format!("{line} {}", next.trim()))
             };
-            let end_marker = "<!-- BEADS-SEMANTICS:END -->";
-            match text[begin..].find(end_marker) {
-                Some(end_idx) => &text[begin..begin + end_idx + end_marker.len()],
-                None => &text[begin..],
+            let claim = if claims_export_is_source_of_truth(line) {
+                Some((*line).to_string())
+            } else {
+                joined(line).filter(|j| claims_export_is_source_of_truth(j))
+            };
+            if let Some(claim) = claim {
+                let in_managed = managed.is_some_and(|(s, e)| offset >= s && offset < e);
+                finding = Some((claim, in_managed));
+                break;
             }
-        };
-        let contradictory: Vec<&str> = span
-            .lines()
-            .filter(|l| {
-                let lower = l.to_lowercase();
-                lower.contains("issues.jsonl") && lower.contains("source of truth")
-            })
-            .collect();
-        if let Some(claim) = contradictory.first() {
-            return Ok(vec![LintResult::with_fix(
-                format!(
-                    "AGENTS.md beads-semantics block claims `.beads/issues.jsonl` is the source of truth (\"{}\") — the export is the committed output of `bd export`, never the source of truth (the live bd database is the store; git is the sync)",
-                    claim.trim()
-                ),
-                Severity::Error,
-                "ddl init --gates",
-            )]);
+            offset += line.len() + 1;
+        }
+        if let Some((claim, in_managed)) = finding {
+            let (detail, fix) = if in_managed {
+                (
+                    format!(
+                        "AGENTS.md beads-semantics block claims `.beads/issues.jsonl` is the source of truth (\"{}\") — the export is the committed output of `bd export`, never the source of truth (the live bd database is the store; git is the sync)",
+                        claim.trim()
+                    ),
+                    "ddl init --gates".to_string(),
+                )
+            } else {
+                (
+                    format!(
+                        "AGENTS.md beads block claims `.beads/issues.jsonl` is the source of truth (\"{}\") — the claim sits outside the ddl-managed span in a bd-generated block; the export is the committed output of `bd export`, never the source of truth (the live bd database is the store; git is the sync)",
+                        claim.trim()
+                    ),
+                    "edit the bd-generated beads block by hand or via bd — state the export/sync semantics (live per-machine DB is the store; `.beads/issues.jsonl` is the committed export; git is the sync); `ddl init --gates` only appends the managed span and cannot rewrite a bd-owned block"
+                        .to_string(),
+                )
+            };
+            return Ok(vec![LintResult::with_fix(detail, Severity::Error, fix)]);
         }
         // No contradiction: report a span drifted from the canonical text.
         Ok(

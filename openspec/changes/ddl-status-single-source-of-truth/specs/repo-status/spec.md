@@ -148,16 +148,43 @@ differs from a fresh render.
 
 The CLI SHALL, via `ddl init`, write an AGENTS.md beads block whose storage-semantics
 statement is: the live database is per-machine, `.beads/issues.jsonl` is the committed
-export, and git is the sync mechanism; and `ddl doctor` SHALL flag any repo whose beads
-block asserts the export file itself is the source of truth.
+export, and git is the sync mechanism; and `ddl doctor` SHALL flag any repo whose
+AGENTS.md — the managed block, a bd-generated legacy `BEADS INTEGRATION` block, or
+loose prose — asserts the export file itself is the source of truth. A line that
+negates the claim ("… is an export, not the source of truth") is a correct disclaimer
+and MUST NOT be flagged. The fix hint SHALL name the block owner: `ddl init --gates`
+for a claim inside the managed span (init rewrites it); a manual/bd-side edit for a
+claim outside it (init appends the managed span but must not rewrite a bd-owned
+block).
 
-#### Scenario: Contradictory block flagged
+#### Scenario: Contradictory managed block flagged
 
-- **WHEN** `ddl doctor` runs in a repo whose AGENTS.md beads block claims
+- **WHEN** `ddl doctor` runs in a repo whose managed beads-semantics block claims
   `.beads/issues.jsonl` is the source of truth
 - **THEN** the doctor reports a repo check failure naming the file and the incorrect
   claim
 - **AND** suggests re-running `ddl init --gates` to rewrite the managed block
+
+#### Scenario: Contradictory legacy block flagged (DDL-os27)
+
+- **WHEN** `ddl doctor` runs in a repo whose only beads block is a bd-generated
+  `BEADS INTEGRATION` block claiming `.beads/issues.jsonl` is the source of truth
+- **THEN** the doctor reports a repo check failure naming the claim and stating it
+  sits outside the ddl-managed span
+- **AND** the fix hint points at a manual/bd-side edit, not `ddl init --gates`
+
+#### Scenario: Negated claim not flagged
+
+- **WHEN** `ddl doctor` runs in a repo whose beads block states
+  `.beads/issues.jsonl` is an export, not the source of truth
+- **THEN** the repo check passes
+
+#### Scenario: Soft-wrapped claim flagged
+
+- **WHEN** `ddl doctor` runs in a repo whose beads block states
+  `.beads/issues.jsonl` at the end of one line and "is the source of truth"
+  at the start of the next
+- **THEN** the repo check fails as for a single-line claim
 
 #### Scenario: Correct block not flagged
 
