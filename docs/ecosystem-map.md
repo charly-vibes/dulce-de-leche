@@ -205,6 +205,7 @@ ddl manages a tool when all of the following hold:
 | **funkalization** | `funkalization` | `funkalization` | — | Visual semantic design workspace. Versioned design semantics with typed design edits, generated obligations, scoped evidence, and loss-reporting adapters toward Specodelic and OpenSpec. Planned repo-local `.funkalization/` workspace. |
 | **bajan** | `bajan` | `bajan` | ✓ | Spec-driven knowledge-graph pipeline CLI — ingest sources, extract claims, query the graph. SQLite-backed triple store, provenance as graph structure. |
 | **kaya** | `kaya` | `kaya-vibes` | — | Research-record compiler: captures wai/git/test events into an append-only `kaya.event/v0` ledger and compiles a self-hosted research dossier with byte-preserved authored sections. |
+| **heaven** | `heaven` | `heaven-cli` | ✓ | SkillNet skill checker: models each agent skill as a typed Petri net, proves structural facts with bounded state-space exploration, and gates live behavior with `heaven replay`. |
 | **gently** | `gently` | not yet published | — | Rust port of Perl's Graph::Easy: build graphs, lay them out deterministically, render as ASCII art, boxart, HTML, or Graphviz DOT — plus parse Graph::Easy and DOT input. |
 
 ### Non-Rust tools
@@ -290,6 +291,7 @@ From `homebrew-charly/`:
 | `pretender.rb` | 0.5.0 | ✓ | Real release |
 | `dulce-de-leche.rb` | 0.3.0 | ✓ | Real release |
 | `dont.rb` | 0.0.0 | ✗ placeholder | Blocked: no GitHub release for dont yet (tag v0.3.0 exists locally) |
+| `heaven.rb` | 0.1.0 | ✗ HEAD-archive pin | No release yet: source build from the `main` archive; re-pin at first release |
 
 Scoop mirrors the same versions for Windows. All formula hashes were computed from downloaded release assets and cross-verified against each release's published `checksums.txt`.
 

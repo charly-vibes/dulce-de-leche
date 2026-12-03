@@ -22,5 +22,6 @@ Intent → tool mapping for the charly-vibes ecosystem, generated from ddl's too
 | bajan | `bajan` | Spec-driven knowledge-graph pipeline CLI — ingest sources, extract claims, human-gated adoption and entity review | extension | experimental |
 | podras | `podras` | Per-repository project-status brief for humans and AI agents — fixed-section brief, focus/park verbs, typed agent envelope | extension | experimental |
 | kaya | `kaya` | Research-record compiler — captures wai/git/test events into an append-only ledger and compiles a self-hosted research dossier | extension | experimental |
+| heaven | `heaven` | SkillNet skill checker — model, check, and enforce agent skills as typed Petri nets | extension | experimental |
 
-Install any of these with `ddl install <name>` — 17 tools total.
+Install any of these with `ddl install <name>` — 18 tools total.

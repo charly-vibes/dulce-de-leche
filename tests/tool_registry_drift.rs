@@ -24,6 +24,7 @@ const INSTALL_ONLY: &[&str] = &[
     "sad",
     "podras",
     "kaya",
+    "heaven",
 ];
 
 fn registry_names() -> Vec<&'static str> {
@@ -162,6 +163,7 @@ const EXPECTED_CATEGORY: &[(&str, &str)] = &[
     ("bajan", "extension"),
     ("podras", "extension"),
     ("kaya", "extension"),
+    ("heaven", "extension"),
 ];
 
 #[test]
@@ -220,6 +222,7 @@ fn maturity_matches_ratified_assignments() {
         ("bajan", "experimental"),
         ("podras", "experimental"),
         ("kaya", "experimental"),
+        ("heaven", "experimental"),
     ];
     assert_eq!(
         ratified.len(),

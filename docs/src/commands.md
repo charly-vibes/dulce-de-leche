@@ -80,6 +80,7 @@ names **mismatch** (the rest install by their own name):
 | `wild` | `wild-vibes` | `charly-vibes/wild` |
 | `bajan` | `bajan` | `charly-vibes/bajan` |
 | `kaya` | `kaya-vibes` | `charly-vibes/kaya` |
+| `heaven` | `heaven-cli` | `charly-vibes/heaven` |
 | `openspec` | `@fission-ai/openspec` (npm) | `fission-ai/openspec` |
 | `ddl` (this tool) | `dulce-de-leche` | `charly-vibes/dulce-de-leche` |
 
