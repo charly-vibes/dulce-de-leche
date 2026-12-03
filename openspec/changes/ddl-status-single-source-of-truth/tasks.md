@@ -23,6 +23,7 @@
 - [ ] 3.2 No-render beads repos: skip render gate, keep export-drift guard; covered by a doctor check, not a gate
 - [ ] 3.3 Canonical AGENTS.md beads-semantics block written by `ddl init` (live DB per-machine, jsonl = committed export, git = sync); `beads-block` doctor check flags blocks claiming the export is the source of truth
 - [ ] 3.4 Migrate the hand-rolled brief-drift gates in dulce-de-leche and podras lefthook.yml to the ddl template (delete the forks)
+- [x] 3.5 Widen the `beads-block` doctor scan to any AGENTS.md line claiming the export is the source of truth — bd-generated legacy `BEADS INTEGRATION` blocks included (DDL-os27): negated claims pass; fix hint names the block owner (manual/bd-side edit outside the managed span)
 
 ## 4. Tests + verification
 

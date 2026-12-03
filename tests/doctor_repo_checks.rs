@@ -421,6 +421,97 @@ fn beads_block_absent_passes() {
     assert_eq!(block["level"], json!("pass"), "{block}");
 }
 
+/// A bd-generated `BEADS INTEGRATION v:1` block claiming the export is
+/// the source of truth — with no managed span at all — must FAIL too
+/// (DDL-os27): that legacy block is where the live contradiction class
+/// (genesis, coffee, testaruda) actually lives, and scanning only the
+/// managed span PASSed all fleet repos carrying it. The fix hint must
+/// point at a manual/bd-side edit, NOT `ddl init --gates` (init appends
+/// the managed span but cannot rewrite a bd-owned block).
+#[test]
+fn beads_block_legacy_claim_is_flagged_with_manual_fix() {
+    let fixture = fixture();
+    std::fs::write(
+        fixture.root().join("AGENTS.md"),
+        "# Agents\n\n<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:7510c1e2 -->\n## Beads Issue Tracker\n\nissues live in `.beads/issues.jsonl` (JSONL, committed to git — the source of truth). bd runs embedded.\n<!-- END BEADS INTEGRATION -->\n",
+    )
+    .unwrap();
+    let data = doctor_data(&mut fixture.doctor_cmd());
+    let checks = repo_checks(&data);
+    let block = find(&checks, "ddl.repo.beads-block").expect("beads-block finding");
+    assert_eq!(block["level"], json!("fail"), "{block}");
+    let detail = block["detail"].as_str().unwrap();
+    assert!(
+        detail.contains("source of truth"),
+        "detail must name the incorrect claim: {detail}"
+    );
+    assert!(
+        detail.contains("outside the ddl-managed span"),
+        "detail must say the claim is not in the managed span: {detail}"
+    );
+    let fix = block["fix"].as_str().unwrap();
+    assert_ne!(
+        fix, "ddl init --gates",
+        "init cannot rewrite a bd-owned block: {fix}"
+    );
+    assert!(
+        fix.contains("bd-generated"),
+        "fix must name the block owner: {fix}"
+    );
+}
+
+/// A legacy-style line that correctly NEGATES the claim ("issues.jsonl
+/// is an export, not the source of truth" — wording bd repos already
+/// carry) must PASS: the widened scan flags the claim, not the
+/// disclaimer.
+#[test]
+fn beads_block_negated_claim_passes() {
+    let fixture = fixture();
+    std::fs::write(
+        fixture.root().join("AGENTS.md"),
+        "<!-- BEGIN BEADS INTEGRATION v:1 -->\n`.beads/issues.jsonl` is an export, not the source of truth; the live bd database is the store, git is the sync.\n<!-- END BEADS INTEGRATION -->\n",
+    )
+    .unwrap();
+    let data = doctor_data(&mut fixture.doctor_cmd());
+    let checks = repo_checks(&data);
+    let block = find(&checks, "ddl.repo.beads-block").expect("beads-block runs");
+    assert_eq!(block["level"], json!("pass"), "{block}");
+}
+
+/// A claim soft-wrapped across two lines (specodelic style: the subject
+/// ends one line, "is the source of truth" starts the next) must FAIL
+/// too — a line-by-line scan silently PASSes it.
+#[test]
+fn beads_block_wrapped_claim_is_flagged() {
+    let fixture = fixture();
+    std::fs::write(
+        fixture.root().join("AGENTS.md"),
+        "- **Issue tracking**: `bd` (beads) in no-db mode — `.beads/issues.jsonl`\n  is the source of truth, tracked in git. No Dolt database.\n",
+    )
+    .unwrap();
+    let data = doctor_data(&mut fixture.doctor_cmd());
+    let checks = repo_checks(&data);
+    let block = find(&checks, "ddl.repo.beads-block").expect("beads-block finding");
+    assert_eq!(block["level"], json!("fail"), "{block}");
+}
+
+/// A negated disclaimer wrapped across two lines (fleet style: "don't
+/// treat JSONL as the / source of truth") must PASS — the wrap must not
+/// resurrect a contradiction the joined sentence does not contain.
+#[test]
+fn beads_block_wrapped_negated_claim_passes() {
+    let fixture = fixture();
+    std::fs::write(
+        fixture.root().join("AGENTS.md"),
+        "> for the one-screen overview and anti-patterns (don't treat JSONL as the\n> source of truth; don't `bd import` during normal operation; don't\n> reach for third-party Dolt hosting before trying the default).\n",
+    )
+    .unwrap();
+    let data = doctor_data(&mut fixture.doctor_cmd());
+    let checks = repo_checks(&data);
+    let block = find(&checks, "ddl.repo.beads-block").expect("beads-block runs");
+    assert_eq!(block["level"], json!("pass"), "{block}");
+}
+
 // ===================== beads-validation =====================
 
 /// A beads repo with no validation armed → WARN, fix `ddl init --gates`.
