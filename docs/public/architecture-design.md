@@ -18,6 +18,7 @@ Reader question: how is it structured and why
 - dulce-de-leche/Artifact/handoffs-2026-11-25-session-end — .wai/projects/dulce-de-leche/handoffs/2026-11-25-session-end.md
 - dulce-de-leche/Artifact/handoffs-2026-11-27-session-end — .wai/projects/dulce-de-leche/handoffs/2026-11-27-session-end.md
 - dulce-de-leche/Artifact/handoffs-2026-12-01-session-end — .wai/projects/dulce-de-leche/handoffs/2026-12-01-session-end.md
+- dulce-de-leche/Artifact/handoffs-2026-12-02-session-end — .wai/projects/dulce-de-leche/handoffs/2026-12-02-session-end.md
 - dulce-de-leche/Artifact/plans-2026-11-21-plan-ddl-cxh-prerequisite-ddl-ab4-ah-init — .wai/projects/dulce-de-leche/plans/2026-11-21-plan-ddl-cxh-prerequisite-ddl-ab4-ah-init.md
 - dulce-de-leche/Artifact/plans-2026-11-25-plan-ddl-sl9-armed-pre-commit-gate-desired-beh — .wai/projects/dulce-de-leche/plans/2026-11-25-plan-ddl-sl9-armed-pre-commit-gate-desired-beh.md
 - dulce-de-leche/Artifact/research-2026-11-21-orient-ddl-cxh-ah-0-12-3-init-contract-change — .wai/projects/dulce-de-leche/research/2026-11-21-orient-ddl-cxh-ah-0-12-3-init-contract-change.md
@@ -34,6 +35,10 @@ Reader question: how is it structured and why
 - dulce-de-leche/Artifact/research-2026-11-25-ship-ddl-sl9-branch-fix-ddl-sl9-staged-gate-co — .wai/projects/dulce-de-leche/research/2026-11-25-ship-ddl-sl9-branch-fix-ddl-sl9-staged-gate-co.md
 - dulce-de-leche/Artifact/research-2026-11-27-status-ssot-friction — .wai/projects/dulce-de-leche/research/2026-11-27-status-ssot-friction.md
 - dulce-de-leche/Artifact/research-2026-12-01-session-friction-modes-ddl-ecosystem — .wai/projects/dulce-de-leche/research/2026-12-01-session-friction-modes-ddl-ecosystem.md
+- dulce-de-leche/Artifact/research-2026-12-02-cli-usage-telemetry — .wai/projects/dulce-de-leche/research/2026-12-02-cli-usage-telemetry.md
+- dulce-de-leche/Artifact/research-2026-12-02-facade-consolidation-survey — .wai/projects/dulce-de-leche/research/2026-12-02-facade-consolidation-survey.md
+- dulce-de-leche/Artifact/research-2026-12-02-why-not-linking-and-what-linking-buys — .wai/projects/dulce-de-leche/research/2026-12-02-why-not-linking-and-what-linking-buys.md
+- dulce-de-leche/Artifact/research-2026-12-02-wild-contract-ssot — .wai/projects/dulce-de-leche/research/2026-12-02-wild-contract-ssot.md
 - init-ux/Artifact/handoffs-2026-10-08-session-end — .wai/projects/init-ux/handoffs/2026-10-08-session-end.md
 - init-ux/Artifact/plans-2026-10-08-ddl-6zn-orchestration-plan-init-ux-epic-order — .wai/projects/init-ux/plans/2026-10-08-ddl-6zn-orchestration-plan-init-ux-epic-order.md
 - kaya/Artifact/02c4ed0 — 02c4ed06c7413d7d728c38e169f247301510851e
@@ -138,6 +143,7 @@ Reader question: how is it structured and why
 - kaya/Artifact/84d241d — 84d241d895576805899ce0414e6e35b54de47775
 - kaya/Artifact/852dc16 — 852dc16bd3431d689672d787e30545ae296a1fbd
 - kaya/Artifact/8578dad — 8578dad656e7a74ec69b3b446029045a2763df37
+- kaya/Artifact/87cf4b7 — 87cf4b7776e52eddc5d7fb9ff6c3ee676f4d4813
 - kaya/Artifact/8bfdd58 — 8bfdd586f6e1c9b5ede7bbfe3c904197e8fefefa
 - kaya/Artifact/8ec5b22 — 8ec5b22bb2e163595073a517c0ed0a19ae35aacc
 - kaya/Artifact/8f01b69 — 8f01b69a3bc95a738277c988a1ec3ed12a02f608
@@ -229,6 +235,6 @@ Reader question: how is it structured and why
 - kaya/Source/openspec-changes@d559ed4 — openspec/changes@d559ed4
 - kaya/Source/wai-projects-dulce-de-leche@d559ed4 — .wai/projects/dulce-de-leche@d559ed4
 
-_219 nodes from 222 events._
+_225 nodes from 228 events._
 
 <!-- kaya:end generated:publication.product.architecture-design -->
