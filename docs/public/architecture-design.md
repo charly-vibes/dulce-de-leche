@@ -19,6 +19,7 @@ Reader question: how is it structured and why
 - dulce-de-leche/Artifact/handoffs-2026-11-27-session-end — .wai/projects/dulce-de-leche/handoffs/2026-11-27-session-end.md
 - dulce-de-leche/Artifact/handoffs-2026-12-01-session-end — .wai/projects/dulce-de-leche/handoffs/2026-12-01-session-end.md
 - dulce-de-leche/Artifact/handoffs-2026-12-02-session-end — .wai/projects/dulce-de-leche/handoffs/2026-12-02-session-end.md
+- dulce-de-leche/Artifact/handoffs-2026-12-03-session-end — .wai/projects/dulce-de-leche/handoffs/2026-12-03-session-end.md
 - dulce-de-leche/Artifact/plans-2026-11-21-plan-ddl-cxh-prerequisite-ddl-ab4-ah-init — .wai/projects/dulce-de-leche/plans/2026-11-21-plan-ddl-cxh-prerequisite-ddl-ab4-ah-init.md
 - dulce-de-leche/Artifact/plans-2026-11-25-plan-ddl-sl9-armed-pre-commit-gate-desired-beh — .wai/projects/dulce-de-leche/plans/2026-11-25-plan-ddl-sl9-armed-pre-commit-gate-desired-beh.md
 - dulce-de-leche/Artifact/research-2026-11-21-orient-ddl-cxh-ah-0-12-3-init-contract-change — .wai/projects/dulce-de-leche/research/2026-11-21-orient-ddl-cxh-ah-0-12-3-init-contract-change.md
@@ -129,6 +130,7 @@ Reader question: how is it structured and why
 - kaya/Artifact/6f44cd1 — 6f44cd13cba2069e8b15d1086bb6392cf462b36f
 - kaya/Artifact/71189df — 71189dfcecab9fa502aa6011788914122ac9cfe3
 - kaya/Artifact/727a2d0 — 727a2d022ab7f2e8f43ed2ea97b0c4c981c8d473
+- kaya/Artifact/72ba441 — 72ba4414fa070535b4929005ade2b850703d0d33
 - kaya/Artifact/742e154 — 742e1542926af2c54ac980c365cc7fde8707753f
 - kaya/Artifact/756544e — 756544e4784ead62c11835c36b044c25ad707d1d
 - kaya/Artifact/75d4c43 — 75d4c439a2453256cc304eaffce6be4d5f806824
@@ -235,6 +237,6 @@ Reader question: how is it structured and why
 - kaya/Source/openspec-changes@d559ed4 — openspec/changes@d559ed4
 - kaya/Source/wai-projects-dulce-de-leche@d559ed4 — .wai/projects/dulce-de-leche@d559ed4
 
-_225 nodes from 228 events._
+_227 nodes from 230 events._
 
 <!-- kaya:end generated:publication.product.architecture-design -->
