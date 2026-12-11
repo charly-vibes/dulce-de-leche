@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- 84f8efc3a6395506479222b812550d489111f152 feat(gates): add Examples to gates --help and lock ALL_COMMANDS to derived subcommands (DDL-tloe) (2026-12-11T20:34:06Z)
 - 79d5f0e7489d3ec7539c99e74f6d34e82d657dc0 beads: claim wave-1 EGRP tickets + refresh BRIEF render (DDL-c0a9) (2026-12-11T20:28:58Z)
 - 8e0d2a575bcd3547512a2372d7b6c7586962a9fd beads: ground EGRP tickets in the current implementation (DDL-c0a9) (2026-12-11T20:06:14Z)
 - 3a8ac2e56075398773c6d2caf44c20d1ae2d8fdb Merge pull request #129 from charly-vibes/feat/contract-ssot-phase-a (2026-12-11T19:21:44Z)
 - 9b8e2b07230559af87d0da64f9aab81c5c0631e0 feat(install): wire contract bundle channel — HC1 Phase A (DDL-q3ci) (2026-12-11T18:10:37Z)
-- 04dff147948c7ac459cc3c762961dc8d355db31d Merge branch 'ddl-heaven-18th-tool': heaven as 18th managed tool (DDL-v2zt) + EGRP ticket filings (2026-12-11T17:58:20Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-12-11T20:21:25Z | fresh | none |
-| git | present | 2026-12-11T20:28:58Z | fresh | none |
+| git | present | 2026-12-11T20:34:06Z | fresh | none |
 | openspec | present | 2026-12-11T20:20:13Z | fresh | none |
 | whisper | present | 2026-12-02T13:58:27Z | fresh | none |
 | curation | present | 2026-12-11T20:20:13Z | fresh | none |
 
 Curation: updated_at 2026-12-11T20:20:13Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-11T20:34:05Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-11T20:34:09Z; per-source observed_at and staleness are listed above.

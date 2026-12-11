@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-11",
-    "generated_at": "2026-12-11T20:34:05.439450902Z",
+    "generated_at": "2026-12-11T20:34:09.008670918Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-11T20:28:58Z",
+        "observed_at": "2026-12-11T20:34:06Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -344,6 +344,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "84f8efc3a6395506479222b812550d489111f152",
+        "committed_at": "2026-12-11T20:34:06Z",
+        "subject": "feat(gates): add Examples to gates --help and lock ALL_COMMANDS to derived subcommands (DDL-tloe)",
+        "outcome": null
+      },
+      {
         "sha": "79d5f0e7489d3ec7539c99e74f6d34e82d657dc0",
         "committed_at": "2026-12-11T20:28:58Z",
         "subject": "beads: claim wave-1 EGRP tickets + refresh BRIEF render (DDL-c0a9)",
@@ -365,12 +371,6 @@
         "sha": "9b8e2b07230559af87d0da64f9aab81c5c0631e0",
         "committed_at": "2026-12-11T18:10:37Z",
         "subject": "feat(install): wire contract bundle channel — HC1 Phase A (DDL-q3ci)",
-        "outcome": null
-      },
-      {
-        "sha": "04dff147948c7ac459cc3c762961dc8d355db31d",
-        "committed_at": "2026-12-11T17:58:20Z",
-        "subject": "Merge branch 'ddl-heaven-18th-tool': heaven as 18th managed tool (DDL-v2zt) + EGRP ticket filings",
         "outcome": null
       }
     ],
@@ -399,8 +399,8 @@
         "recent": 195
       }
     },
-    "head_sha": "79d5f0e7489d3ec7539c99e74f6d34e82d657dc0",
-    "source_hash": "dfe0c0ab52bde6ff4bf0d36cca31907f4b1dbb08bb71c030a59f0388242d2c92",
+    "head_sha": "84f8efc3a6395506479222b812550d489111f152",
+    "source_hash": "5565970edce7071693fd68d4acc69c153915b7778048cf750b072ff3ec9e7abb",
     "warnings": []
   },
   "warnings": [],
