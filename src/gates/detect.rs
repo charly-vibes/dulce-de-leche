@@ -61,17 +61,21 @@ const VALIDATION_EDIT_FIX: &str = "edit .beads/config.yaml";
 /// Doctor findings for the beads ticket-schema validation invariant: a
 /// beads repo must arm `validation.metadata` with `mode: error` and at
 /// least one schema field, so bd refuses ticket creations whose metadata
-/// violates the schema, and must arm `validation.on-close: error` so bd
+/// violates the schema, must arm `validation.on-close: error` so bd
 /// refuses closes with an empty or terse (< 20 char) reason (bd 1.3.0+;
-/// both verified in no-db mode). `config` is the .beads/config.yaml
-/// content (None = file missing). Empty ⇒ healthy. Returns (message, fix
-/// command) pairs: stamping is only ever offered for a missing block or —
-/// since the additive migration — a ddl-stamped span missing the on-close
-/// key; everything else gets an edit fix, so a wrong diagnosis can never
-/// trigger the duplicate-`validation:`-key brick (`ensure_beads_validation`
-/// also refuses to stamp there). Line-based like `ensure_beads_nodb` — no
-/// yaml dependency; flow-style YAML parses in bd but reads as unarmed
-/// here (advisory false warning, edit-fix only).
+/// both verified in no-db mode), and a ddl-stamped span must exempt
+/// epics from the `lane`/`estimate_minutes` requirements (`required:
+/// false` + `unless: epic`, DDL-c0a9.20) so epics carry no placeholder
+/// metadata. `config` is the .beads/config.yaml content (None = file
+/// missing). Empty ⇒ healthy. Returns (message, fix command) pairs:
+/// stamping is only ever offered for a missing block or — since the
+/// additive migrations — a ddl-stamped span missing the on-close key or
+/// the epic exemption; everything else gets an edit fix, so a wrong
+/// diagnosis can never trigger the duplicate-`validation:`-key brick
+/// (`ensure_beads_validation` also refuses to stamp there). Line-based
+/// like `ensure_beads_nodb` — no yaml dependency; flow-style YAML parses
+/// in bd but reads as unarmed here (advisory false warning, edit-fix
+/// only).
 pub fn detect_beads_validation_problems(config: Option<&str>) -> Vec<(String, &'static str)> {
     match config {
         None => vec![(
@@ -87,9 +91,31 @@ pub fn detect_beads_validation_problems(config: Option<&str>) -> Vec<(String, &'
             } else {
                 let mut problems = metadata_problems(text);
                 problems.extend(on_close_problem(text));
+                problems.extend(epic_exempt_problem(text));
                 problems
             }
         }
+    }
+}
+
+/// The exemption half of the invariant (DDL-c0a9.20): a ddl-stamped span
+/// whose `lane`/`estimate_minutes` fields still read `required: true`
+/// forces placeholder metadata onto every epic (issue-review CLRT-002).
+/// Only ddl-stamped spans are judged — the additive migration is the
+/// only repair and it never touches a foreign or hand-armed block, so
+/// hand-configured validation without an exemption stays healthy here.
+/// None when there is no span, the span is mangled (no closing marker),
+/// or the span already carries the exemption.
+fn epic_exempt_problem(text: &str) -> Option<(String, &'static str)> {
+    let start = text.find(VALIDATION_SPAN_START)?;
+    let end = text[start..].find(VALIDATION_SPAN_END)? + start;
+    if span_needs_epic_exempt(&text[start..end]) {
+        Some((
+            "beads ticket schema still requires lane/estimate_minutes from epics — bd keeps forcing placeholder metadata onto every epic (run `ddl init --gates`: ddl marks the stamped fields `required: false` + `unless: epic`)".to_string(),
+            VALIDATION_INIT_FIX,
+        ))
+    } else {
+        None
     }
 }
 
