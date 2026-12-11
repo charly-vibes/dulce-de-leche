@@ -220,7 +220,7 @@ fn ensure_beads_validation_stamps_once_and_preserves_edits() {
 }
 
 #[test]
-fn detect_beads_validation_problems_covers_armed_invariant() {
+fn detect_beads_validation_problems_flags_unarmed_configs() {
     // No config at all → the armed invariant is missing; fix is the stamp.
     let p = detect_beads_validation_problems(None);
     assert_eq!(p.len(), 1, "{p:?}");
@@ -232,14 +232,6 @@ fn detect_beads_validation_problems_covers_armed_invariant() {
     assert_eq!(p.len(), 1, "{p:?}");
     assert_eq!(p[0].1, "ddl init --gates");
 
-    // Armed validation block → healthy.
-    let (stamped, _) = ensure_beads_validation(Some("no-db: true\n"));
-    assert!(detect_beads_validation_problems(Some(&stamped)).is_empty());
-
-    // User hand-configured validation (no ddl span) with mode error → healthy.
-    let manual = "validation:\n  metadata:\n    mode: error\n    fields:\n      lane:\n        type: enum\n        required: true\n";
-    assert!(detect_beads_validation_problems(Some(manual)).is_empty());
-
     // Mode armed but warn (not error) → creation not refused; the fix is
     // an EDIT — stamping would duplicate the key and brick bd.
     let warn =
@@ -250,6 +242,17 @@ fn detect_beads_validation_problems_covers_armed_invariant() {
         p.iter().all(|(_, f)| *f == "edit .beads/config.yaml"),
         "{p:?}"
     );
+}
+
+#[test]
+fn detect_beads_validation_problems_accepts_armed_configs() {
+    // Armed validation block → healthy.
+    let (stamped, _) = ensure_beads_validation(Some("no-db: true\n"));
+    assert!(detect_beads_validation_problems(Some(&stamped)).is_empty());
+
+    // User hand-configured validation (no ddl span) with mode error → healthy.
+    let manual = "validation:\n  metadata:\n    mode: error\n    fields:\n      lane:\n        type: enum\n        required: true\n";
+    assert!(detect_beads_validation_problems(Some(manual)).is_empty());
 
     // Mode error but no fields → schema checks nothing.
     let no_fields = "validation:\n  metadata:\n    mode: error\n";
@@ -832,4 +835,399 @@ fn sad_gate_refusal_is_advisory_not_fatal() {
     let out = std::fs::read_to_string(dir.path().join("lefthook.yml")).unwrap();
     assert!(out.contains(PRE_COMMIT_BLOCK), "ddl wiring landed: {out}");
     assert!(!out.contains("sad:managed"));
+}
+
+// ---- close-evidence gate (DDL-myoo): classifier + staged close diff.
+
+use super::close_evidence::{VAGUE_WORDS, classify_with, sha_candidates};
+use std::path::Path;
+
+/// One issues.jsonl record line for the scan tests (`close_reason` key
+/// omitted when `None`).
+fn issue_line(id: &str, title: &str, status: &str, close_reason: Option<&str>) -> String {
+    let mut record = serde_json::json!({
+        "_type": "issue",
+        "id": id,
+        "title": title,
+        "status": status,
+        "issue_type": "task",
+    });
+    if let Some(reason) = close_reason {
+        record["close_reason"] = serde_json::json!(reason);
+    }
+    record.to_string()
+}
+
+/// Run the classifier with a resolver that resolves nothing — every SHA
+/// citation falls through, exactly as in a repo without that commit.
+fn classify_no_repo(reason: Option<&str>, issue_type: &str) -> CloseEvidence {
+    let mut resolves_nothing = |_sha: &str| false;
+    classify_with(reason, issue_type, &mut resolves_nothing)
+}
+
+/// One git invocation in `dir` with hook-exported GIT_* env stripped
+/// (this test binary has no tests/common init strip), so fixture repos
+/// never target the outer repo.
+fn isolated_git(dir: &Path, args: &[&str]) -> std::process::Output {
+    let mut cmd = std::process::Command::new("git");
+    cmd.args(args).current_dir(dir);
+    for var in [
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_CONFIG",
+        "GIT_CONFIG_PARAMETERS",
+        "GIT_NAMESPACE",
+    ] {
+        cmd.env_remove(var);
+    }
+    cmd.output().expect("git runs")
+}
+
+/// A temp git repo with one commit; returns (dir, commit sha).
+fn temp_repo_with_commit() -> (tempfile::TempDir, String) {
+    let dir = tempfile::tempdir().unwrap();
+    isolated_git(dir.path(), &["init", "-q"]);
+    isolated_git(dir.path(), &["config", "user.email", "test@test"]);
+    isolated_git(dir.path(), &["config", "user.name", "test"]);
+    std::fs::write(dir.path().join("f.txt"), "x").unwrap();
+    isolated_git(dir.path(), &["add", "f.txt"]);
+    isolated_git(dir.path(), &["commit", "-q", "-m", "base"]);
+    let sha = String::from_utf8_lossy(&isolated_git(dir.path(), &["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_string();
+    assert_eq!(sha.len(), 40, "full commit sha");
+    (dir, sha)
+}
+
+// (a) commit SHA citations.
+
+#[test]
+fn close_reason_with_resolving_commit_sha_passes() {
+    let (dir, sha) = temp_repo_with_commit();
+    let reason = format!("landed in {sha}; parser port verified");
+    assert_eq!(
+        classify_reason(Some(&reason), "task", dir.path()),
+        CloseEvidence::Pass {
+            via: EvidenceVia::CommitSha
+        }
+    );
+}
+
+#[test]
+fn close_reason_sha_must_resolve_in_this_repo() {
+    let (dir, _sha) = temp_repo_with_commit();
+    // Well-formed short SHA, but no such commit here.
+    assert_eq!(
+        classify_reason(Some("landed in dead123; parser port"), "task", dir.path()),
+        CloseEvidence::Fail {
+            gap: EvidenceGap::Insufficient
+        }
+    );
+}
+
+#[test]
+fn sha_resolves_in_repo_checks_commit_objects() {
+    let (dir, sha) = temp_repo_with_commit();
+    assert!(sha_resolves_in_repo(dir.path(), &sha));
+    assert!(sha_resolves_in_repo(dir.path(), &sha[..7]));
+    assert!(!sha_resolves_in_repo(dir.path(), "dead123"));
+    assert!(!sha_resolves_in_repo(dir.path(), "zzzzzzz"));
+}
+
+#[test]
+fn sha_candidates_are_maximal_hex_runs() {
+    assert_eq!(
+        sha_candidates("landed in abc1234"),
+        vec!["abc1234".to_string()]
+    );
+    assert_eq!(
+        sha_candidates("ABC1234 shipped"),
+        vec!["abc1234".to_string()]
+    );
+    assert_eq!(
+        sha_candidates("0123456789012345678901234567890123456789"),
+        vec!["0123456789012345678901234567890123456789".to_string()]
+    );
+    // A 64-char digest is not a commit citation and yields no slices.
+    assert!(
+        sha_candidates(
+            "sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ok"
+        )
+        .is_empty()
+    );
+    // 41 chars: over the full-SHA bound; 6 chars: below the short floor.
+    assert!(sha_candidates("0123456789012345678901234567890123456789a").is_empty());
+    assert!(sha_candidates("123456").is_empty());
+}
+
+// (b) verification clauses.
+
+#[test]
+fn verification_clauses_pass() {
+    for reason in [
+        "`cargo test` green",
+        "`just ci` → pass",
+        "`cargo test foo` exit 0",
+        "`ddl doctor --strict` exit code 0",
+        "verified locally: `just fmt-check` ✓",
+    ] {
+        assert_eq!(
+            classify_no_repo(Some(reason), "task"),
+            CloseEvidence::Pass {
+                via: EvidenceVia::VerifiedCommand
+            },
+            "reason: {reason}"
+        );
+    }
+}
+
+#[test]
+fn command_without_result_word_is_insufficient() {
+    assert_eq!(
+        classify_no_repo(Some("ran `just ci` locally"), "task"),
+        CloseEvidence::Fail {
+            gap: EvidenceGap::Insufficient
+        }
+    );
+}
+
+#[test]
+fn bare_exit_zero_without_a_command_is_insufficient() {
+    assert_eq!(
+        classify_no_repo(Some("exit 0"), "task"),
+        CloseEvidence::Fail {
+            gap: EvidenceGap::Insufficient
+        }
+    );
+}
+
+// (c) dispositions.
+
+#[test]
+fn disposition_prefixes_with_rationale_pass() {
+    for reason in [
+        "obsolete: replaced by the genesis wiring rewrite last sprint",
+        "wontfix: upstream rejects the patch; revisit with gh/xyz#12",
+        "duplicate-of:DDL-9kz.6",
+        "superseded-by:catherine-36q",
+    ] {
+        assert_eq!(
+            classify_no_repo(Some(reason), "task"),
+            CloseEvidence::Pass {
+                via: EvidenceVia::Disposition
+            },
+            "reason: {reason}"
+        );
+    }
+}
+
+#[test]
+fn thin_dispositions_are_rejected() {
+    for reason in [
+        "obsolete: no",
+        "wontfix: nah",
+        "duplicate-of:",
+        "duplicate-of: not a ticket id",
+        // The prefix must open the reason — prose mentioning it counts
+        // for nothing.
+        "obsoleted by the genesis rewrite",
+    ] {
+        assert_eq!(
+            classify_no_repo(Some(reason), "task"),
+            CloseEvidence::Fail {
+                gap: EvidenceGap::Insufficient
+            },
+            "reason: {reason}"
+        );
+    }
+}
+
+// (d) typed tickets close on narrative.
+
+#[test]
+fn typed_tickets_close_on_substantive_reason() {
+    let reason = "carried the whole EGRP rollout across six repos to landing";
+    for issue_type in ["epic", "decision", "spike", "event", "gate"] {
+        assert_eq!(
+            classify_no_repo(Some(reason), issue_type),
+            CloseEvidence::Pass {
+                via: EvidenceVia::TypedRationale
+            },
+            "type: {issue_type}"
+        );
+    }
+}
+
+#[test]
+fn untyped_tickets_still_need_hard_evidence() {
+    let reason = "carried the whole EGRP rollout across six repos to landing";
+    for issue_type in ["task", "bug", "feature"] {
+        assert_eq!(
+            classify_no_repo(Some(reason), issue_type),
+            CloseEvidence::Fail {
+                gap: EvidenceGap::Insufficient
+            },
+            "type: {issue_type}"
+        );
+    }
+}
+
+#[test]
+fn short_typed_reason_is_insufficient() {
+    assert_eq!(
+        classify_no_repo(Some("wrapped up"), "epic"),
+        CloseEvidence::Fail {
+            gap: EvidenceGap::Insufficient
+        }
+    );
+}
+
+// Rejects: empty, default, vague-only.
+
+#[test]
+fn missing_or_empty_close_reason_counts_as_empty() {
+    assert_eq!(
+        classify_no_repo(None, "task"),
+        CloseEvidence::Fail {
+            gap: EvidenceGap::MissingReason
+        }
+    );
+    assert_eq!(
+        classify_no_repo(Some(""), "task"),
+        CloseEvidence::Fail {
+            gap: EvidenceGap::MissingReason
+        }
+    );
+    assert_eq!(
+        classify_no_repo(Some("   \t"), "task"),
+        CloseEvidence::Fail {
+            gap: EvidenceGap::MissingReason
+        }
+    );
+}
+
+#[test]
+fn the_default_close_reason_is_rejected() {
+    for reason in ["Closed", "closed", "  Closed  "] {
+        assert_eq!(
+            classify_no_repo(Some(reason), "task"),
+            CloseEvidence::Fail {
+                gap: EvidenceGap::DefaultClosed
+            },
+            "reason: {reason:?}"
+        );
+    }
+}
+
+#[test]
+fn every_vague_word_alone_is_rejected() {
+    for word in VAGUE_WORDS {
+        assert_eq!(
+            classify_no_repo(Some(word), "task"),
+            CloseEvidence::Fail {
+                gap: EvidenceGap::VagueOnly
+            },
+            "vague word: {word}"
+        );
+    }
+}
+
+#[test]
+fn punctuation_and_vague_piles_are_still_vague_only() {
+    for reason in ["done.", "fixed!", "done, fixed, shipped"] {
+        assert_eq!(
+            classify_no_repo(Some(reason), "task"),
+            CloseEvidence::Fail {
+                gap: EvidenceGap::VagueOnly
+            },
+            "reason: {reason:?}"
+        );
+    }
+}
+
+// Record parsing + staged close diff.
+
+#[test]
+fn parse_issues_reads_the_fields_the_gate_needs() {
+    let records = parse_issues(&issue_line(
+        "DDL-x1",
+        "fix it",
+        "closed",
+        Some("`just ci` green"),
+    ));
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].id, "DDL-x1");
+    assert_eq!(records[0].title, "fix it");
+    assert_eq!(records[0].status, "closed");
+    assert_eq!(records[0].issue_type, "task");
+    assert_eq!(records[0].close_reason.as_deref(), Some("`just ci` green"));
+}
+
+#[test]
+fn a_record_without_close_reason_parses_as_none() {
+    let records = parse_issues(&issue_line("DDL-x2", "open one", "open", None));
+    assert_eq!(records[0].close_reason, None);
+    let explicit_null = serde_json::json!({
+        "_type": "issue", "id": "DDL-x3", "title": "t",
+        "status": "closed", "issue_type": "task", "close_reason": null,
+    });
+    let records = parse_issues(&format!("{explicit_null}\n"));
+    assert_eq!(records[0].close_reason, None);
+}
+
+#[test]
+fn scan_checks_only_closes_new_in_this_commit() {
+    let old = format!(
+        "{}\n{}\n{}\n",
+        issue_line("DDL-l1", "legacy close", "closed", Some("`just ci` green")),
+        issue_line("DDL-o1", "still open", "open", None),
+        issue_line("DDL-o2", "opens now", "open", None),
+    );
+    let new = format!(
+        "{}\n{}\n{}\n",
+        // Stays closed — legacy, never re-checked even with a bad reason.
+        issue_line("DDL-l1", "legacy close", "closed", Some("Closed")),
+        issue_line("DDL-o1", "still open", "open", None),
+        // New close with no close_reason key: counts as empty.
+        issue_line("DDL-o2", "opens now", "closed", None),
+    );
+    let report = scan_close_transitions(&old, &new, Path::new("."));
+    assert_eq!(report.checked, 1);
+    assert_eq!(report.offenders.len(), 1);
+    assert_eq!(report.offenders[0].id, "DDL-o2");
+    assert_eq!(report.offenders[0].title, "opens now");
+    assert_eq!(report.offenders[0].gap, EvidenceGap::MissingReason);
+    assert!(report.offenders[0].hint.contains("bd reopen DDL-o2"));
+    assert!(report.offenders[0].hint.contains("bd close DDL-o2 -r"));
+}
+
+#[test]
+fn first_commit_checks_every_staged_close() {
+    let new = format!(
+        "{}\n{}\n{}\n",
+        issue_line("DDL-f1", "seed the tracker", "closed", Some("done")),
+        issue_line(
+            "DDL-f2",
+            "bootstrap export",
+            "closed",
+            Some("`just ci` green")
+        ),
+        issue_line("DDL-f3", "triage queue", "open", None),
+    );
+    // Empty old side = no HEAD yet: every staged close is new.
+    let report = scan_close_transitions("", &new, Path::new("."));
+    assert_eq!(report.checked, 2);
+    assert_eq!(report.offenders.len(), 1);
+    assert_eq!(report.offenders[0].id, "DDL-f1");
+    assert_eq!(report.offenders[0].gap, EvidenceGap::VagueOnly);
+}
+
+#[test]
+fn reopen_hint_names_both_bd_commands() {
+    let hint = reopen_hint("DDL-z9");
+    assert!(hint.contains("bd reopen DDL-z9"));
+    assert!(hint.contains("bd close DDL-z9 -r"));
 }

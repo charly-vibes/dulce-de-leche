@@ -38,6 +38,20 @@ pub enum GatesCmd {
         #[arg(last = true, value_name = "CMD...")]
         cmd: Vec<String>,
     },
+
+    /// Gate the staged beads closes (DDL-myoo): every ticket transitioning
+    /// to closed in the staged `.beads/issues.jsonl` must carry close
+    /// evidence — a resolving commit SHA, a `command` → result clause, a
+    /// disposition with rationale, or (typed tickets) a substantive reason
+    #[command(
+        after_help = "Examples:\n  ddl gates close-evidence --staged\n  ddl gates close-evidence --staged --json"
+    )]
+    CloseEvidence {
+        /// Check the index version of `.beads/issues.jsonl` (the hook
+        /// context: exactly what this commit will contain)
+        #[arg(long, required = true)]
+        staged: bool,
+    },
 }
 
 /// dulce-de-leche (ddl) — orchestrate the charly-vibes tool ecosystem.

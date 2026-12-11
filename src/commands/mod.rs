@@ -393,6 +393,92 @@ fn print_gate_envelope(handle: crate::gates::RunHandle, exit_code: Option<i32>) 
     Ok(())
 }
 
+/// `ddl gates close-evidence --staged` (DDL-myoo): gate the staged beads
+/// closes. The classifier and HEAD-vs-index diff live in
+/// [`dulce_de_leche::gates`] (`scan_staged_closes`); this layer renders
+/// human/JSON and owns the exit code — exit 1 when any newly closed
+/// ticket lacks evidence, 0 otherwise. The envelope-level `ok` stays
+/// true (the command ran and reported); the machine verdict is
+/// `data.ok`, mirroring `setup_json_report`.
+pub fn cmd_gates_close_evidence(staged: bool, args: &crate::cli::Args) -> Result<()> {
+    let repo_root = crate::installer::repo_root();
+    if repo_root.as_os_str() == std::ffi::OsStr::new(".") {
+        return Err(DdlError::Other(
+            "ddl gates close-evidence: not inside a git repository".to_string(),
+        ));
+    }
+    let report = crate::gates::scan_staged_closes(&repo_root)?;
+    let ok = report.offenders.is_empty();
+    if args.is_json() {
+        print_close_evidence_envelope(staged, &report, ok)?;
+    } else {
+        print_close_evidence_human(&report, ok);
+    }
+    if !ok {
+        std::process::exit(1);
+    }
+    Ok(())
+}
+
+/// The `gates close-evidence` JSON envelope: staged flags, the count of
+/// newly closed tickets inspected, and one structured offender per
+/// evidence-free close (no nulls inside `data`, per the envelope
+/// contract).
+fn print_close_evidence_envelope(
+    staged: bool,
+    report: &crate::gates::CloseEvidenceReport,
+    ok: bool,
+) -> Result<()> {
+    let kind = if ok {
+        genesis::envelope::EnvelopeKind::Ok
+    } else {
+        genesis::envelope::EnvelopeKind::Warning
+    };
+    let data = serde_json::json!({
+        "command": "gates close-evidence",
+        "staged": staged,
+        "checked": report.checked,
+        "ok": ok,
+        "offenders": report.offenders,
+    });
+    let json_str = output::json_output(crate::VERSION, true, kind, data, vec![], vec![])?;
+    println!("{json_str}");
+    Ok(())
+}
+
+/// Human report: every offending id + title + reason + fix hint, or a
+/// one-line pass.
+fn print_close_evidence_human(report: &crate::gates::CloseEvidenceReport, ok: bool) {
+    println!(
+        "gates close-evidence: {} newly closed ticket(s) in the staged .beads/issues.jsonl",
+        report.checked
+    );
+    if ok {
+        println!("  ✓ all closes carry evidence");
+        return;
+    }
+    for offender in &report.offenders {
+        println!("  ✗ {} — {}", offender.id, offender.title);
+        if offender.reason.is_empty() {
+            println!(
+                "      reason: <missing close_reason key> ({})",
+                offender.gap.label()
+            );
+        } else {
+            println!(
+                "      reason: {:?} ({})",
+                offender.reason,
+                offender.gap.label()
+            );
+        }
+        println!("      fix: {}", offender.hint);
+    }
+    println!(
+        "close-evidence failed: {} offending close(s) — commit blocked",
+        report.offenders.len()
+    );
+}
+
 pub fn cmd_scope(args: &crate::cli::Args) -> Result<()> {
     if let Some(ddl_dir) = crate::find_ddl_dir() {
         if args.is_json() {

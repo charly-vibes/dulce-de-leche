@@ -21,6 +21,7 @@
 //! uses it as the single source of truth for "gates wired".
 
 mod beads;
+mod close_evidence;
 mod detect;
 mod lefthook;
 mod run;
@@ -29,6 +30,7 @@ mod tests;
 mod wiring;
 
 pub use beads::*;
+pub use close_evidence::*;
 pub use detect::*;
 pub use lefthook::*;
 pub use run::*;

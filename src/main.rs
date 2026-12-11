@@ -70,6 +70,9 @@ fn run(args: dulce_de_leche::cli::Args) -> dulce_de_leche::error::Result<()> {
                 wait_secs,
                 cmd,
             } => commands::cmd_gates_run(*detach, *wait_secs, cmd, &args),
+            dulce_de_leche::cli::GatesCmd::CloseEvidence { staged } => {
+                commands::cmd_gates_close_evidence(*staged, &args)
+            }
         },
         Some(Commands::Doctor { fix, strict }) => commands::cmd_doctor(fix, strict, &args),
         Some(Commands::Version { check }) => commands::cmd_version(check, &args),
