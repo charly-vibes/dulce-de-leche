@@ -189,6 +189,89 @@ fn wiring_report_reports_export_and_staging_fields() {
     assert!(config.contains("no-db: true"));
 }
 
+/// The pre-DDL-c0a9.21 stamped span — what `ddl init --gates` wrote
+/// before the close gate existed: ddl markers and the metadata schema,
+/// no `on-close` key.
+const LEGACY_SPAN: &str = "\
+# ddl-ticket-schema:start
+# Ticket metadata schema — bd refuses bd create / bd update when a
+# required metadata field is missing or violates this schema. Write-once:
+# edit this span to change the schema; `ddl init --gates` never rewrites
+# an existing span.
+validation:
+  metadata:
+    mode: error
+    fields:
+      lane:
+        type: enum
+        required: true
+        values: [afk, hitl, design, review]
+      estimate_minutes:
+        type: int
+        required: true
+        min: 5
+        max: 240
+# ddl-ticket-schema:end
+";
+
+#[test]
+fn fresh_stamp_carries_the_on_close_gate() {
+    let (out, change) = ensure_beads_validation(None);
+    assert_eq!(change, BeadsValidationChange::Written);
+    assert_eq!(out.matches("on-close:").count(), 1, "{out}");
+    assert!(out.contains("  on-close: error"), "{out}");
+    // Sibling of `metadata:` — inside the span, right after `validation:`.
+    let vpos = out.find("validation:\n").unwrap();
+    let on_close = out.find("on-close: error").unwrap();
+    let metadata = out.find("  metadata:").unwrap();
+    assert!(vpos < on_close && on_close < metadata);
+    // The fresh block's `validation:` section is exactly the legacy
+    // span's plus the one line the migration inserts — stamp and
+    // migration land on the same end state (comment prose may differ
+    // between generations; the keys do not).
+    let migrated = LEGACY_SPAN.replace("validation:\n", "validation:\n  on-close: error\n");
+    let section = |t: &str| {
+        let start = t.find("validation:\n").unwrap();
+        let end = t.find(VALIDATION_SPAN_END).unwrap();
+        t[start..end].to_string()
+    };
+    assert_eq!(section(&out), section(&migrated));
+}
+
+#[test]
+fn migration_adds_on_close_to_a_legacy_span_exactly_once() {
+    let (out, change) = ensure_beads_validation(Some(LEGACY_SPAN));
+    assert_eq!(change, BeadsValidationChange::Migrated);
+    assert_eq!(out.matches("on-close:").count(), 1, "{out}");
+    assert!(out.contains("  on-close: error"));
+    // Additive: removing the inserted line restores the legacy span
+    // byte-identically — no other line moved or changed.
+    assert_eq!(out.replace("  on-close: error\n", ""), LEGACY_SPAN);
+    // Re-run: unchanged — inserted exactly once across runs.
+    let (out2, change2) = ensure_beads_validation(Some(&out));
+    assert_eq!(change2, BeadsValidationChange::Unchanged);
+    assert_eq!(out2, out);
+}
+
+#[test]
+fn migration_never_rewrites_a_repo_owned_on_close_value() {
+    let owned = LEGACY_SPAN.replace("validation:\n", "validation:\n  on-close: warn\n");
+    let (out, change) = ensure_beads_validation(Some(&owned));
+    assert_eq!(change, BeadsValidationChange::Unchanged);
+    assert_eq!(out, owned, "byte-identical: the repo's value survives");
+    assert!(out.contains("on-close: warn"), "{out}");
+}
+
+#[test]
+fn migration_ignores_a_mangled_span() {
+    // Start marker without the end marker: the repo owns the mangled
+    // span — ddl does not guess where `validation:` ends.
+    let mangled = "# ddl-ticket-schema:start\nvalidation:\n  metadata:\n    mode: error\n";
+    let (out, change) = ensure_beads_validation(Some(mangled));
+    assert_eq!(change, BeadsValidationChange::Unchanged);
+    assert_eq!(out, mangled, "byte-identical: no line inserted");
+}
+
 #[test]
 fn ensure_beads_validation_stamps_once_and_preserves_edits() {
     let (out, change) = ensure_beads_validation(None);
@@ -220,7 +303,7 @@ fn ensure_beads_validation_stamps_once_and_preserves_edits() {
 }
 
 #[test]
-fn detect_beads_validation_problems_covers_armed_invariant() {
+fn detect_flags_missing_validation_entirely() {
     // No config at all → the armed invariant is missing; fix is the stamp.
     let p = detect_beads_validation_problems(None);
     assert_eq!(p.len(), 1, "{p:?}");
@@ -231,23 +314,61 @@ fn detect_beads_validation_problems_covers_armed_invariant() {
     let p = detect_beads_validation_problems(Some("no-db: true\n"));
     assert_eq!(p.len(), 1, "{p:?}");
     assert_eq!(p[0].1, "ddl init --gates");
+}
 
-    // Armed validation block → healthy.
+#[test]
+fn detect_healthy_when_fully_armed() {
     let (stamped, _) = ensure_beads_validation(Some("no-db: true\n"));
     assert!(detect_beads_validation_problems(Some(&stamped)).is_empty());
 
-    // User hand-configured validation (no ddl span) with mode error → healthy.
-    let manual = "validation:\n  metadata:\n    mode: error\n    fields:\n      lane:\n        type: enum\n        required: true\n";
+    // User hand-configured validation (no ddl span) with mode error and
+    // the close gate armed → healthy.
+    let manual = "validation:\n  on-close: error\n  metadata:\n    mode: error\n    fields:\n      lane:\n        type: enum\n        required: true\n";
     assert!(detect_beads_validation_problems(Some(manual)).is_empty());
 
+    // CRLF line endings (Windows-authored config) still read as armed.
+    let crlf = "validation:\r\n    on-close: error\r\n    metadata:\r\n        mode: error\r\n        fields:\r\n";
+    assert!(detect_beads_validation_problems(Some(crlf)).is_empty());
+}
+
+#[test]
+fn detect_reports_missing_on_close_with_init_fix() {
+    // A ddl-stamped span missing the close gate (pre-DDL-c0a9.21 repo) →
+    // exactly the one problem whose fix really is the stamp: the additive
+    // migration inserts `on-close: error` into the span.
+    let p = detect_beads_validation_problems(Some(LEGACY_SPAN));
+    assert_eq!(p.len(), 1, "{p:?}");
+    assert!(p[0].0.contains("on-close"), "{p:?}");
+    assert_eq!(p[0].1, "ddl init --gates");
+
+    let (migrated, change) = ensure_beads_validation(Some(LEGACY_SPAN));
+    assert_eq!(change, BeadsValidationChange::Migrated);
+    assert!(detect_beads_validation_problems(Some(&migrated)).is_empty());
+}
+
+#[test]
+fn detect_reports_metadata_and_on_close_gaps() {
     // Mode armed but warn (not error) → creation not refused; the fix is
-    // an EDIT — stamping would duplicate the key and brick bd.
-    let warn =
-        "validation:\n  metadata:\n    mode: warn\n    fields:\n      lane:\n        type: enum\n";
+    // an EDIT — stamping would duplicate the key and brick bd. The
+    // non-`error` on-close value is reported too, with the INIT fix per
+    // DDL-c0a9.21 (the message names the manual edit: ddl never rewrites
+    // a repo-owned value).
+    let warn = "validation:\n  on-close: warn\n  metadata:\n    mode: warn\n    fields:\n      lane:\n        type: enum\n";
     let p = detect_beads_validation_problems(Some(warn));
     assert!(p.iter().any(|(m, _)| m.contains("mode")), "{p:?}");
     assert!(
-        p.iter().all(|(_, f)| *f == "edit .beads/config.yaml"),
+        p.iter()
+            .any(|(m, _)| m.contains("on-close") && m.contains("never rewrites")),
+        "{p:?}"
+    );
+    assert!(
+        p.iter()
+            .any(|(m, f)| m.contains("mode") && *f == "edit .beads/config.yaml"),
+        "{p:?}"
+    );
+    assert!(
+        p.iter()
+            .any(|(m, f)| m.contains("on-close") && *f == "ddl init --gates"),
         "{p:?}"
     );
 
@@ -255,18 +376,25 @@ fn detect_beads_validation_problems_covers_armed_invariant() {
     let no_fields = "validation:\n  metadata:\n    mode: error\n";
     let p = detect_beads_validation_problems(Some(no_fields));
     assert!(p.iter().any(|(m, _)| m.contains("fields")), "{p:?}");
+}
 
-    // CRLF line endings (Windows-authored config) still read as armed.
-    let crlf = "validation:\r\n    metadata:\r\n        mode: error\r\n        fields:\r\n";
-    assert!(detect_beads_validation_problems(Some(crlf)).is_empty());
-
-    // Flow-style YAML parses in bd but is a known blind spot: reported as
-    // unarmed with the EDIT fix, never the stamp.
+#[test]
+fn detect_flow_style_blind_spot_stays_advisory() {
+    // Flow-style YAML parses in bd but is a known blind spot: the
+    // metadata invariants read as unarmed with the EDIT fix (stamping
+    // cannot fix a foreign block), and the missing on-close key reads as
+    // the migration case — never a clean bill of health.
     let flow = "validation: {metadata: {mode: error, fields: {lane: {type: enum}}}}\n";
     let p = detect_beads_validation_problems(Some(flow));
     assert!(!p.is_empty(), "{p:?}");
     assert!(
-        p.iter().all(|(_, f)| *f == "edit .beads/config.yaml"),
+        p.iter()
+            .any(|(m, f)| m.contains("mode") && *f == "edit .beads/config.yaml"),
+        "{p:?}"
+    );
+    assert!(
+        p.iter()
+            .any(|(m, f)| m.contains("on-close") && *f == "ddl init --gates"),
         "{p:?}"
     );
 }
@@ -284,6 +412,13 @@ fn ensure_beads_validation_never_duplicates_a_foreign_block() {
     let (out2, change2) = ensure_beads_validation(Some(flow));
     assert_eq!(change2, BeadsValidationChange::ForeignBlock);
     assert_eq!(out2, flow);
+
+    // Foreign block carrying its own on-close value: never migrated
+    // (the migration only touches ddl-stamped spans) and never rewritten.
+    let foreign_on_close = "# Beads Configuration File\nno-db: true\nvalidation:\n    on-close: warn\n    metadata:\n        mode: error\n";
+    let (out3, change3) = ensure_beads_validation(Some(foreign_on_close));
+    assert_eq!(change3, BeadsValidationChange::ForeignBlock);
+    assert_eq!(out3, foreign_on_close);
 }
 
 #[test]
@@ -293,9 +428,27 @@ fn wiring_stamps_beads_validation_and_report_reports_it() {
     assert_eq!(report.beads_validation, BeadsValidationChange::Written);
     let config = std::fs::read_to_string(dir.path().join(".beads/config.yaml")).unwrap();
     assert!(config.contains("mode: error"), "{config}");
+    assert!(config.contains("on-close: error"), "{config}");
     // Re-run: idempotent.
     let report2 = apply_gates_wiring(dir.path()).unwrap();
     assert_eq!(report2.beads_validation, BeadsValidationChange::Unchanged);
+}
+
+#[test]
+fn wiring_migrates_a_legacy_span_and_report_reports_it() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join(".beads")).unwrap();
+    std::fs::write(dir.path().join(".beads/config.yaml"), LEGACY_SPAN).unwrap();
+    let report = apply_gates_wiring(dir.path()).unwrap();
+    assert_eq!(report.beads_validation, BeadsValidationChange::Migrated);
+    let config = std::fs::read_to_string(dir.path().join(".beads/config.yaml")).unwrap();
+    assert_eq!(config.matches("on-close:").count(), 1, "{config}");
+    assert!(config.contains("on-close: error"), "{config}");
+    // Re-run: idempotent — no second insertion.
+    let report2 = apply_gates_wiring(dir.path()).unwrap();
+    assert_eq!(report2.beads_validation, BeadsValidationChange::Unchanged);
+    let config2 = std::fs::read_to_string(dir.path().join(".beads/config.yaml")).unwrap();
+    assert_eq!(config2, config, "byte-identical on re-run");
 }
 
 #[test]

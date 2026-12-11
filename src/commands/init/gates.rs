@@ -42,6 +42,9 @@ pub fn print_gates_report(report: &crate::gates::WiringReport) {
     println!("  ✓ .beads/config.yaml: {}", beads_label(report.beads));
     let validation_label = match report.beads_validation {
         crate::gates::BeadsValidationChange::Written => "stamped",
+        crate::gates::BeadsValidationChange::Migrated => {
+            "added on-close: error to the stamped span"
+        }
         crate::gates::BeadsValidationChange::Unchanged => "already armed (span owned by the repo)",
         crate::gates::BeadsValidationChange::ForeignBlock => {
             "foreign validation block present — left untouched (merge manually)"
@@ -110,6 +113,7 @@ fn gates_json_summary(report: &crate::gates::WiringReport) -> String {
         },
         match report.beads_validation {
             crate::gates::BeadsValidationChange::Written => "stamped",
+            crate::gates::BeadsValidationChange::Migrated => "on-close added to span",
             crate::gates::BeadsValidationChange::Unchanged => "unchanged",
             crate::gates::BeadsValidationChange::ForeignBlock => "foreign-block",
         },

@@ -555,13 +555,35 @@ fn beads_validation_user_armed_passes() {
     std::fs::create_dir_all(fixture.root().join(".beads")).unwrap();
     std::fs::write(
         fixture.root().join(".beads/config.yaml"),
-        "no-db: true\nvalidation:\n  metadata:\n    mode: error\n    fields:\n      lane:\n        type: enum\n        required: true\n        values: [afk, hitl]\n",
+        "no-db: true\nvalidation:\n  on-close: error\n  metadata:\n    mode: error\n    fields:\n      lane:\n        type: enum\n        required: true\n        values: [afk, hitl]\n",
     )
     .unwrap();
     let data = doctor_data(&mut fixture.doctor_cmd());
     let checks = repo_checks(&data);
     let v = find(&checks, "ddl.repo.beads-validation").expect("beads-validation runs");
     assert_eq!(v["level"], json!("pass"), "{v}");
+}
+
+/// A ddl-stamped span predating the close gate (no `on-close` key) →
+/// WARN with the `ddl init --gates` fix: this is the one existing-block
+/// case the stamp can actually repair (the additive migration inserts
+/// the key inside the span, DDL-c0a9.21).
+#[test]
+fn beads_validation_legacy_span_warns_with_migration_fix() {
+    let fixture = fixture();
+    std::fs::create_dir_all(fixture.root().join(".beads")).unwrap();
+    let legacy = dulce_de_leche::gates::BEADS_VALIDATION_BLOCK.replace("  on-close: error\n", "");
+    std::fs::write(fixture.root().join(".beads/config.yaml"), legacy).unwrap();
+    let data = doctor_data(&mut fixture.doctor_cmd());
+    let checks = repo_checks(&data);
+    let v = find(&checks, "ddl.repo.beads-validation").expect("beads-validation runs");
+    assert_eq!(v["level"], json!("warn"), "{v}");
+    let detail = v["detail"].as_str().unwrap();
+    assert!(
+        detail.contains("on-close"),
+        "detail must name the missing key: {detail}"
+    );
+    assert_eq!(v["fix"], json!("ddl init --gates"));
 }
 
 /// A foreign (bd-written) validation block that is not armed → WARN, but

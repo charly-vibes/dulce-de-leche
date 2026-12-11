@@ -65,6 +65,10 @@ pub fn ensure_beads_nodb(content: Option<&str>) -> (String, BeadsChange) {
 pub enum BeadsValidationChange {
     /// The validation span was appended to .beads/config.yaml.
     Written,
+    /// A ddl-stamped span predating the close gate (DDL-c0a9.21) gained
+    /// `on-close: error` additively — inserted inside the span, exactly
+    /// once; an on-close value the repo set is never rewritten.
+    Migrated,
     /// A span already exists — left untouched (write-once policy).
     Unchanged,
     /// A foreign (non-ddl) top-level `validation:` block exists — left
@@ -78,20 +82,29 @@ pub enum BeadsValidationChange {
 /// presence alone gates stamping; there is no rewrite path).
 pub const VALIDATION_SPAN_START: &str = "# ddl-ticket-schema:start";
 
+/// The closing marker of the ddl-stamped ticket-schema span; the
+/// additive on-close migration only inserts between the two markers.
+pub const VALIDATION_SPAN_END: &str = "# ddl-ticket-schema:end";
+
 /// The default ticket-schema block stamped by `ddl init --gates`: bd
 /// refuses `bd create`/`bd update` when `metadata.lane` or
-/// `metadata.estimate_minutes` is missing or violates the schema (bd
-/// 1.3.0+, verified in no-db mode). Write-once: a repo that edits the span
-/// (extra fields, different enums) owns it — ddl never rewrites an
-/// existing span, unlike the AGENTS.md managed blocks; the doctor check
-/// (`ddl.repo.beads-validation`) reports armed-ness, not drift.
+/// `metadata.estimate_minutes` is missing or violates the schema, and
+/// refuses `bd close` with an empty or terse (< 20 char) reason
+/// (`validation.on-close: error`, bd 1.3.0+, verified in no-db mode).
+/// Write-once: a repo that edits the span (extra fields, different
+/// enums) owns it — ddl never rewrites an existing span (the one
+/// exception is the additive on-close migration below), unlike the
+/// AGENTS.md managed blocks; the doctor check (`ddl.repo.beads-validation`)
+/// reports armed-ness, not drift.
 pub const BEADS_VALIDATION_BLOCK: &str = "\
 # ddl-ticket-schema:start
 # Ticket metadata schema — bd refuses bd create / bd update when a
-# required metadata field is missing or violates this schema. Write-once:
+# required metadata field is missing or violates this schema, and refuses
+# bd close with an empty or terse (under 20 char) reason. Write-once:
 # edit this span to change the schema; `ddl init --gates` never rewrites
 # an existing span.
 validation:
+  on-close: error
   metadata:
     mode: error
     fields:
@@ -109,8 +122,12 @@ validation:
 
 /// Stamp the ticket-schema validation span into .beads/config.yaml
 /// `content` (None = missing). Appends when no span and no foreign
-/// `validation:` block exist; an existing span — ddl-stamped or
-/// user-edited — or a foreign block is returned unchanged.
+/// `validation:` block exist. Write-once with one additive migration
+/// (DDL-c0a9.21): a ddl-stamped span that predates the close gate gains
+/// `on-close: error` inside the span, exactly once (re-run unchanged);
+/// an on-close value the repo set (e.g. `on-close: warn`) is never
+/// rewritten, a mangled span is never guessed at, and a foreign block is
+/// returned unchanged.
 pub fn ensure_beads_validation(content: Option<&str>) -> (String, BeadsValidationChange) {
     let Some(text) = content else {
         return (
@@ -119,7 +136,10 @@ pub fn ensure_beads_validation(content: Option<&str>) -> (String, BeadsValidatio
         );
     };
     if text.contains(VALIDATION_SPAN_START) {
-        return (text.to_string(), BeadsValidationChange::Unchanged);
+        return match insert_span_on_close(text) {
+            Some(out) => (out, BeadsValidationChange::Migrated),
+            None => (text.to_string(), BeadsValidationChange::Unchanged),
+        };
     }
     if has_beads_validation_block(text) {
         return (text.to_string(), BeadsValidationChange::ForeignBlock);
@@ -130,6 +150,33 @@ pub fn ensure_beads_validation(content: Option<&str>) -> (String, BeadsValidatio
     }
     out.push_str(BEADS_VALIDATION_BLOCK);
     (out, BeadsValidationChange::Written)
+}
+
+/// The DDL-c0a9.21 additive migration: insert `  on-close: error` into the
+/// ddl-stamped span right after its `validation:` line (a sibling of
+/// `metadata:`). Returns None when there is nothing to do and the span
+/// must stay byte-identical — no closing marker or no `validation:` line
+/// (mangled span: the repo owns it, ddl does not guess), or an
+/// `on-close` key already inside the span (the repo's value is never
+/// rewritten, so `on-close: warn` survives every run).
+fn insert_span_on_close(text: &str) -> Option<String> {
+    let start = text.find(VALIDATION_SPAN_START)?;
+    let end = text[start..].find(VALIDATION_SPAN_END)? + start;
+    let span = &text[start..end];
+    if span
+        .lines()
+        .any(|l| l.trim_start().starts_with("on-close:"))
+    {
+        return None;
+    }
+    let rel = span.find("\nvalidation:")?;
+    let line_end = span[rel + 1..].find('\n')?;
+    let after = start + rel + 1 + line_end + 1;
+    Some(format!(
+        "{}  on-close: error\n{}",
+        &text[..after],
+        &text[after..]
+    ))
 }
 
 /// A line starting with `validation:` after trimming — matches both the

@@ -8,7 +8,9 @@
 //! - sad gate: invoke `sad hooks install` when sad is on PATH (sad owns
 //!   its markers and gate command); advisory skip or refusal note otherwise
 //! - .gitignore entries for tool data dirs (.testaruda/, .pretender/)
-//! - beads no-db stamping in .beads/config.yaml
+//! - beads no-db and ticket-schema validation stamping in .beads/config.yaml
+//!   (metadata schema + `on-close: error`, with an additive migration for
+//!   spans predating the close gate)
 //! - canonical AGENTS.md blocks: session-close protocol (DDL-9kz.1) and
 //!   beads storage semantics (DDL-4jvz) — both self-repairing managed spans
 //! - brief-render drift gate (DDL-4jvz): a self-contained `ddl-brief-drift`
