@@ -5,6 +5,7 @@
 mod common;
 
 use assert_cmd::Command;
+use clap::CommandFactory;
 use dulce_de_leche::cli::Args;
 use predicates::prelude::*;
 use std::time::Duration;
