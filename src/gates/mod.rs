@@ -2,9 +2,10 @@
 //!
 //! Responsibilities:
 //! - lefthook.yml managed blocks: pre-commit (ah check, pretender gate,
-//!   spk lint) and pre-push (ah check), inserted *inside* `commands:`,
-//!   idempotent, and self-repairing against the espectacular mangle class
-//!   (markers glued to content, block outside `commands:`, duplicates)
+//!   spk lint, close-evidence) and pre-push (ah check), inserted *inside*
+//!   `commands:`, idempotent, and self-repairing against the espectacular
+//!   mangle class (markers glued to content, block outside `commands:`,
+//!   duplicates)
 //! - sad gate: invoke `sad hooks install` when sad is on PATH (sad owns
 //!   its markers and gate command); advisory skip or refusal note otherwise
 //! - .gitignore entries for tool data dirs (.testaruda/, .pretender/)
@@ -16,6 +17,10 @@
 //! - brief-render drift gate (DDL-4jvz): a self-contained `ddl-brief-drift`
 //!   pre-commit command armed, content-based, only where a podras brief
 //!   render is committed
+//! - close-evidence gate (DDL-c0a9.12): a self-contained `ddl-close-evidence`
+//!   pre-commit command, armed by default, that re-exports the tracked
+//!   beads export before gating the staged closes — so the scan sees the
+//!   post-export index under any lefthook execution order
 //! - init ordering: openspec init BEFORE ah init (ah needs openspec/)
 //!
 //! Read-only counterpart (DDL-6zn.5): `detect_lefthook_gates_problems`

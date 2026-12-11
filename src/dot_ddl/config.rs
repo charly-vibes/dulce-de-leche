@@ -25,6 +25,15 @@ pub struct GatesConfig {
     /// entry even when a render is committed.
     #[serde(default)]
     pub brief_drift: Option<String>,
+    /// Command run by the `ddl-close-evidence` pre-commit entry
+    /// (DDL-c0a9.12; default: the shipped gate verb
+    /// `ddl gates close-evidence --staged`, self-exporting — see
+    /// [`crate::gates::DEFAULT_CLOSE_EVIDENCE`]). Unlike `brief_drift`
+    /// there is no content-based arming: a gated repo always owes the
+    /// entry. Absent (`None`) = shipped default (present), `Some("")`
+    /// omits the entry.
+    #[serde(default)]
+    pub close_evidence: Option<String>,
 }
 
 /// ddl's own configuration, written to `.ddl/config.toml`.
