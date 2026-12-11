@@ -5,6 +5,7 @@
 mod common;
 
 use assert_cmd::Command;
+use dulce_de_leche::cli::Args;
 use predicates::prelude::*;
 use std::time::Duration;
 
@@ -18,6 +19,7 @@ const ALL_COMMANDS: &[&str] = &[
     "catalog",
     "feedback",
     "status",
+    "gates",
     "doctor",
     "version",
     "upgrade",
@@ -101,6 +103,26 @@ fn test_cli_every_command_help_shows_usage_and_examples() {
             "`ddl {command} --help` must include usage examples, got:\n{help}"
         );
     }
+}
+
+#[test]
+fn test_cli_all_commands_list_matches_derived_subcommands() {
+    // The hand-maintained ALL_COMMANDS list must equal the real set of
+    // top-level subcommands, so a new command cannot skip the help
+    // conventions below (DDL-tloe: `gates` was silently omitted).
+    let mut derived: Vec<String> = Args::command()
+        .get_subcommands()
+        .map(|c| c.get_name().to_string())
+        .collect();
+    derived.sort();
+
+    let mut expected: Vec<String> = ALL_COMMANDS.iter().map(|s| s.to_string()).collect();
+    expected.sort();
+
+    assert_eq!(
+        expected, derived,
+        "ALL_COMMANDS must list every top-level subcommand exactly"
+    );
 }
 
 #[test]
