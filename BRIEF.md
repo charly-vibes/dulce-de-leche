@@ -19,12 +19,12 @@ none
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 16d)
 - DDL-arb — vampiro main CI red: openspec validate --all exits 1 in dogfood smoke (status: open; priority: 1; age: 58d)
 - DDL-c0a9 — epic: EGRP enforcement gates: closure evidence, traceability, provenance, canaries, e2e probes (status: open; priority: 1; age: 0d)
-- DDL-c0a9.1 — gates: commit-msg ticket-citation gate — non-exempt commits must cite an existing ticket (EGRP G10 / Q4 / FM-02) (status: open; priority: 1; age: 0d)
+- DDL-c0a9.1 — gates: commit-msg ticket-citation gate — non-exempt commits must cite an existing ticket (EGRP G10 / Q4 / FM-02) (status: in_progress; priority: 1; age: 0d)
 - DDL-c0a9.12 — gates: wire close-evidence into the managed pre-commit block + GatesConfig + fleet compliance (slice 2 of DDL-myoo) (status: open; priority: 1; age: 0d; blocked by: DDL-myoo)
 - DDL-c0a9.13 — gates: wire commit-citation as a managed commit-msg lefthook hook (slice 2 of commit-citation) (status: open; priority: 1; age: 0d; blocked by: DDL-c0a9.1)
 - DDL-c0a9.14 — gates: selftest fixtures for EGRP gates (close-evidence, citation, provenance) + "every managed gate has a fixture" compliance + weekly doctor (slice 2) (status: open; priority: 1; age: 0d; blocked by: DDL-c0a9.1, DDL-c0a9.12, DDL-c0a9.13, DDL-c0a9.2, DDL-c0a9.22, DDL-c0a9.4, DDL-myoo)
 - DDL-c0a9.2 — gates: new-bug provenance check — found_by + escaped_from required on newly created bugs (EGRP G10 / Q5 / FM-10) (status: open; priority: 1; age: 0d; blocked by: DDL-c0a9.12, DDL-myoo)
-- DDL-c0a9.21 — gates: stamp bd-native validation.on-close: error into the beads validation span + additive migration for existing spans (EGRP G10 / FM-01) (status: open; priority: 1; age: 0d)
+- DDL-c0a9.21 — gates: stamp bd-native validation.on-close: error into the beads validation span + additive migration for existing spans (EGRP G10 / FM-01) (status: in_progress; priority: 1; age: 0d)
 (101 more omitted)
 
 ## Blocked / waiting
@@ -43,7 +43,7 @@ none
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 14d)
 - DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 16d)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 16d)
-(81 more omitted)
+(74 more omitted)
 
 ## Parked
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- 8e0d2a575bcd3547512a2372d7b6c7586962a9fd beads: ground EGRP tickets in the current implementation (DDL-c0a9) (2026-12-11T20:06:14Z)
 - 3a8ac2e56075398773c6d2caf44c20d1ae2d8fdb Merge pull request #129 from charly-vibes/feat/contract-ssot-phase-a (2026-12-11T19:21:44Z)
 - 9b8e2b07230559af87d0da64f9aab81c5c0631e0 feat(install): wire contract bundle channel — HC1 Phase A (DDL-q3ci) (2026-12-11T18:10:37Z)
 - 04dff147948c7ac459cc3c762961dc8d355db31d Merge branch 'ddl-heaven-18th-tool': heaven as 18th managed tool (DDL-v2zt) + EGRP ticket filings (2026-12-11T17:58:20Z)
 - b31fbc5918b5e3c2e46053cb9e1b28caec01aa48 beads: EGRP tickets — files metadata as JSON lists, issue-review source prompt, release+reinstall ticket (2026-12-11T16:04:18Z)
-- f9473e2a5422e04b57de3ff18d04d28b9b11ed8a beads: apply issue-review fixes to EGRP tickets (splits ≤120m, deps, red gates, files, base_commit, x-repo blocks) (2026-12-11T14:47:41Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-11T20:05:28Z | fresh | none |
-| git | present | 2026-12-11T19:21:44Z | fresh | none |
+| beads | present | 2026-12-11T20:21:25Z | fresh | none |
+| git | present | 2026-12-11T20:06:14Z | fresh | none |
 | openspec | present | 2026-12-11T19:21:52Z | fresh | none |
-| whisper | present | 2026-12-11T19:27:34Z | fresh | none |
+| whisper | present | 2026-12-11T20:12:43Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-11T20:06:06Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-11T20:28:54Z; per-source observed_at and staleness are listed above.

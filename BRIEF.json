@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-11",
-    "generated_at": "2026-12-11T20:06:06.706280003Z",
+    "generated_at": "2026-12-11T20:28:54.695036292Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-11T20:05:28Z",
+        "observed_at": "2026-12-11T20:21:25Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-11T19:21:44Z",
+        "observed_at": "2026-12-11T20:06:14Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -32,7 +32,7 @@
       {
         "name": "whisper",
         "status": "present",
-        "observed_at": "2026-12-11T19:27:34Z",
+        "observed_at": "2026-12-11T20:12:43Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -146,7 +146,7 @@
       {
         "id": "DDL-c0a9.1",
         "title": "gates: commit-msg ticket-citation gate — non-exempt commits must cite an existing ticket (EGRP G10 / Q4 / FM-02)",
-        "status": "open",
+        "status": "in_progress",
         "priority": 1,
         "blocked_by": [],
         "age_days": 0,
@@ -211,7 +211,7 @@
       {
         "id": "DDL-c0a9.21",
         "title": "gates: stamp bd-native validation.on-close: error into the beads validation span + additive migration for existing spans (EGRP G10 / FM-01)",
-        "status": "open",
+        "status": "in_progress",
         "priority": 1,
         "blocked_by": [],
         "age_days": 0,
@@ -344,6 +344,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "8e0d2a575bcd3547512a2372d7b6c7586962a9fd",
+        "committed_at": "2026-12-11T20:06:14Z",
+        "subject": "beads: ground EGRP tickets in the current implementation (DDL-c0a9)",
+        "outcome": null
+      },
+      {
         "sha": "3a8ac2e56075398773c6d2caf44c20d1ae2d8fdb",
         "committed_at": "2026-12-11T19:21:44Z",
         "subject": "Merge pull request #129 from charly-vibes/feat/contract-ssot-phase-a",
@@ -365,12 +371,6 @@
         "sha": "b31fbc5918b5e3c2e46053cb9e1b28caec01aa48",
         "committed_at": "2026-12-11T16:04:18Z",
         "subject": "beads: EGRP tickets — files metadata as JSON lists, issue-review source prompt, release+reinstall ticket",
-        "outcome": null
-      },
-      {
-        "sha": "f9473e2a5422e04b57de3ff18d04d28b9b11ed8a",
-        "committed_at": "2026-12-11T14:47:41Z",
-        "subject": "beads: apply issue-review fixes to EGRP tickets (splits ≤120m, deps, red gates, files, base_commit, x-repo blocks)",
         "outcome": null
       }
     ],
@@ -395,12 +395,12 @@
       "omitted_counts": {
         "blocked": 23,
         "in_flight": 101,
-        "next": 81,
+        "next": 74,
         "recent": 195
       }
     },
-    "head_sha": "3a8ac2e56075398773c6d2caf44c20d1ae2d8fdb",
-    "source_hash": "0daf36b251fe865d910b6aabffb2b02875e7abbbb2a4c143e7698fb75b8b7cd1",
+    "head_sha": "8e0d2a575bcd3547512a2372d7b6c7586962a9fd",
+    "source_hash": "15985316d68321a361d88d4a015631769c962db8b0edf42c3d9f545cf2e31615",
     "warnings": []
   },
   "warnings": [],
