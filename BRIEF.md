@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- f535665550302e9959e859a8c786bbceb443b684 merge: DDL-c0a9.1 commit-citation gate (union-resolved with DDL-myoo) (2026-12-11T21:28:15Z)
 - b019d31a3ce535eb2ea92f82ba12e3841d7152e7 merge: DDL-myoo close-evidence gate + shared reason classifier (2026-12-11T21:24:20Z)
 - 8f7d8697f2cc886f4c258699aeee180e19abf66c merge: DDL-c0a9.21 bd-native on-close stamp + additive migration (2026-12-11T21:23:45Z)
 - be561d0dee2650947f3ba86798bc8bee7f14f1a7 merge: DDL-tloe gates --help examples + derived ALL_COMMANDS check (2026-12-11T21:23:22Z)
 - 792213600675ef8011bdb3e9307142629b7cd38c fix(gates): missing close_reason key yields MissingReason, not Insufficient (DDL-myoo) (2026-12-11T21:03:34Z)
-- 390e3b456036b385cda20a08587dd5179c70a336 fix(test): import CommandFactory for derived ALL_COMMANDS check (DDL-tloe) (2026-12-11T21:01:36Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-12-11T20:21:25Z | fresh | none |
-| git | present | 2026-12-11T21:24:20Z | fresh | none |
+| git | present | 2026-12-11T21:28:15Z | fresh | none |
 | openspec | present | 2026-12-11T19:21:52Z | fresh | none |
 | whisper | present | 2026-12-11T20:12:43Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-11T21:27:55Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-11T21:28:38Z; per-source observed_at and staleness are listed above.

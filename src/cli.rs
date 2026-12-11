@@ -61,6 +61,15 @@ pub enum GatesCmd {
         #[arg(value_name = "MSG_FILE")]
         msg_file: std::path::PathBuf,
     },
+    /// Prove the managed gates still catch their known-bad fixtures
+    /// (DDL-c0a9.4): each fixture is materialised in a scratch repo
+    /// outside the working tree and the gate's real command runs against
+    /// it. A gate that passes a known-bad fixture is an error finding
+    /// (non-zero exit); a gate whose backing tool is missing is reported
+    /// unproven and never fails the run. Verdicts land in
+    /// `.ddl/gates/selftest.json`.
+    #[command(after_help = "Examples:\n  ddl gates selftest\n  ddl gates selftest --json")]
+    Selftest,
 }
 
 /// dulce-de-leche (ddl) — orchestrate the charly-vibes tool ecosystem.

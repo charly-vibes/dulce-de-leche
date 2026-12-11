@@ -30,6 +30,7 @@ mod commit_citation;
 mod detect;
 mod lefthook;
 mod run;
+mod selftest;
 #[cfg(test)]
 mod tests;
 mod wiring;
@@ -40,4 +41,5 @@ pub use commit_citation::*;
 pub use detect::*;
 pub use lefthook::*;
 pub use run::*;
+pub use selftest::*;
 pub use wiring::*;

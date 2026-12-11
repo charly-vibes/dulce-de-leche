@@ -335,6 +335,81 @@ pub fn cmd_gates_run(
     render_gate_outcome(outcome, json, detach)
 }
 
+/// `ddl gates selftest` (DDL-c0a9.4): exercise every registered gate
+/// fixture in a scratch repo outside the working tree and report per-gate
+/// verdicts. Exit non-zero when any non-skipped gate passes its known-bad
+/// fixture; unproven gates (backing tool absent) never fail the run. The
+/// verdicts land in `.ddl/gates/selftest.json` for DDL-c0a9.14's
+/// freshness check.
+pub fn cmd_gates_selftest(args: &crate::cli::Args) -> Result<()> {
+    use crate::gates::{Verdict, builtin_fixtures, run_selftest, selftest_json_path};
+
+    let repo_root = crate::installer::repo_root();
+    let report = run_selftest(&repo_root, &builtin_fixtures())?;
+    let report_path = selftest_json_path(&repo_root);
+    let unproven = report
+        .results
+        .iter()
+        .filter(|r| r.verdict == Verdict::Unproven)
+        .count();
+
+    if args.is_json() {
+        print_selftest_envelope(&report, &report_path)?;
+    } else {
+        print_selftest_human(&report, &report_path, unproven);
+    }
+
+    if report.has_errors() {
+        std::process::exit(1);
+    }
+    Ok(())
+}
+
+/// The `gates selftest` JSON envelope: the report plus the cache path.
+fn print_selftest_envelope(
+    report: &crate::gates::SelftestReport,
+    report_path: &std::path::Path,
+) -> Result<()> {
+    let mut data = serde_json::to_value(report).map_err(|e| DdlError::Other(e.to_string()))?;
+    data["report_path"] = serde_json::json!(report_path.display().to_string());
+    let json_str = crate::output::json_output(
+        crate::VERSION,
+        true,
+        genesis::envelope::EnvelopeKind::Check,
+        data,
+        vec![],
+        vec![],
+    )?;
+    println!("{json_str}");
+    Ok(())
+}
+
+/// Human verdict lines plus the pass/FAIL summary.
+///
+/// Status goes to stderr like `gates run`; the verdict lines are the
+/// command's product on stdout.
+fn print_selftest_human(
+    report: &crate::gates::SelftestReport,
+    report_path: &std::path::Path,
+    unproven: usize,
+) {
+    for r in &report.results {
+        println!("  {:<12} {:<16} {}", r.gate, r.verdict.as_str(), r.detail);
+    }
+    if report.has_errors() {
+        eprintln!(
+            "selftest: FAIL — gate(s) passed their known-bad fixture; report {}",
+            report_path.display()
+        );
+    } else {
+        let proved = report.results.len() - unproven;
+        eprintln!(
+            "selftest: pass — {proved} gate(s) proved, {unproven} unproven; report {}",
+            report_path.display()
+        );
+    }
+}
+
 fn render_gate_outcome(outcome: crate::gates::GateOutcome, json: bool, detach: bool) -> Result<()> {
     match outcome {
         crate::gates::GateOutcome::Exited { code, handle } => {

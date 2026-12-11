@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-11",
-    "generated_at": "2026-12-11T21:27:55.642396039Z",
+    "generated_at": "2026-12-11T21:28:38.367753621Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-11T21:24:20Z",
+        "observed_at": "2026-12-11T21:28:15Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -344,6 +344,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "f535665550302e9959e859a8c786bbceb443b684",
+        "committed_at": "2026-12-11T21:28:15Z",
+        "subject": "merge: DDL-c0a9.1 commit-citation gate (union-resolved with DDL-myoo)",
+        "outcome": null
+      },
+      {
         "sha": "b019d31a3ce535eb2ea92f82ba12e3841d7152e7",
         "committed_at": "2026-12-11T21:24:20Z",
         "subject": "merge: DDL-myoo close-evidence gate + shared reason classifier",
@@ -365,12 +371,6 @@
         "sha": "792213600675ef8011bdb3e9307142629b7cd38c",
         "committed_at": "2026-12-11T21:03:34Z",
         "subject": "fix(gates): missing close_reason key yields MissingReason, not Insufficient (DDL-myoo)",
-        "outcome": null
-      },
-      {
-        "sha": "390e3b456036b385cda20a08587dd5179c70a336",
-        "committed_at": "2026-12-11T21:01:36Z",
-        "subject": "fix(test): import CommandFactory for derived ALL_COMMANDS check (DDL-tloe)",
         "outcome": null
       }
     ],
@@ -399,8 +399,8 @@
         "recent": 195
       }
     },
-    "head_sha": "b019d31a3ce535eb2ea92f82ba12e3841d7152e7",
-    "source_hash": "dd8041b4c74b2b6ef3e43ed6e8be74ebeef93d5344bf9b194c10b9a6afc55076",
+    "head_sha": "f535665550302e9959e859a8c786bbceb443b684",
+    "source_hash": "b2697e14180306df776921b86d197bf14292530dc5c0858772308b5c0365b021",
     "warnings": []
   },
   "warnings": [],
