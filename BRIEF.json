@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-11",
-    "generated_at": "2026-12-11T21:28:48.667560746Z",
+    "generated_at": "2026-12-11T21:30:34.418060543Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-11T21:28:39Z",
+        "observed_at": "2026-12-11T21:28:49Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -344,6 +344,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "4f7ee38524e5eaa440079a199f79533191a678e5",
+        "committed_at": "2026-12-11T21:28:49Z",
+        "subject": "merge: DDL-c0a9.6 just e2e probe contract (openspec change)",
+        "outcome": null
+      },
+      {
         "sha": "f32f456b420544859016c0c7aae251ac502955e8",
         "committed_at": "2026-12-11T21:28:39Z",
         "subject": "merge: DDL-c0a9.4 gates selftest framework + canary fixtures",
@@ -365,12 +371,6 @@
         "sha": "8f7d8697f2cc886f4c258699aeee180e19abf66c",
         "committed_at": "2026-12-11T21:23:45Z",
         "subject": "merge: DDL-c0a9.21 bd-native on-close stamp + additive migration",
-        "outcome": null
-      },
-      {
-        "sha": "be561d0dee2650947f3ba86798bc8bee7f14f1a7",
-        "committed_at": "2026-12-11T21:23:22Z",
-        "subject": "merge: DDL-tloe gates --help examples + derived ALL_COMMANDS check",
         "outcome": null
       }
     ],
@@ -399,8 +399,8 @@
         "recent": 195
       }
     },
-    "head_sha": "f32f456b420544859016c0c7aae251ac502955e8",
-    "source_hash": "faeda6f0ec4bf2d1d083c487b4d4162c37cdb8276df4b144b4d7a635a502dbc4",
+    "head_sha": "4f7ee38524e5eaa440079a199f79533191a678e5",
+    "source_hash": "2399aacbb479e372c554ae93b271e9d8cc689c73ae5897ca4dd848d371aeadf0",
     "warnings": []
   },
   "warnings": [],

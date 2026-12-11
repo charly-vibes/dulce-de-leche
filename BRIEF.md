@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- 4f7ee38524e5eaa440079a199f79533191a678e5 merge: DDL-c0a9.6 just e2e probe contract (openspec change) (2026-12-11T21:28:49Z)
 - f32f456b420544859016c0c7aae251ac502955e8 merge: DDL-c0a9.4 gates selftest framework + canary fixtures (2026-12-11T21:28:39Z)
 - f535665550302e9959e859a8c786bbceb443b684 merge: DDL-c0a9.1 commit-citation gate (union-resolved with DDL-myoo) (2026-12-11T21:28:15Z)
 - b019d31a3ce535eb2ea92f82ba12e3841d7152e7 merge: DDL-myoo close-evidence gate + shared reason classifier (2026-12-11T21:24:20Z)
 - 8f7d8697f2cc886f4c258699aeee180e19abf66c merge: DDL-c0a9.21 bd-native on-close stamp + additive migration (2026-12-11T21:23:45Z)
-- be561d0dee2650947f3ba86798bc8bee7f14f1a7 merge: DDL-tloe gates --help examples + derived ALL_COMMANDS check (2026-12-11T21:23:22Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-12-11T20:21:25Z | fresh | none |
-| git | present | 2026-12-11T21:28:39Z | fresh | none |
+| git | present | 2026-12-11T21:28:49Z | fresh | none |
 | openspec | present | 2026-12-11T21:28:40Z | fresh | none |
 | whisper | present | 2026-12-11T20:12:43Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-11T21:28:48Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-11T21:30:34Z; per-source observed_at and staleness are listed above.

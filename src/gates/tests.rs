@@ -362,13 +362,20 @@ fn detect_reports_metadata_and_on_close_gaps() {
 #[test]
 fn detect_beads_validation_warn_needs_edit_and_fields_required() {
     // Mode armed but warn (not error) → creation not refused; the fix is
-    // an EDIT — stamping would duplicate the key and brick bd.
+    // an EDIT — stamping would duplicate the key and brick bd. Since
+    // DDL-c0a9.21 the config also lacks `on-close`, so detect reports a
+    // second problem whose fix really is the stamp.
     let warn =
         "validation:\n  metadata:\n    mode: warn\n    fields:\n      lane:\n        type: enum\n";
     let p = detect_beads_validation_problems(Some(warn));
-    assert!(p.iter().any(|(m, _)| m.contains("mode")), "{p:?}");
     assert!(
-        p.iter().all(|(_, f)| *f == "edit .beads/config.yaml"),
+        p.iter()
+            .any(|(m, f)| m.contains("mode") && *f == "edit .beads/config.yaml"),
+        "{p:?}"
+    );
+    assert!(
+        p.iter()
+            .any(|(m, f)| m.contains("on-close") && *f == "ddl init --gates"),
         "{p:?}"
     );
 
@@ -380,8 +387,9 @@ fn detect_beads_validation_warn_needs_edit_and_fields_required() {
 
 #[test]
 fn detect_beads_validation_crlf_and_flow_style_edge_cases() {
-    // CRLF line endings (Windows-authored config) still read as armed.
-    let crlf = "validation:\r\n    metadata:\r\n        mode: error\r\n        fields:\r\n";
+    // CRLF line endings (Windows-authored config) still read as armed —
+    // armed means metadata AND the on-close gate (DDL-c0a9.21).
+    let crlf = "validation:\r\n    on-close: error\r\n    metadata:\r\n        mode: error\r\n        fields:\r\n";
     assert!(detect_beads_validation_problems(Some(crlf)).is_empty());
 
     // Flow-style YAML parses in bd but is a known blind spot: reported as
