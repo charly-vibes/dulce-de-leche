@@ -138,6 +138,9 @@ pub enum Commands {
     },
 
     /// Gate operations (DDL-9kz.6)
+    #[command(
+        after_help = "Examples:\n  ddl gates run\n  ddl gates run --detach\n  ddl gates run -- just ci"
+    )]
     Gates {
         #[command(subcommand)]
         cmd: GatesCmd,
