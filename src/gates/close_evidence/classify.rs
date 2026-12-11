@@ -162,7 +162,11 @@ pub fn classify_with(
 /// The reject half: missing/empty, bd's default, vague-only — in that
 /// order, so the gap names the earliest, most specific failure.
 fn reject_gap(reason: Option<&str>) -> Option<EvidenceGap> {
-    let trimmed = reason?.trim();
+    let Some(text) = reason else {
+        // No close_reason key at all: most specific gap, not a fallthrough.
+        return Some(EvidenceGap::MissingReason);
+    };
+    let trimmed = text.trim();
     if trimmed.is_empty() {
         return Some(EvidenceGap::MissingReason);
     }

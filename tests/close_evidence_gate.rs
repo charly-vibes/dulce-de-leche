@@ -62,7 +62,9 @@ fn write_staged(repo: &Path, jsonl: &str) {
     std::fs::create_dir_all(repo.join(".beads")).unwrap_or_else(|e| panic!(".beads dir: {e}"));
     std::fs::write(repo.join(".beads/issues.jsonl"), jsonl)
         .unwrap_or_else(|e| panic!("issues.jsonl write: {e}"));
-    git(repo, &["add", ".beads/issues.jsonl"]);
+    // -f: a global core.excludesFile with `.beads/` (common on bd hosts)
+    // would otherwise refuse the add; bd's own hook force-adds too.
+    git(repo, &["add", "-f", ".beads/issues.jsonl"]);
 }
 
 /// Fixture repo with one base commit staging three OPEN tickets; returns
