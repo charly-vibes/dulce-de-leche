@@ -83,9 +83,9 @@ fn run_bd(temp: &Path, args: &[&str]) -> std::io::Result<std::process::Output> {
     bd_cmd(temp).args(args).output()
 }
 
-/// Seed a no-db beads repo: `.beads/config.yaml` carries `no-db: true`
-/// BEFORE `bd init` runs, so bd never creates an embedded Dolt DB and the
-/// JSONL store is the source of truth from the first write.
+/// Seed a beads repo for close-gate probing: `.beads/config.yaml` carries
+/// `no-db: true` (on bd 1.x: invocations run without opening the Dolt DB;
+/// issues.jsonl is the export surface), then `bd init` creates the store.
 fn seed_nodb_repo(temp: &Path) -> TestResult {
     std::fs::create_dir_all(temp.join(".beads"))?;
     std::fs::write(temp.join(".beads/config.yaml"), "no-db: true\n")?;
@@ -95,6 +95,16 @@ fn seed_nodb_repo(temp: &Path) -> TestResult {
         "bd init failed: {}",
         String::from_utf8_lossy(&seeded.stderr)
     );
+    // Idempotent-until-green (DDL-6zn.3): bd refuses re-init ("already
+    // initialized" — on bd 1.x, no-db only skips opening the DB per
+    // invocation; Dolt is still created by the init above). Record every
+    // cascade candidate as inited so `ddl init --gates` skips the tool-init
+    // phase and goes straight to stamping.
+    std::fs::create_dir_all(temp.join(".ddl"))?;
+    std::fs::write(
+        temp.join(".ddl/manifest.json"),
+        r#"{"ddl_version":"0.12.0","migration_state":"none","tools":{},"inited":["bd","dont","ah","pretender","testaruda","vampiro","openspec","specodelic","incitaciones"]}"#,
+    )?;
     Ok(())
 }
 
