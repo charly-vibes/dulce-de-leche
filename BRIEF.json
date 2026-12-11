@@ -6,20 +6,20 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-11",
-    "generated_at": "2026-12-11T13:43:37.889996921Z",
+    "generated_at": "2026-12-11T14:34:02.280754863Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-11T13:43:26Z",
+        "observed_at": "2026-12-11T14:33:16Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-03T20:49:35Z",
-        "staleness": "stale",
+        "observed_at": "2026-12-11T13:43:37Z",
+        "staleness": "fresh",
         "detail": null
       },
       {
@@ -134,6 +134,52 @@
         "confirmed_at": null
       },
       {
+        "id": "DDL-c0a9",
+        "title": "epic: EGRP enforcement gates: closure evidence, traceability, provenance, canaries, e2e probes",
+        "status": "open",
+        "priority": 1,
+        "blocked_by": [],
+        "age_days": 0,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
+        "id": "DDL-c0a9.1",
+        "title": "gates: commit-msg ticket-citation gate — non-exempt commits must cite an existing ticket (EGRP G10 / Q4 / FM-02)",
+        "status": "open",
+        "priority": 1,
+        "blocked_by": [],
+        "age_days": 0,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
+        "id": "DDL-c0a9.2",
+        "title": "gates: new-bug provenance check — found_by + escaped_from required on newly created bugs (EGRP G10 / Q5 / FM-10)",
+        "status": "open",
+        "priority": 1,
+        "blocked_by": [
+          "DDL-myoo"
+        ],
+        "age_days": 0,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
+        "id": "DDL-c0a9.4",
+        "title": "gates: `ddl gates selftest` — every managed gate must FAIL its known-bad canary fixture (EGRP G8 / Q9 / FM-06)",
+        "status": "open",
+        "priority": 1,
+        "blocked_by": [
+          "DDL-c0a9.1",
+          "DDL-c0a9.2",
+          "DDL-myoo"
+        ],
+        "age_days": 0,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
         "id": "DDL-c7xq",
         "title": "epic Fleet consistency: executable cross-artifact gates",
         "status": "open",
@@ -162,46 +208,6 @@
         "age_days": 16,
         "reason": null,
         "confirmed_at": null
-      },
-      {
-        "id": "DDL-lyj5",
-        "title": "DESIGN: facade v2 scope — extend the status-SSOT decision to coordination (dispatch verbs, single block writer, memory routing, gate budget, planning links)",
-        "status": "open",
-        "priority": 1,
-        "blocked_by": [],
-        "age_days": 9,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
-        "id": "DDL-myoo",
-        "title": "gates: close-evidence pre-commit gate — block commits that close tickets without evidence (EGRP G10 / FM-01)",
-        "status": "open",
-        "priority": 1,
-        "blocked_by": [],
-        "age_days": 0,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
-        "id": "DDL-spmj",
-        "title": "[bug] ah doctor version-drift: .espectacular/config.toml tool_version 0.12.3 vs binary 0.13.0",
-        "status": "open",
-        "priority": 1,
-        "blocked_by": [],
-        "age_days": 10,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
-        "id": "DDL-01q",
-        "title": "Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation).",
-        "status": "open",
-        "priority": 2,
-        "blocked_by": [],
-        "age_days": 56,
-        "reason": null,
-        "confirmed_at": null
       }
     ],
     "blocked": [
@@ -214,6 +220,32 @@
           "DDL-3et"
         ],
         "age_days": 25,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
+        "id": "DDL-c0a9.2",
+        "title": "gates: new-bug provenance check — found_by + escaped_from required on newly created bugs (EGRP G10 / Q5 / FM-10)",
+        "status": "open",
+        "priority": 1,
+        "blocked_by": [
+          "DDL-myoo"
+        ],
+        "age_days": 0,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
+        "id": "DDL-c0a9.4",
+        "title": "gates: `ddl gates selftest` — every managed gate must FAIL its known-bad canary fixture (EGRP G8 / Q9 / FM-06)",
+        "status": "open",
+        "priority": 1,
+        "blocked_by": [
+          "DDL-c0a9.1",
+          "DDL-c0a9.2",
+          "DDL-myoo"
+        ],
+        "age_days": 0,
         "reason": null,
         "confirmed_at": null
       },
@@ -238,30 +270,6 @@
           "DDL-myoo"
         ],
         "age_days": 0,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
-        "id": "DDL-8i5q",
-        "title": "[task] ddl: self-upgrade path for ddl itself ('ddl upgrade ddl')",
-        "status": "open",
-        "priority": 2,
-        "blocked_by": [
-          "DDL-fkmt"
-        ],
-        "age_days": 10,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
-        "id": "DDL-fjam",
-        "title": "feat(pretender): read the staged blob instead of the working-tree copy",
-        "status": "open",
-        "priority": 2,
-        "blocked_by": [
-          "DDL-qxji"
-        ],
-        "age_days": 16,
         "reason": null,
         "confirmed_at": null
       }
@@ -322,6 +330,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "58889ac3a51e6699cdef4799a903904b157dee02",
+        "committed_at": "2026-12-11T13:43:37Z",
+        "subject": "beads: file DDL-myoo close-evidence gate + DDL-8e1k doctor advisory (EGRP G10 / FM-01)",
+        "outcome": null
+      },
+      {
         "sha": "f82bce44c781e011fced9ebb6f06332f6aeb7f48",
         "committed_at": "2026-12-03T20:49:35Z",
         "subject": "feat(tools): register heaven as 18th managed tool (DDL-v2zt)",
@@ -344,12 +358,6 @@
         "committed_at": "2026-12-02T21:44:57Z",
         "subject": "chore(record): file facade implementation tickets (8) — brief/work/recall/configs dispatch, contract-ssot Phase A, fleet bundle, bin+lib hygiene",
         "outcome": null
-      },
-      {
-        "sha": "87cf4b7776e52eddc5d7fb9ff6c3ee676f4d4813",
-        "committed_at": "2026-12-02T21:43:53Z",
-        "subject": "facade program: telemetry, decision matrix, integration-contract + fleet-bundle proposals (#125)",
-        "outcome": null
       }
     ],
     "health": {
@@ -371,14 +379,14 @@
     "truncation": {
       "applied": true,
       "omitted_counts": {
-        "blocked": 6,
-        "in_flight": 77,
-        "next": 74,
+        "blocked": 15,
+        "in_flight": 89,
+        "next": 77,
         "recent": 195
       }
     },
-    "head_sha": "f82bce44c781e011fced9ebb6f06332f6aeb7f48",
-    "source_hash": "78ddfc15aa387a36077a656bf823765980e402e89b9290d6f0272ffc67b7d552",
+    "head_sha": "58889ac3a51e6699cdef4799a903904b157dee02",
+    "source_hash": "31af9e8e25094c65efc248176fa3e710d799a108bd6cf1b0f904137031347519",
     "warnings": []
   },
   "warnings": [],

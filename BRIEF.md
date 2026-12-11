@@ -18,23 +18,23 @@ none
 - DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 16d)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 16d)
 - DDL-arb — vampiro main CI red: openspec validate --all exits 1 in dogfood smoke (status: open; priority: 1; age: 58d)
+- DDL-c0a9 — epic: EGRP enforcement gates: closure evidence, traceability, provenance, canaries, e2e probes (status: open; priority: 1; age: 0d)
+- DDL-c0a9.1 — gates: commit-msg ticket-citation gate — non-exempt commits must cite an existing ticket (EGRP G10 / Q4 / FM-02) (status: open; priority: 1; age: 0d)
+- DDL-c0a9.2 — gates: new-bug provenance check — found_by + escaped_from required on newly created bugs (EGRP G10 / Q5 / FM-10) (status: open; priority: 1; age: 0d; blocked by: DDL-myoo)
+- DDL-c0a9.4 — gates: `ddl gates selftest` — every managed gate must FAIL its known-bad canary fixture (EGRP G8 / Q9 / FM-06) (status: open; priority: 1; age: 0d; blocked by: DDL-c0a9.1, DDL-c0a9.2, DDL-myoo)
 - DDL-c7xq — epic Fleet consistency: executable cross-artifact gates (status: open; priority: 1; age: 12d)
 - DDL-cfd — docs: apply README front-door standard v0.4 (§5.1) (status: open; priority: 1; age: 25d)
 - DDL-cfxh — [bug] gently: pre-commit specodelic/spk-lint gate is RED on a pre-existing spec Reference-Typing violation - it blocks EVERY commit, including the beads export (status: open; priority: 1; age: 16d)
-- DDL-lyj5 — DESIGN: facade v2 scope — extend the status-SSOT decision to coordination (dispatch verbs, single block writer, memory routing, gate budget, planning links) (status: open; priority: 1; age: 9d)
-- DDL-myoo — gates: close-evidence pre-commit gate — block commits that close tickets without evidence (EGRP G10 / FM-01) (status: open; priority: 1; age: 0d)
-- DDL-spmj — [bug] ah doctor version-drift: .espectacular/config.toml tool_version 0.12.3 vs binary 0.13.0 (status: open; priority: 1; age: 10d)
-- DDL-01q — Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation). (status: open; priority: 2; age: 56d)
-(77 more omitted)
+(89 more omitted)
 
 ## Blocked / waiting
 
 - DDL-7a7 — Implement Hegel property tests (status: open; priority: 1; age: 25d; blocked by: DDL-3et)
+- DDL-c0a9.2 — gates: new-bug provenance check — found_by + escaped_from required on newly created bugs (EGRP G10 / Q5 / FM-10) (status: open; priority: 1; age: 0d; blocked by: DDL-myoo)
+- DDL-c0a9.4 — gates: `ddl gates selftest` — every managed gate must FAIL its known-bad canary fixture (EGRP G8 / Q9 / FM-06) (status: open; priority: 1; age: 0d; blocked by: DDL-c0a9.1, DDL-c0a9.2, DDL-myoo)
 - DDL-4p4u — [design] fleet-owned token/config source for release publishing (status: open; priority: 2; age: 10d; blocked by: DDL-ahr5)
 - DDL-8e1k — doctor: advisory ddl.repo.close-evidence — report default/vague close rate per repo (EGRP G10 baseline) (status: open; priority: 2; age: 0d; blocked by: DDL-myoo)
-- DDL-8i5q — [task] ddl: self-upgrade path for ddl itself ('ddl upgrade ddl') (status: open; priority: 2; age: 10d; blocked by: DDL-fkmt)
-- DDL-fjam — feat(pretender): read the staged blob instead of the working-tree copy (status: open; priority: 2; age: 16d; blocked by: DDL-qxji)
-(6 more omitted)
+(15 more omitted)
 
 ## Next / ready
 
@@ -43,7 +43,7 @@ none
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 14d)
 - DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 16d)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 16d)
-(74 more omitted)
+(77 more omitted)
 
 ## Parked
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- 58889ac3a51e6699cdef4799a903904b157dee02 beads: file DDL-myoo close-evidence gate + DDL-8e1k doctor advisory (EGRP G10 / FM-01) (2026-12-11T13:43:37Z)
 - f82bce44c781e011fced9ebb6f06332f6aeb7f48 feat(tools): register heaven as 18th managed tool (DDL-v2zt) (2026-12-03T20:49:35Z)
 - 72ba4414fa070535b4929005ade2b850703d0d33 feat(doctor): flag source-of-truth claims in any AGENTS.md beads block (DDL-os27) (#126) (2026-12-03T16:56:45Z)
 - 163429352061465b55f49e9c1651e1a8ccf999ef chore(record): capture scheduled snapshot (2026-12-03T07:51:54Z)
 - 2e72510055751399ac1f1df503806b231bfb707a chore(record): file facade implementation tickets (8) — brief/work/recall/configs dispatch, contract-ssot Phase A, fleet bundle, bin+lib hygiene (2026-12-02T21:44:57Z)
-- 87cf4b7776e52eddc5d7fb9ff6c3ee676f4d4813 facade program: telemetry, decision matrix, integration-contract + fleet-bundle proposals (#125) (2026-12-02T21:43:53Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-11T13:43:26Z | fresh | none |
-| git | present | 2026-12-03T20:49:35Z | stale | none |
+| beads | present | 2026-12-11T14:33:16Z | fresh | none |
+| git | present | 2026-12-11T13:43:37Z | fresh | none |
 | openspec | present | 2026-12-03T15:22:20Z | fresh | none |
 | whisper | present | 2026-12-02T22:13:47Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-11T13:43:37Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-11T14:34:02Z; per-source observed_at and staleness are listed above.
