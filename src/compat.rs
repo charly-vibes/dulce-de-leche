@@ -63,6 +63,7 @@ impl CompatibilityMatrix {
             ("bajan", ">=0.1.0"),
             ("podras", ">=0.0.0"),
             ("kaya", ">=0.1.0"),
+            ("heaven", ">=0.1.0"),
         ]
         .into_iter()
         .map(|(k, v)| (k.to_string(), v.to_string()))

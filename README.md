@@ -16,7 +16,7 @@
 
 **One command to install, configure, and update every charly-vibes tool.**
 
-**dulce-de-leche (ddl)** will enable **agents and human maintainers of charly-vibes repositories** to **install, configure, diagnose, and upgrade the full 17-tool charly-vibes ecosystem with zero manual per-tool steps** by **collapsing install, config migration, health diagnosis, and version upgrades into the single commands `ddl init`, `ddl install`, `ddl migrate`, `ddl status`, `ddl doctor`, `ddl upgrade`, and `ddl scope`** within **one `ddl init` run under 30 minutes for a clean machine and one `ddl upgrade` run under 5 minutes for the whole fleet**, as measured by **`ddl doctor` reporting 17/17 managed tools healthy with zero drift findings**, compared to **the pre-ddl baseline of a dozen independent install paths, per-tool config formats, and untracked version drift across the ecosystem**. **Kill criteria:** if by **2027-03-01** `ddl doctor` cannot reach ≥15/17 managed tools healthy on clean macOS, Linux, and Windows machines in under 30 minutes from bare `ddl init`, or a routine `ddl upgrade` still requires more than 15 minutes of documented manual intervention per release cycle, the ecosystem-orchestrator value proposition is falsified and **charly** (project owner) must either re-scope ddl to the subset that works or archive the tool.
+**dulce-de-leche (ddl)** will enable **agents and human maintainers of charly-vibes repositories** to **install, configure, diagnose, and upgrade the full 18-tool charly-vibes ecosystem with zero manual per-tool steps** by **collapsing install, config migration, health diagnosis, and version upgrades into the single commands `ddl init`, `ddl install`, `ddl migrate`, `ddl status`, `ddl doctor`, `ddl upgrade`, and `ddl scope`** within **one `ddl init` run under 30 minutes for a clean machine and one `ddl upgrade` run under 5 minutes for the whole fleet**, as measured by **`ddl doctor` reporting 18/18 managed tools healthy with zero drift findings**, compared to **the pre-ddl baseline of a dozen independent install paths, per-tool config formats, and untracked version drift across the ecosystem**. **Kill criteria:** if by **2027-03-01** `ddl doctor` cannot reach ≥15/17 managed tools healthy on clean macOS, Linux, and Windows machines in under 30 minutes from bare `ddl init`, or a routine `ddl upgrade` still requires more than 15 minutes of documented manual intervention per release cycle, the ecosystem-orchestrator value proposition is falsified and **charly** (project owner) must either re-scope ddl to the subset that works or archive the tool.
 
 > **Why:** a dozen independent CLI tools mean a dozen install paths, config
 > formats, and version drifts — `ddl` collapses that into one install, one
@@ -38,10 +38,10 @@ topics — browse the whole set at
 [topic:charly-vibes topic:dulce-de-leche](https://github.com/search?q=topic%3Acharly-vibes+topic%3Adulce-de-leche&type=repositories).
 
 <!-- MANAGED-TOOLS:START -->
-Managed tools (17):
+Managed tools (18):
 - Core (2): wai, testaruda.
 - Recommended (3): turu, dont, ah.
-- Extension (12): pretender, sad, vampiro, incitaciones, bd, openspec, specodelic, funkalization, wild, bajan, podras, kaya.
+- Extension (13): pretender, sad, vampiro, incitaciones, bd, openspec, specodelic, funkalization, wild, bajan, podras, kaya, heaven.
 Run `ddl version` for the full picture. Additions and removals must update this block
 (enforced by `tests/tool_registry_drift.rs`).
 <!-- MANAGED-TOOLS:END -->
@@ -58,6 +58,7 @@ spelling, but the repo is always the third column):
 | `wild` | `wild-vibes` | `charly-vibes/wild` |
 | `bajan` | `bajan` | `charly-vibes/bajan` |
 | `kaya` | `kaya-vibes` | `charly-vibes/kaya` |
+| `heaven` | `heaven-cli` | `charly-vibes/heaven` |
 | `openspec` | `@fission-ai/openspec` (npm) | `fission-ai/openspec` |
 | `ddl` (this tool) | `dulce-de-leche` | `charly-vibes/dulce-de-leche` |
 

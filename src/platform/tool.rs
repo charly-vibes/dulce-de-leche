@@ -301,6 +301,17 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         category: ToolCategory::Extension,
         maturity: Maturity::Experimental,
     },
+    Tool {
+        name: "heaven",
+        description: "SkillNet skill checker — model, check, and enforce agent skills as typed Petri nets",
+        crate_name: "heaven-cli",
+        formula_name: "heaven",
+        repo: "charly-vibes/heaven",
+        npm_package: None,
+        status_feed: None,
+        category: ToolCategory::Extension,
+        maturity: Maturity::Experimental,
+    },
 ];
 
 /// Find a tool by name (case-insensitive; matches the canonical name or
