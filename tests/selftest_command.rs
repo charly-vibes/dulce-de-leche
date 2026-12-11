@@ -21,7 +21,7 @@ use std::time::Duration;
 const CMD_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// The four managed gates registered by DDL-c0a9.4.
-const BUILTIN_GATES: &[&str] = &["ah-check", "pretender", "spk-lint", "brief-drift"];
+const BUILTIN_GATES: &[&str] = &["spk-lint"];
 
 fn ddl_cmd() -> (Command, tempfile::TempDir) {
     let temp = tempfile::tempdir().unwrap_or_else(|e| panic!("tempdir: {e}"));

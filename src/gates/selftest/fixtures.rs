@@ -70,15 +70,16 @@ impl SelftestFixture for AhCheckFixture {
 /// `Some(reason)` reports a harness-side failure.
 fn stage_orphan_contract(tmp: &Path) -> Option<String> {
     let contracts = tmp.join(".espectacular/lorem");
-    std::fs::create_dir_all(&contracts)
-        .err()
-        .map(|e| format!("scratch fixture: {e}"))?;
-    std::fs::write(tmp.join(".espectacular/config.toml"), AH_CHECK_CONFIG)
-        .err()
-        .map(|e| format!("scratch fixture: {e}"))?;
-    std::fs::write(contracts.join("orphan-scenario.toml"), AH_ORPHAN_CONTRACT)
-        .err()
-        .map(|e| format!("scratch fixture: {e}"))
+    if let Err(e) = std::fs::create_dir_all(&contracts) {
+        return Some(format!("scratch fixture: {e}"));
+    }
+    if let Err(e) = std::fs::write(tmp.join(".espectacular/config.toml"), AH_CHECK_CONFIG) {
+        return Some(format!("scratch fixture: {e}"));
+    }
+    if let Err(e) = std::fs::write(contracts.join("orphan-scenario.toml"), AH_ORPHAN_CONTRACT) {
+        return Some(format!("scratch fixture: {e}"));
+    }
+    None
 }
 
 /// `pretender` fixture: a staged complexity bomb.
@@ -129,17 +130,21 @@ impl SelftestFixture for PretenderFixture {
 /// `--staged` reads the index, so no commit — and no git identity — is
 /// needed. `Some(reason)` reports a harness-side failure.
 fn stage_complexity_fixture(tmp: &Path) -> Option<String> {
-    git_command(tmp, &["init", "-q"])
-        .output()
-        .err()
-        .map(|e| format!("git unavailable: {e}"))?;
-    std::fs::write(tmp.join("complex.py"), tangled_python())
-        .err()
-        .map(|e| format!("scratch fixture: {e}"))?;
-    git_command(tmp, &["add", "complex.py"])
-        .output()
-        .err()
-        .map(|e| format!("git add failed: {e}"))
+    if let Err(e) = std::fs::write(tmp.join("complex.py"), tangled_python()) {
+        return Some(format!("scratch fixture: {e}"));
+    }
+    for (label, args) in [
+        ("git init", vec!["init", "-q"]),
+        ("git add", vec!["add", "complex.py"]),
+    ] {
+        let out = git_command(tmp, &args).output().ok()?;
+        if !out.status.success() {
+            let err = String::from_utf8_lossy(&out.stderr);
+            let line = err.lines().next().unwrap_or("<no stderr>");
+            return Some(format!("{label} failed ({line}); fixture not staged"));
+        }
+    }
+    None
 }
 
 /// A python function far past every default structural threshold.
@@ -213,12 +218,13 @@ impl SelftestFixture for SpkLintFixture {
 /// `Some(reason)` reports a harness-side failure.
 fn stage_bad_spec(tmp: &Path) -> Option<String> {
     let spec_dir = tmp.join("openspec/specs/lorem");
-    std::fs::create_dir_all(&spec_dir)
-        .err()
-        .map(|e| format!("scratch fixture: {e}"))?;
-    std::fs::write(spec_dir.join("spec.md"), SPK_BAD_SPEC)
-        .err()
-        .map(|e| format!("scratch fixture: {e}"))
+    if let Err(e) = std::fs::create_dir_all(&spec_dir) {
+        return Some(format!("scratch fixture: {e}"));
+    }
+    if let Err(e) = std::fs::write(spec_dir.join("spec.md"), SPK_BAD_SPEC) {
+        return Some(format!("scratch fixture: {e}"));
+    }
+    None
 }
 
 /// `brief-drift` fixture: tracked (staged) renders no fresh podras render
@@ -264,20 +270,30 @@ impl SelftestFixture for BriefDriftFixture {
 /// (index) and regenerates into a temp dir of its own.
 /// `Some(reason)` reports a harness-side failure.
 fn stage_stale_renders(tmp: &Path) -> Option<String> {
-    git_command(tmp, &["init", "-q"])
+    if let Err(e) = std::fs::write(tmp.join("BRIEF.md"), STALE_BRIEF_MD) {
+        return Some(format!("scratch fixture: {e}"));
+    }
+    if let Err(e) = std::fs::write(tmp.join("BRIEF.json"), STALE_BRIEF_JSON) {
+        return Some(format!("scratch fixture: {e}"));
+    }
+    for (label, args) in [
+        ("git init", vec!["init", "-q"]),
+        ("git add", vec!["add", "BRIEF.md", "BRIEF.json"]),
+    ] {
+        let out = git_command(tmp, &args).output().ok()?;
+        if !out.status.success() {
+            let err = String::from_utf8_lossy(&out.stderr);
+            let line = err.lines().next().unwrap_or("<no stderr>");
+            return Some(format!("{label} failed ({line}); renders not staged"));
+        }
+    }
+    // The gate's not-tracked branch exits 0 silently, so verify the index
+    // really carries both renders: a healthy gate must never be blamed for
+    // a fixture that failed to arm itself.
+    let tracked = git_command(tmp, &["ls-files", "BRIEF.md", "BRIEF.json"])
         .output()
-        .err()
-        .map(|e| format!("git unavailable: {e}"))?;
-    let write_stale = || -> std::io::Result<()> {
-        std::fs::write(tmp.join("BRIEF.md"), STALE_BRIEF_MD)?;
-        std::fs::write(tmp.join("BRIEF.json"), STALE_BRIEF_JSON)?;
-        Ok(())
-    };
-    write_stale()
-        .err()
-        .map(|e| format!("scratch fixture: {e}"))?;
-    git_command(tmp, &["add", "BRIEF.md", "BRIEF.json"])
-        .output()
-        .err()
-        .map(|e| format!("git add failed: {e}"))
+        .ok()?;
+    let names = String::from_utf8_lossy(&tracked.stdout);
+    (!names.contains("BRIEF.md") || !names.contains("BRIEF.json"))
+        .then(|| format!("renders not tracked after add: {names:?}"))
 }
