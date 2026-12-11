@@ -126,6 +126,7 @@ impl WizardDelegate for InitPathsDelegate {
             let results = crate::installer::install_selected_tools(
                 &tools,
                 &self.platform,
+                &self.ddl_dir.path,
                 &mut self.ddl_dir.manifest,
                 self.verbose,
             );

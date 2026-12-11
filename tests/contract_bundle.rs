@@ -192,3 +192,161 @@ fn missing_cached_base_yields_missing_base_contract_not_fabrication() {
         "got: {err}"
     );
 }
+
+// ── HC1 install wiring (add-integration-contract-ssot Phase A) ────────────
+//
+// The install flow must bind the release's contract bundle before any
+// destination mutation: a refusal leaves the installed binary, the base
+// cache and the lock untouched; a verified bundle lands its digest in the
+// lock (`contract_sha256`, HC1). Old locks without the field stay valid
+// (task 1.3).
+
+use dulce_de_leche::installer::{
+    ContractBundleLookup, bind_install_contract, record_install_identity,
+};
+use dulce_de_leche::manifest::{InstallLock, LockEntry};
+
+const BUNDLE_URL: &str = "https://github.com/charly-vibes/testaruda/releases/download/v0.5.7/testaruda-0.5.7-contract-bundle.tar.gz";
+
+/// Pack `contract.json` + `manifest.toml` into the bundle asset tar.gz —
+/// the exact convention `scripts/make-contract-bundle.sh` produces.
+fn bundle_tar_gz(manifest: &str, contract: &[u8]) -> Vec<u8> {
+    let encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    let mut builder = tar::Builder::new(encoder);
+    let mut header = tar::Header::new_gnu();
+    for (name, bytes) in [
+        ("contract.json", &contract[..]),
+        ("manifest.toml", manifest.as_bytes()),
+    ] {
+        header.set_size(bytes.len() as u64);
+        header.set_mode(0o644);
+        header.set_cksum();
+        builder
+            .append_data(&mut header, name, bytes)
+            .expect("append bundle entry");
+    }
+    builder
+        .into_inner()
+        .expect("finish tar")
+        .finish()
+        .expect("finish gzip")
+}
+
+/// Task 1.1, clause 2: a valid bundle's digest lands in the lock.
+#[test]
+fn install_wiring_records_verified_digest_in_lock() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let state_dir = tmp.path().join(".ddl");
+    // Real installs run under an existing .ddl (DdlDir::find_or_create).
+    std::fs::create_dir_all(&state_dir).expect("state dir");
+    let contract = CONTRACT_JSON.as_bytes();
+    let bundle = bundle_tar_gz(&valid_manifest(contract), contract);
+
+    let digest = bind_install_contract(
+        ContractBundleLookup::Published(bundle),
+        BUNDLE_URL,
+        "abc1234",
+        "testaruda",
+        "0.5.7",
+        &state_dir,
+    )
+    .expect("valid bundle binds");
+
+    assert_eq!(digest.as_deref(), Some(sha256_hex(contract).as_str()));
+    // The verified base is cached for the upgrade gate's shadow checks.
+    assert!(
+        state_dir
+            .join("contracts/testaruda/0.5.7/contract.json")
+            .exists(),
+        "base contract must be cached under the state dir"
+    );
+
+    let lock_path = tmp.path().join(".ddl/lock.json");
+    record_install_identity(
+        &lock_path,
+        LockEntry {
+            tool: "testaruda".to_string(),
+            version: "0.5.7".to_string(),
+            artifact_url:
+                "https://github.com/charly-vibes/testaruda/releases/download/v0.5.7/testaruda_0.5.7_linux_amd64.tar.gz"
+                    .to_string(),
+            sha256: "fixture-artifact-digest".to_string(),
+            recorded_epoch_day: 20798,
+            contract_sha256: digest.clone(),
+        },
+    )
+    .expect("lock write");
+
+    let lock = InstallLock::load(&lock_path).expect("reload");
+    assert_eq!(
+        lock.get("testaruda").expect("entry").contract_sha256,
+        digest,
+        "the lock records the verified contract digest"
+    );
+}
+
+/// Task 1.1, clause 1: a digest mismatch refuses and nothing is mutated —
+/// not the installed binary, not the cache, not the lock, no staging
+/// residue.
+#[test]
+fn digest_mismatch_refuses_with_no_destination_or_state_mutation() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let state_dir = tmp.path().join(".ddl");
+    std::fs::create_dir_all(&state_dir).expect("state dir");
+
+    // Destination sentinel: the installed binary a real install would replace.
+    let dest = tmp.path().join("bin/testaruda");
+    std::fs::create_dir_all(dest.parent().unwrap()).expect("bin dir");
+    std::fs::write(&dest, b"installed-binary-v1").expect("sentinel");
+
+    // A pre-existing lock identity the refusal must not disturb.
+    let lock_path = state_dir.join("lock.json");
+    let pre = r#"{"entries":{"wai":{"tool":"wai","version":"2026.10.21","artifact_url":"https://example/wai.tar.gz","sha256":"aa","recorded_epoch_day":20000}}}"#;
+    std::fs::write(&lock_path, pre).expect("pre-existing lock");
+
+    let contract = CONTRACT_JSON.as_bytes();
+    let bad = bundle_tar_gz(&valid_manifest(b"different bytes"), contract);
+
+    let err = bind_install_contract(
+        ContractBundleLookup::Published(bad),
+        BUNDLE_URL,
+        "abc1234",
+        "testaruda",
+        "0.5.7",
+        &state_dir,
+    )
+    .expect_err("digest mismatch must refuse");
+    assert!(
+        err.to_string().contains("bundle-digest-mismatch"),
+        "refusal must name the diagnostic, got: {err}"
+    );
+
+    assert_eq!(
+        std::fs::read(&dest).expect("sentinel readable"),
+        b"installed-binary-v1",
+        "the installed binary is untouched by a refusal"
+    );
+    assert!(
+        !state_dir.join("contracts").exists(),
+        "nothing is cached on refusal"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&lock_path).expect("lock readable"),
+        pre,
+        "the lock is untouched by a refusal"
+    );
+    let residue = std::fs::read_dir(&state_dir)
+        .expect("state dir readable")
+        .filter_map(Result::ok)
+        .any(|e| e.file_name().to_string_lossy().starts_with(".ddl-stage-"));
+    assert!(!residue, "staging is cleaned up on refusal");
+}
+
+/// Task 1.3: a lock written before contract_sha256 existed loads cleanly,
+/// the missing field reading as null — no migration error.
+#[test]
+fn lock_without_contract_field_loads_as_null() {
+    let json = r#"{"entries":{"wai":{"tool":"wai","version":"2026.10.21","artifact_url":"https://example/wai.tar.gz","sha256":"aa","recorded_epoch_day":20000}}}"#;
+    let lock = InstallLock::parse(json).expect("old locks stay valid");
+    assert_eq!(lock.get("wai").expect("entry").contract_sha256, None);
+}

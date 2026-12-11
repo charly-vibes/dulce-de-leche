@@ -24,6 +24,15 @@ pub enum VerificationStatus {
     /// Installed without release-checksum verification: non-binary method
     /// (cargo/npm rely on their registries' own integrity guarantees).
     Unverified,
+    /// The release publishes no integration contract bundle (HC1,
+    /// add-integration-contract-ssot Phase A): the contract channel is
+    /// labeled `contractless` for EVERY origin — charly-vibes and external
+    /// alike — and never silently trusted. Reported through its own
+    /// verification event (`report_contract_channel`), not the artifact
+    /// banner: an artifact-verified install without a contract stays
+    /// `verified` on the artifact channel and `contractless` on the
+    /// contract channel.
+    Contractless,
 }
 
 impl VerificationStatus {
@@ -33,6 +42,7 @@ impl VerificationStatus {
             Self::ChecksumsVerified => "checksums-verified",
             Self::UnverifiedAuthorized => "unverified-authorized",
             Self::Unverified => "unverified",
+            Self::Contractless => "contractless",
         }
     }
 
@@ -49,6 +59,9 @@ impl VerificationStatus {
                 " (unverified — explicitly authorized via DDL_ALLOW_UNVERIFIED_RELEASE)".to_string()
             }
             Self::Unverified => String::new(),
+            // The contract channel reports through its own verification
+            // event — the install message stays the artifact verdict.
+            Self::Contractless => String::new(),
         }
     }
 }

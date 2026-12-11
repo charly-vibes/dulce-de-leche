@@ -44,6 +44,7 @@ fn fresh_install(
     let result = crate::installer::install_tool(
         tool,
         platform,
+        &ddl_dir.path,
         &mut ddl_dir.manifest,
         args.verbose_quiet.raw_count() >= 1,
     );
