@@ -52,47 +52,91 @@ pub fn detect_beads_export_problems(i: &BeadsExportProblemsInput) -> Vec<String>
     problems
 }
 
+/// Fix commands for the beads validation doctor findings: the stamp is
+/// the only fix that can repair a missing block or a ddl-stamped span
+/// missing the close gate; everything else needs a manual edit.
+const VALIDATION_INIT_FIX: &str = "ddl init --gates";
+const VALIDATION_EDIT_FIX: &str = "edit .beads/config.yaml";
+
 /// Doctor findings for the beads ticket-schema validation invariant: a
 /// beads repo must arm `validation.metadata` with `mode: error` and at
 /// least one schema field, so bd refuses ticket creations whose metadata
-/// violates the schema (bd 1.3.0+; works in no-db mode). `config` is the
-/// .beads/config.yaml content (None = file missing). Empty ⇒ healthy.
-/// Returns (message, fix command) pairs: stamping is only ever offered
-/// for a missing block — when a block exists the fix is an edit, so a
-/// wrong diagnosis can never trigger the duplicate-`validation:`-key
-/// brick (`ensure_beads_validation` also refuses to stamp there).
-/// Line-based like `ensure_beads_nodb` — no yaml dependency; flow-style
-/// YAML parses in bd but reads as unarmed here (advisory false warning,
-/// edit-fix only).
+/// violates the schema, and must arm `validation.on-close: error` so bd
+/// refuses closes with an empty or terse (< 20 char) reason (bd 1.3.0+;
+/// both verified in no-db mode). `config` is the .beads/config.yaml
+/// content (None = file missing). Empty ⇒ healthy. Returns (message, fix
+/// command) pairs: stamping is only ever offered for a missing block or —
+/// since the additive migration — a ddl-stamped span missing the on-close
+/// key; everything else gets an edit fix, so a wrong diagnosis can never
+/// trigger the duplicate-`validation:`-key brick (`ensure_beads_validation`
+/// also refuses to stamp there). Line-based like `ensure_beads_nodb` — no
+/// yaml dependency; flow-style YAML parses in bd but reads as unarmed
+/// here (advisory false warning, edit-fix only).
 pub fn detect_beads_validation_problems(config: Option<&str>) -> Vec<(String, &'static str)> {
-    const INIT: &str = "ddl init --gates";
-    const EDIT: &str = "edit .beads/config.yaml";
-    let Some(text) = config else {
-        return vec![(
+    match config {
+        None => vec![(
             "ticket schema validation is not configured (.beads/config.yaml missing) — run `ddl init --gates`".to_string(),
-            INIT,
-        )];
-    };
-    if !crate::gates::has_beads_validation_block(text) {
-        return vec![(
-            "ticket schema validation is not configured — run `ddl init --gates` to stamp the validation block".to_string(),
-            INIT,
-        )];
+            VALIDATION_INIT_FIX,
+        )],
+        Some(text) => {
+            if !crate::gates::has_beads_validation_block(text) {
+                vec![(
+                    "ticket schema validation is not configured — run `ddl init --gates` to stamp the validation block".to_string(),
+                    VALIDATION_INIT_FIX,
+                )]
+            } else {
+                let mut problems = metadata_problems(text);
+                problems.extend(on_close_problem(text));
+                problems
+            }
+        }
     }
+}
+
+/// The metadata-schema half of the invariant: `mode: error` and at least
+/// one `fields:` entry, else bd accepts non-conforming tickets.
+fn metadata_problems(text: &str) -> Vec<(String, &'static str)> {
     let mut problems = Vec::new();
     if !text.lines().any(|l| l.trim() == "mode: error") {
         problems.push((
             "beads ticket schema validation mode is not `error` — bd create/update still accept non-conforming tickets (edit .beads/config.yaml: set validation.metadata.mode: error)".to_string(),
-            EDIT,
+            VALIDATION_EDIT_FIX,
         ));
     }
     if !text.lines().any(|l| l.trim() == "fields:") {
         problems.push((
             "beads ticket schema defines no metadata fields — validation checks nothing (edit .beads/config.yaml: add validation.metadata.fields entries)".to_string(),
-            EDIT,
+            VALIDATION_EDIT_FIX,
         ));
     }
     problems
+}
+
+/// The `validation.on-close` value from the nested-block form (`bd config
+/// set` writes `on-close: <v>`); None when no line sets the key.
+fn on_close_value(text: &str) -> Option<&str> {
+    let line = text.lines().find(|l| l.trim().starts_with("on-close:"))?;
+    line.trim().split_once(':').map(|(_, value)| value.trim())
+}
+
+/// The close-gate half of the invariant: missing key → the stamp can
+/// repair it (the additive migration); any value but `error` → the repo
+/// owns it, so the message says to edit even though the offered fix stays
+/// the init command (DDL-c0a9.21).
+fn on_close_problem(text: &str) -> Option<(String, &'static str)> {
+    match on_close_value(text) {
+        None => Some((
+            "beads validation has no on-close policy — bd accepts empty or terse close reasons (run `ddl init --gates`: ddl inserts `on-close: error` into the stamped span)".to_string(),
+            VALIDATION_INIT_FIX,
+        )),
+        Some("error") => None,
+        Some(value) => Some((
+            format!(
+                "beads validation on-close is `{value}`, not `error` — bd accepts empty or terse close reasons (ddl never rewrites a repo-owned value; `ddl init --gates` leaves it as is — edit .beads/config.yaml: set validation.on-close: error)"
+            ),
+            VALIDATION_INIT_FIX,
+        )),
+    }
 }
 
 /// Read-only inspection of the on-disk lefthook gates wiring (DDL-6zn.5).

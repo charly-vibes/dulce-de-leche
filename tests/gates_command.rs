@@ -104,9 +104,11 @@ fn gates_wires_lefthook_gitignore_and_beads_in_fresh_repo() {
     assert!(gitignore.contains(".testaruda/"));
     assert!(gitignore.contains(".pretender/"));
 
-    // beads: no-db stamped
+    // beads: no-db stamped, ticket-schema validation span armed with the
+    // close gate (DDL-c0a9.21)
     let beads = read(temp.path(), ".beads/config.yaml");
     assert!(beads.contains("no-db: true"));
+    assert!(beads.contains("on-close: error"));
 }
 
 #[test]
