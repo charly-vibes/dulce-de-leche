@@ -1,10 +1,11 @@
 //! Tool installation orchestration: binary-first with cargo/npm fallbacks (DDL-ei3, DDL-5ph).
 
 use super::*;
+use crate::contract_bundle::{cache_base_bundle, verify_bundle};
 use crate::error::{DdlError, Result};
-use crate::manifest::{Manifest, ToolEntry};
+use crate::manifest::{InstallLock, LockEntry, Manifest, ToolEntry};
 use crate::platform::{Os, PackageManager, Platform, Tool};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Install a tool using the best available method.
@@ -28,9 +29,10 @@ fn install_skip_result(tool: &Tool) -> InstallResult {
 fn install_binary_with_fallback(
     tool: &Tool,
     platform: &Platform,
+    ddl_dir: &Path,
     verbose: bool,
 ) -> (InstallMethod, Result<VerificationStatus>) {
-    match install_binary(tool, platform, verbose) {
+    match install_binary(tool, platform, ddl_dir, verbose) {
         Ok(status) => (InstallMethod::Binary, Ok(status)),
         Err(DdlError::NoReleaseBinary { .. }) => {
             match fallback_after_binary_failure(
@@ -124,6 +126,7 @@ fn install_failure_result(
 pub fn install_tool(
     tool: &Tool,
     platform: &Platform,
+    ddl_dir: &Path,
     manifest: &mut Manifest,
     verbose: bool,
 ) -> InstallResult {
@@ -134,9 +137,9 @@ pub fn install_tool(
     }
 
     let (method, result) = match method {
-        InstallMethod::Binary => install_binary_with_fallback(tool, platform, verbose),
+        InstallMethod::Binary => install_binary_with_fallback(tool, platform, ddl_dir, verbose),
         other => {
-            let result = execute_install(&other, tool, platform, verbose)
+            let result = execute_install(&other, tool, platform, ddl_dir, verbose)
                 .map(|()| VerificationStatus::Unverified);
             (other, result)
         }
@@ -156,13 +159,14 @@ pub(crate) fn execute_install(
     method: &InstallMethod,
     tool: &Tool,
     platform: &Platform,
+    ddl_dir: &Path,
     verbose: bool,
 ) -> Result<()> {
     match method {
         // Binary status flows through the install_tool first-arm path; this
         // dispatch arm is only reached for Cargo/Npm, so the status is
         // irrelevant here.
-        InstallMethod::Binary => install_binary(tool, platform, verbose).map(|_| ()),
+        InstallMethod::Binary => install_binary(tool, platform, ddl_dir, verbose).map(|_| ()),
         InstallMethod::Cargo => install_cargo(tool, verbose),
         InstallMethod::Npm => install_npm(tool, verbose),
         InstallMethod::Skipped => unreachable!(),
@@ -174,10 +178,11 @@ pub(crate) fn execute_upgrade(
     method: &InstallMethod,
     tool: &Tool,
     platform: &Platform,
+    ddl_dir: &Path,
     verbose: bool,
 ) -> Result<()> {
     match method {
-        InstallMethod::Binary => upgrade_binary(tool, platform, verbose).map(|_| ()),
+        InstallMethod::Binary => upgrade_binary(tool, platform, ddl_dir, verbose).map(|_| ()),
         InstallMethod::Cargo => upgrade_cargo(tool, verbose),
         InstallMethod::Npm => upgrade_npm(tool, verbose),
         InstallMethod::Skipped => unreachable!(),
@@ -294,8 +299,128 @@ fn report_verification_status(status: VerificationStatus, tool: &Tool, url: &str
             tool.name, url
         ),
         VerificationStatus::Unverified => {}
+        // The contract channel reports through report_contract_channel, not
+        // the artifact-verification banner.
+        VerificationStatus::Contractless => {}
     }
     crate::output::record_install_verification(tool.name, status.label());
+}
+
+/// Release asset name of the contract bundle sidecar (fleet convention,
+/// `scripts/make-contract-bundle.sh`): `<tool>-<version>-contract-bundle.tar.gz`.
+fn contract_bundle_url(tool: &Tool, tag: &str, version: &str) -> String {
+    format!(
+        "https://github.com/{}/releases/download/{}/{}-{version}-contract-bundle.tar.gz",
+        tool.repo, tag, tool.name
+    )
+}
+
+/// The HC1 contract-channel lookup a binary install resolves: the release's
+/// contract-bundle asset bytes, or a definitive 404 (the labeled
+/// Contractless channel).
+#[derive(Debug, Clone)]
+pub enum ContractBundleLookup {
+    /// The `<tool>-<version>-contract-bundle.tar.gz` bytes.
+    Published(Vec<u8>),
+    /// The release carries no contract bundle (404).
+    Absent,
+}
+
+/// Fetch the release's contract bundle, if it publishes one. A 404 is the
+/// Absent channel, not an error; any other transport failure propagates —
+/// a bundle that cannot be fetched is never silently skipped.
+fn fetch_contract_bundle(tool: &Tool, tag: &str, version: &str) -> Result<ContractBundleLookup> {
+    let url = contract_bundle_url(tool, tag, version);
+    match fetch_release_asset(&url, tool.name) {
+        Ok(bytes) => Ok(ContractBundleLookup::Published(bytes.to_vec())),
+        Err(DdlError::NoReleaseBinary { .. }) => Ok(ContractBundleLookup::Absent),
+        Err(e) => Err(e),
+    }
+}
+
+/// HC1 (add-integration-contract-ssot Phase A): resolve the release's
+/// contract channel BEFORE any destination mutation — a bundle refusal must
+/// leave the installed binary untouched. `Published` bytes are extracted
+/// into an exclusive staging dir, verified under the refusal law
+/// ([`verify_bundle`]), and cached as the installed base; the verified
+/// digest is returned. `Absent` is the labeled Contractless channel (every
+/// origin in this change) and records no cache.
+pub fn bind_install_contract(
+    lookup: ContractBundleLookup,
+    bundle_url: &str,
+    expected_commit: &str,
+    tool_name: &str,
+    version: &str,
+    state_dir: &Path,
+) -> Result<Option<String>> {
+    let bytes = match lookup {
+        ContractBundleLookup::Absent => return Ok(None),
+        ContractBundleLookup::Published(bytes) => bytes,
+    };
+    let staging = new_staging_dir(state_dir, tool_name)?;
+    let outcome = extract_contract_bundle_staged(&bytes, &staging, tool_name, bundle_url)
+        .and_then(|()| verify_bundle(&staging, expected_commit).map_err(DdlError::from))
+        .and_then(|verified| {
+            cache_base_bundle(state_dir, tool_name, version, &verified).map(|()| verified)
+        });
+    let _ = std::fs::remove_dir_all(&staging);
+    let verified = outcome?;
+    Ok(Some(verified.contract_sha256))
+}
+
+/// Persist one install identity into `.ddl/lock.json` (load → record →
+/// atomic save). Best-effort at the call site: a failed recording leaves
+/// the entry absent — replay then requires a fresh install (DDL-5bs) —
+/// never a corrupt lock.
+pub fn record_install_identity(lock_path: &Path, entry: LockEntry) -> Result<()> {
+    let mut lock = InstallLock::load(lock_path)?;
+    lock.record(entry);
+    lock.save(lock_path)
+}
+
+/// Epoch day (UTC) of the release's `published_at` stamp — the
+/// deterministic time input for the release-age policy (DDL-5bs), derived
+/// from the release, never from the wall clock.
+fn release_published_epoch_day(release: &serde_json::Value) -> Result<u64> {
+    let stamp = release["published_at"].as_str().ok_or_else(|| {
+        DdlError::InstallFailed("No published_at in release metadata".to_string())
+    })?;
+    let date = chrono::DateTime::parse_from_rfc3339(stamp)
+        .map_err(|e| {
+            DdlError::InstallFailed(format!("Unparseable release published_at '{stamp}': {e}"))
+        })?
+        .date_naive();
+    let epoch = chrono::NaiveDate::from_ymd_opt(1970, 1, 1).expect("1970-01-01 is a valid date");
+    let days = date.signed_duration_since(epoch).num_days();
+    days.try_into().map_err(|_| {
+        DdlError::InstallFailed(format!(
+            "release published_at '{stamp}' predates the epoch — refusing to record a negative age"
+        ))
+    })
+}
+
+/// Print the HC1 contract-channel outcome and record it for JSON events:
+/// `contract-verified` when the release ships a verified bundle, the
+/// labeled `contractless` when it ships none (every origin, this change —
+/// a hard-refuse flip for charly-vibes origins is gated on fleet rollout
+/// completion and out of scope here).
+fn report_contract_channel(tool: &Tool, contract_sha256: Option<&str>) {
+    match contract_sha256 {
+        Some(digest) => {
+            eprintln!("  ✓ {} contract bundle verified ({digest})", tool.name);
+            crate::output::record_install_verification(tool.name, "contract-verified");
+        }
+        None => {
+            eprintln!(
+                "  ⚠ {} release publishes no contract bundle — labeled contractless",
+                tool.name
+            );
+            crate::output::record_install_verification(
+                tool.name,
+                VerificationStatus::Contractless.label(),
+            );
+        }
+    }
 }
 
 /// Print the resource budgets so the limits a download, extraction or child
@@ -313,6 +438,7 @@ fn print_budgets(verbose: bool) {
 pub(crate) fn install_binary(
     tool: &Tool,
     platform: &Platform,
+    ddl_dir: &Path,
     verbose: bool,
 ) -> Result<VerificationStatus> {
     let binary_name = if platform.os == Os::Windows {
@@ -351,11 +477,54 @@ pub(crate) fn install_binary(
     let status = verify_download(&download_url, &archive_bytes, tool, verbose)?;
     report_verification_status(status, tool, &download_url);
 
+    // HC1 (Phase A): the contract channel resolves next, still BEFORE any
+    // destination mutation — a bundle refusal (digest/commit mismatch,
+    // malformed) aborts the install with the installed binary untouched.
+    let expected_commit = release["target_commitish"]
+        .as_str()
+        .ok_or_else(|| DdlError::InstallFailed("No target_commitish in release".to_string()))?;
+    let bundle_url = contract_bundle_url(tool, tag, version);
+    let contract_sha256 = bind_install_contract(
+        fetch_contract_bundle(tool, tag, version)?,
+        &bundle_url,
+        expected_commit,
+        tool.name,
+        version,
+        ddl_dir,
+    )?;
+    report_contract_channel(tool, contract_sha256.as_deref());
+
+    // Last fallible computation before mutation: the lock's deterministic
+    // age input comes from the release stamp, never the wall clock.
+    let recorded_epoch_day = release_published_epoch_day(&release)?;
+
     stage_and_replace_binary(&archive_bytes, &dest_path, tool.name, &download_url)?;
 
     ensure_on_path(&dest_dir, platform)?;
 
     eprintln!("  ✓ {} downloaded to {}", tool.name, dest_path.display());
+
+    // DDL-5bs: record what was verified — now including the contract digest
+    // (null for the Contractless channel, so old locks and bundle-less
+    // releases share one schema). Bookkeeping is best-effort: a failed
+    // recording leaves the identity absent (replay then requires a fresh
+    // install), never a corrupt lock or a false "failed" install.
+    let entry = LockEntry {
+        tool: tool.name.to_string(),
+        version: version.to_string(),
+        artifact_url: download_url.clone(),
+        sha256: sha256_hex(&archive_bytes),
+        recorded_epoch_day,
+        contract_sha256,
+    };
+    let lock_path = ddl_dir.join("lock.json");
+    if let Err(e) = record_install_identity(&lock_path, entry) {
+        eprintln!(
+            "  ⚠ {} installed but its lock identity could not be recorded ({e}); replay will require a fresh install",
+            tool.name
+        );
+    }
+
     Ok(status)
 }
 
@@ -421,6 +590,21 @@ mod tests {
 
     fn platform(os: Os, arch: Arch) -> Platform {
         Platform { os, arch }
+    }
+
+    #[test]
+    fn test_contract_bundle_url_matches_fleet_convention() {
+        let tool = crate::platform::find_tool("testaruda").expect("testaruda is managed");
+        assert_eq!(
+            contract_bundle_url(tool, "v0.5.7", "0.5.7"),
+            "https://github.com/charly-vibes/testaruda/releases/download/v0.5.7/testaruda-0.5.7-contract-bundle.tar.gz"
+        );
+    }
+
+    #[test]
+    fn test_release_published_epoch_day_is_deterministic() {
+        let release = serde_json::json!({"published_at": "2026-12-11T17:20:26Z"});
+        assert_eq!(release_published_epoch_day(&release).unwrap(), 20798);
     }
 
     #[test]

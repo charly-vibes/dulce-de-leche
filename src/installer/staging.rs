@@ -143,6 +143,64 @@ fn stage_tar_entry<R: std::io::Read>(
     Ok(staged_path)
 }
 
+/// Extract exactly the contract bundle's two files (`contract.json`,
+/// `manifest.toml`) from bundle bytes into `staging` (fleet convention,
+/// `scripts/make-contract-bundle.sh` packs them at the archive root).
+/// Regular files only, traversal-safe, size-bounded (DDL-4oi guards); any
+/// other entry is refused, never tolerated — the bundle is "exactly two
+/// files" by convention, and a deviation is not the convention's bundle.
+pub(crate) fn extract_contract_bundle_staged(
+    bytes: &[u8],
+    staging: &Path,
+    tool_name: &str,
+    url: &str,
+) -> Result<()> {
+    const BUNDLE_FILES: [&str; 2] = ["contract.json", "manifest.toml"];
+    let decoder = flate2::read::GzDecoder::new(bytes);
+    let mut archive = tar::Archive::new(decoder);
+
+    let mut seen: Vec<String> = Vec::new();
+    for entry in archive
+        .entries()
+        .map_err(|e| DdlError::Other(e.to_string()))?
+    {
+        let mut entry = entry.map_err(|e| DdlError::Other(e.to_string()))?;
+        let path = entry
+            .path()
+            .map_err(|e| DdlError::Other(e.to_string()))?
+            .to_path_buf();
+        let name = path
+            .file_name()
+            .map(|f| f.to_string_lossy().to_string())
+            .ok_or_else(|| {
+                DdlError::InstallFailed(format!(
+                    "contract bundle entry '{}' has no file name — rejected from {url}",
+                    path.display()
+                ))
+            })?;
+        if !BUNDLE_FILES.contains(&name.as_str()) {
+            return Err(DdlError::InstallFailed(format!(
+                "contract bundle from {url} carries unexpected entry '{}' — the bundle is exactly contract.json and manifest.toml",
+                path.display()
+            )));
+        }
+        let declared = entry
+            .header()
+            .size()
+            .map_err(|e| DdlError::Other(e.to_string()))?;
+        validate_tar_entry(&path, entry.header().entry_type(), declared, tool_name, url)?;
+        stage_tar_entry(&mut entry, &path, declared, staging, url)?;
+        seen.push(name);
+    }
+    seen.sort();
+    if seen != BUNDLE_FILES.to_vec() {
+        return Err(DdlError::InstallFailed(format!(
+            "contract bundle from {url} must contain exactly contract.json and manifest.toml, found {seen:?}"
+        )));
+    }
+    Ok(())
+}
+
 fn extract_tar_gz_staged(
     bytes: &[u8],
     staging: &Path,

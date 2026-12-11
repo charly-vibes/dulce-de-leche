@@ -4,6 +4,7 @@ use super::*;
 use crate::error::{DdlError, Result};
 use crate::manifest::{Manifest, ToolEntry};
 use crate::platform::{MANAGED_TOOLS, PackageManager, Platform, Tool};
+use std::path::Path;
 use std::process::Command;
 
 /// Upgrade a tool using the method recorded in the manifest.
@@ -28,9 +29,10 @@ fn upgrade_method_for(tool: &Tool, platform: &Platform, manifest: &Manifest) -> 
 fn upgrade_binary_with_fallback(
     tool: &Tool,
     platform: &Platform,
+    ddl_dir: &Path,
     verbose: bool,
 ) -> (InstallMethod, Result<VerificationStatus>) {
-    match upgrade_binary(tool, platform, verbose) {
+    match upgrade_binary(tool, platform, ddl_dir, verbose) {
         Ok(status) => (InstallMethod::Binary, Ok(status)),
         Err(DdlError::NoReleaseBinary { .. }) => {
             match fallback_after_binary_failure(
@@ -170,6 +172,7 @@ fn upgrade_failure_result(
 pub fn upgrade_tool(
     tool: &Tool,
     platform: &Platform,
+    ddl_dir: &Path,
     manifest: &mut Manifest,
     verbose: bool,
 ) -> InstallResult {
@@ -177,9 +180,9 @@ pub fn upgrade_tool(
     let old_version = get_installed_version(tool.name);
 
     let (method, result) = match method {
-        InstallMethod::Binary => upgrade_binary_with_fallback(tool, platform, verbose),
+        InstallMethod::Binary => upgrade_binary_with_fallback(tool, platform, ddl_dir, verbose),
         other => {
-            let result = execute_upgrade(&other, tool, platform, verbose)
+            let result = execute_upgrade(&other, tool, platform, ddl_dir, verbose)
                 .map(|()| VerificationStatus::Unverified);
             (other, result)
         }
@@ -257,16 +260,18 @@ pub(crate) fn upgrade_npm(tool: &Tool, verbose: bool) -> Result<()> {
 pub(crate) fn upgrade_binary(
     tool: &Tool,
     platform: &Platform,
+    ddl_dir: &Path,
     verbose: bool,
 ) -> Result<VerificationStatus> {
     // Re-download the binary — same as install_binary but without the
     // is_tool_installed check (which is handled by the caller)
-    install_binary(tool, platform, verbose)
+    install_binary(tool, platform, ddl_dir, verbose)
 }
 
 /// Upgrade all tools recorded in the manifest.
 pub fn upgrade_all_tools(
     platform: &Platform,
+    ddl_dir: &Path,
     manifest: &mut Manifest,
     verbose: bool,
 ) -> Vec<InstallResult> {
@@ -275,7 +280,7 @@ pub fn upgrade_all_tools(
         .iter()
         .filter_map(|name| {
             let tool = crate::platform::find_tool(name)?;
-            Some(upgrade_tool(tool, platform, manifest, verbose))
+            Some(upgrade_tool(tool, platform, ddl_dir, manifest, verbose))
         })
         .collect()
 }
@@ -284,6 +289,7 @@ pub fn upgrade_all_tools(
 pub fn upgrade_selected_tools(
     names: &[String],
     platform: &Platform,
+    ddl_dir: &Path,
     manifest: &mut Manifest,
     verbose: bool,
 ) -> Vec<InstallResult> {
@@ -291,7 +297,7 @@ pub fn upgrade_selected_tools(
         .iter()
         .filter_map(|name| {
             let tool = crate::platform::find_tool(name)?;
-            Some(upgrade_tool(tool, platform, manifest, verbose))
+            Some(upgrade_tool(tool, platform, ddl_dir, manifest, verbose))
         })
         .collect()
 }
@@ -375,12 +381,13 @@ pub fn check_all_latest_versions() -> std::collections::HashMap<&'static str, St
 /// Install all tools, returning results for each.
 pub fn install_all_tools(
     platform: &Platform,
+    ddl_dir: &Path,
     manifest: &mut Manifest,
     verbose: bool,
 ) -> Vec<InstallResult> {
     MANAGED_TOOLS
         .iter()
-        .map(|tool| install_tool(tool, platform, manifest, verbose))
+        .map(|tool| install_tool(tool, platform, ddl_dir, manifest, verbose))
         .collect()
 }
 
@@ -388,6 +395,7 @@ pub fn install_all_tools(
 pub fn install_selected_tools(
     names: &[String],
     platform: &Platform,
+    ddl_dir: &Path,
     manifest: &mut Manifest,
     verbose: bool,
 ) -> Vec<InstallResult> {
@@ -395,7 +403,7 @@ pub fn install_selected_tools(
         .iter()
         .filter_map(|name| {
             let tool = crate::platform::find_tool(name)?;
-            Some(install_tool(tool, platform, manifest, verbose))
+            Some(install_tool(tool, platform, ddl_dir, manifest, verbose))
         })
         .collect()
 }

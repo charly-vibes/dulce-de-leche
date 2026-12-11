@@ -93,9 +93,15 @@ fn run_installs(
 
     let verbose = args.verbose_quiet.raw_count() >= 1;
     let results = if explicit_tools {
-        crate::installer::install_selected_tools(selected, platform, &mut ddl_dir.manifest, verbose)
+        crate::installer::install_selected_tools(
+            selected,
+            platform,
+            &ddl_dir.path,
+            &mut ddl_dir.manifest,
+            verbose,
+        )
     } else {
-        crate::installer::install_all_tools(platform, &mut ddl_dir.manifest, verbose)
+        crate::installer::install_all_tools(platform, &ddl_dir.path, &mut ddl_dir.manifest, verbose)
     };
 
     let (success_count, fail_count) = record_install_results(ddl_dir, &results, args.is_json())?;

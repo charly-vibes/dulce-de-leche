@@ -2,9 +2,9 @@
 
 ## 1. Phase A — wire the existing consumer
 
-- [ ] 1.1 Call `contract_bundle.rs` from `src/installer/install.rs`: verify bundle digest when present, record `contract_sha256` in `InstallLock` (null when absent); verify: `tests/contract_bundle.rs` extended — digest mismatch refuses with no destination mutation, valid digest lands in lock
-- [ ] 1.2 Add `Contractless` variant to `VerificationStatus` with output labels (labeled for every origin in this change); verify: `tests/install_policy.rs` fixtures — bd-style install labeled `Contractless`, testaruda-style without bundle labeled `Contractless`
-- [ ] 1.3 Old-lock compatibility: missing `contract_sha256` reads as null; verify: fixture lock without the field loads cleanly
+- [x] 1.1 Call `contract_bundle.rs` from `src/installer/install.rs`: verify bundle digest when present, record `contract_sha256` in `InstallLock` (null when absent); verify: `tests/contract_bundle.rs` extended — digest mismatch refuses with no destination mutation, valid digest lands in lock
+- [x] 1.2 Add `Contractless` variant to `VerificationStatus` with output labels (labeled for every origin in this change); verify: `tests/install_policy.rs` fixtures — bd-style install labeled `Contractless`, testaruda-style without bundle labeled `Contractless`
+- [x] 1.3 Old-lock compatibility: missing `contract_sha256` reads as null; verify: fixture lock without the field loads cleanly
 
 ## 2. Phase B — demand records and snapshot
 

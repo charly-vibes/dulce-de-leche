@@ -18,6 +18,7 @@ fn upgrade_one(
     let result = crate::installer::upgrade_tool(
         tool,
         platform,
+        &ddl_dir.path,
         &mut ddl_dir.manifest,
         args.verbose_quiet.raw_count() >= 1,
     );
@@ -88,6 +89,7 @@ fn upgrade_all(
     }
     let results = crate::installer::upgrade_all_tools(
         platform,
+        &ddl_dir.path,
         &mut ddl_dir.manifest,
         args.verbose_quiet.raw_count() >= 1,
     );

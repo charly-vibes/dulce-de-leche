@@ -765,3 +765,58 @@ mod replay_lock {
         assert!(m.tools.is_empty());
     }
 }
+
+// ============================================================================
+// add-integration-contract-ssot Phase A (HC1): a release that publishes no
+// contract bundle rides the labeled `contractless` channel for EVERY origin
+// — external (bd, gastownhall) and charly-vibes (testaruda) alike. A
+// hard-refuse flip for charly-vibes origins is gated on fleet rollout
+// completion and explicitly out of scope for this change (D5).
+// ============================================================================
+
+use dulce_de_leche::installer::{ContractBundleLookup, bind_install_contract};
+
+/// Task 1.2 fixture, bd-style: an external-origin install without a bundle
+/// is labeled `contractless`, never silently trusted.
+#[test]
+fn bundleless_external_origin_is_labeled_contractless() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let verdict = bind_install_contract(
+        ContractBundleLookup::Absent,
+        "https://github.com/gastownhall/beads/releases/download/v0.9.0/bd-0.9.0-contract-bundle.tar.gz",
+        "abc1234",
+        "bd",
+        "0.9.0",
+        tmp.path(),
+    )
+    .expect("an absent bundle is not an error");
+
+    assert_eq!(
+        verdict, None,
+        "no digest exists for the Contractless channel"
+    );
+    assert_eq!(VerificationStatus::Contractless.label(), "contractless");
+}
+
+/// Task 1.2 fixture, testaruda-style: a charly-vibes-origin install without
+/// a bundle is labeled `contractless` too — the label is not origin-gated
+/// in this change.
+#[test]
+fn bundleless_charly_vibes_origin_is_labeled_contractless() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let verdict = bind_install_contract(
+        ContractBundleLookup::Absent,
+        "https://github.com/charly-vibes/testaruda/releases/download/v0.5.7/testaruda-0.5.7-contract-bundle.tar.gz",
+        "abc1234",
+        "testaruda",
+        "0.5.7",
+        tmp.path(),
+    )
+    .expect("an absent bundle is not an error");
+
+    assert_eq!(
+        verdict, None,
+        "no digest exists for the Contractless channel"
+    );
+    assert_eq!(VerificationStatus::Contractless.label(), "contractless");
+}
