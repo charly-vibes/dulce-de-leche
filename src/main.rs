@@ -10,6 +10,9 @@ use dulce_de_leche::output;
 use genesis::cli::maybe_print_version_json;
 
 fn main() {
+    // e2e surface-probe hooks (DDL-c0a9.9): env-gated no-op for normal runs.
+    dulce_de_leche::e2e::surface::run_env_hooks();
+
     // Handle --version --json before clap parses.
     // Clap intercepts `--version` at the parser level, before global flags
     // like `--json` are visible, so we must check for the combo ourselves.

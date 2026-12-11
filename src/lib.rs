@@ -10,6 +10,7 @@ pub mod compat;
 pub mod contract_bundle;
 pub mod diagnostics;
 pub mod dot_ddl;
+pub mod e2e;
 pub mod error;
 pub mod gates;
 pub mod installer;
