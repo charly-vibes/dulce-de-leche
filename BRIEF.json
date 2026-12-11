@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-11",
-    "generated_at": "2026-12-11T21:23:45.117960952Z",
+    "generated_at": "2026-12-11T21:24:19.784430094Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-11T21:23:22Z",
+        "observed_at": "2026-12-11T21:23:45Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -344,6 +344,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "8f7d8697f2cc886f4c258699aeee180e19abf66c",
+        "committed_at": "2026-12-11T21:23:45Z",
+        "subject": "merge: DDL-c0a9.21 bd-native on-close stamp + additive migration",
+        "outcome": null
+      },
+      {
         "sha": "be561d0dee2650947f3ba86798bc8bee7f14f1a7",
         "committed_at": "2026-12-11T21:23:22Z",
         "subject": "merge: DDL-tloe gates --help examples + derived ALL_COMMANDS check",
@@ -356,21 +362,15 @@
         "outcome": null
       },
       {
-        "sha": "f11b852ff4be6bc7d7af3476031212e9569210e2",
-        "committed_at": "2026-12-11T20:34:09Z",
-        "subject": "fix(cli): gates --help examples + derived ALL_COMMANDS check (DDL-tloe)",
+        "sha": "480ac7953e822a46bb19d43d80bed35797422626",
+        "committed_at": "2026-12-11T21:01:35Z",
+        "subject": "test(beads): record inited tools in fixture manifest (DDL-c0a9.21)",
         "outcome": null
       },
       {
-        "sha": "84f8efc3a6395506479222b812550d489111f152",
-        "committed_at": "2026-12-11T20:34:06Z",
-        "subject": "feat(gates): add Examples to gates --help and lock ALL_COMMANDS to derived subcommands (DDL-tloe)",
-        "outcome": null
-      },
-      {
-        "sha": "79d5f0e7489d3ec7539c99e74f6d34e82d657dc0",
-        "committed_at": "2026-12-11T20:28:58Z",
-        "subject": "beads: claim wave-1 EGRP tickets + refresh BRIEF render (DDL-c0a9)",
+        "sha": "75097f8c6c1573f6ad251caef71c8212bc45719b",
+        "committed_at": "2026-12-11T20:48:02Z",
+        "subject": "feat(gates): stamp on-close close-gate into beads validation span (DDL-c0a9.21)",
         "outcome": null
       }
     ],
@@ -399,8 +399,8 @@
         "recent": 195
       }
     },
-    "head_sha": "be561d0dee2650947f3ba86798bc8bee7f14f1a7",
-    "source_hash": "688e7a2f0fb08e846b607f245d2cbfb2e449798ffa249dc91926a2c24856835a",
+    "head_sha": "8f7d8697f2cc886f4c258699aeee180e19abf66c",
+    "source_hash": "6bce925ca82bfdb3dd809e9f53e1269a24c8f537e5bcb40944b1724edb160dda",
     "warnings": []
   },
   "warnings": [],

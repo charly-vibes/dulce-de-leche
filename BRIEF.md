@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- 8f7d8697f2cc886f4c258699aeee180e19abf66c merge: DDL-c0a9.21 bd-native on-close stamp + additive migration (2026-12-11T21:23:45Z)
 - be561d0dee2650947f3ba86798bc8bee7f14f1a7 merge: DDL-tloe gates --help examples + derived ALL_COMMANDS check (2026-12-11T21:23:22Z)
 - 390e3b456036b385cda20a08587dd5179c70a336 fix(test): import CommandFactory for derived ALL_COMMANDS check (DDL-tloe) (2026-12-11T21:01:36Z)
-- f11b852ff4be6bc7d7af3476031212e9569210e2 fix(cli): gates --help examples + derived ALL_COMMANDS check (DDL-tloe) (2026-12-11T20:34:09Z)
-- 84f8efc3a6395506479222b812550d489111f152 feat(gates): add Examples to gates --help and lock ALL_COMMANDS to derived subcommands (DDL-tloe) (2026-12-11T20:34:06Z)
-- 79d5f0e7489d3ec7539c99e74f6d34e82d657dc0 beads: claim wave-1 EGRP tickets + refresh BRIEF render (DDL-c0a9) (2026-12-11T20:28:58Z)
+- 480ac7953e822a46bb19d43d80bed35797422626 test(beads): record inited tools in fixture manifest (DDL-c0a9.21) (2026-12-11T21:01:35Z)
+- 75097f8c6c1573f6ad251caef71c8212bc45719b feat(gates): stamp on-close close-gate into beads validation span (DDL-c0a9.21) (2026-12-11T20:48:02Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-12-11T20:21:25Z | fresh | none |
-| git | present | 2026-12-11T21:23:22Z | fresh | none |
+| git | present | 2026-12-11T21:23:45Z | fresh | none |
 | openspec | present | 2026-12-11T19:21:52Z | fresh | none |
 | whisper | present | 2026-12-11T20:12:43Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-11T21:23:45Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-11T21:24:19Z; per-source observed_at and staleness are listed above.
