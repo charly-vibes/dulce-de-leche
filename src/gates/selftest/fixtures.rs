@@ -297,3 +297,29 @@ fn stage_stale_renders(tmp: &Path) -> Option<String> {
     (!names.contains("BRIEF.md") || !names.contains("BRIEF.json"))
         .then(|| format!("renders not tracked after add: {names:?}"))
 }
+
+/// The built-in fixture list: one per managed pre-commit gate.
+///
+/// Extension point (DDL-c0a9.4): later tickets append entries here —
+/// wave-4 (DDL-c0a9.14) doctor checks plug in without harness changes;
+/// runner canaries keep their own registry alongside, in canaries.rs.
+/// Implement [`SelftestFixture`], add a `Box::new(...)` entry, done.
+///
+/// Every fixture invokes the sibling binary from PATH exactly as the
+/// managed lefthook block does (`DEFAULT_AH_CHECK`,
+/// `DEFAULT_PRETENDER_GATE`, `DEFAULT_SPK_LINT`, and the rendered
+/// brief-drift script).
+pub fn builtin_fixtures() -> Vec<Box<dyn SelftestFixture>> {
+    vec![
+        Box::new(AhCheckFixture),
+        Box::new(PretenderFixture),
+        Box::new(SpkLintFixture),
+        Box::new(BriefDriftFixture),
+    ]
+}
+
+/// One built-in fixture by gate name (`ah-check`, `pretender`, `spk-lint`,
+/// `brief-drift`); `None` for unknown names.
+pub fn builtin_fixture(name: &str) -> Option<Box<dyn SelftestFixture>> {
+    builtin_fixtures().into_iter().find(|f| f.name() == name)
+}
