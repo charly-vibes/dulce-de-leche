@@ -17,7 +17,7 @@ pub fn print_gates_report(report: &crate::gates::WiringReport) {
         BeadsChange::Unchanged => "already no-db",
     };
     println!(
-        "  ✓ lefthook.yml: {} (pre-commit: ah check, pretender gate, spk lint; pre-push: ah check)",
+        "  ✓ lefthook.yml: {} (pre-commit: ah check, pretender gate, spk lint; pre-push: ah check; commit-msg: commit-citation)",
         label(report.lefthook)
     );
     match &report.sad {

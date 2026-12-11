@@ -2,7 +2,8 @@
 //!
 //! Responsibilities:
 //! - lefthook.yml managed blocks: pre-commit (ah check, pretender gate,
-//!   spk lint) and pre-push (ah check), inserted *inside* `commands:`,
+//!   spk lint) and pre-push (ah check), plus commit-msg (commit-citation,
+//!   DDL-c0a9.13), inserted *inside* `commands:`,
 //!   idempotent, and self-repairing against the espectacular mangle class
 //!   (markers glued to content, block outside `commands:`, duplicates)
 //! - sad gate: invoke `sad hooks install` when sad is on PATH (sad owns

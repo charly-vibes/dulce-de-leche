@@ -603,9 +603,10 @@ fn detect_flags_missing_file_and_clean_wiring() {
     // The fixture fixture has the managed blocks wired by hand? No — the
     // plain COMMANDS_HOOK fixture has no managed blocks at all.
     let problems = detect_lefthook_gates_problems(Some(COMMANDS_HOOK), &default_gates());
-    assert_eq!(problems.len(), 2, "both hooks missing: {problems:?}");
+    assert_eq!(problems.len(), 3, "all three hooks missing: {problems:?}");
     assert!(problems[0].contains("pre-commit managed block missing"));
     assert!(problems[1].contains("pre-push managed block missing"));
+    assert!(problems[2].contains("commit-msg managed block missing"));
 
     // Fully wired (idempotent output of ensure) → no problems.
     let (wired, _) = ensure_lefthook_gates(Some(COMMANDS_HOOK), &default_gates()).unwrap();
@@ -616,8 +617,8 @@ fn detect_flags_missing_file_and_clean_wiring() {
     let bare_header = "# lefthook.yml — ddl-managed gates (created by `ddl init --gates`)\n";
     assert_eq!(
         detect_lefthook_gates_problems(Some(bare_header), &default_gates()).len(),
-        2,
-        "both hooks flagged"
+        3,
+        "all three hooks flagged"
     );
 }
 
@@ -698,6 +699,77 @@ fn brief_drift_script_embeds_the_shared_ordering_sentence() {
 #[test]
 fn default_render_matches_the_canonical_pre_push_block() {
     assert_eq!(render_pre_push_block(&default_gates()), PRE_PUSH_BLOCK);
+}
+
+#[test]
+fn default_render_matches_the_canonical_commit_msg_block() {
+    // DDL-c0a9.13: the shipped commit-msg entry invokes the standalone
+    // citation gate with lefthook's `{1}` = the message file.
+    assert_eq!(render_commit_msg_block(&default_gates()), COMMIT_MSG_BLOCK);
+    assert!(COMMIT_MSG_BLOCK.contains("run: ddl gates commit-citation {1}"));
+}
+
+#[test]
+fn ensure_appends_the_commit_msg_section_to_a_two_hook_file() {
+    // COMMANDS_HOOK has no commit-msg section: wire_hook appends the whole
+    // hook section with its managed block, detect then reports clean.
+    let (wired, change) = ensure_lefthook_gates(Some(COMMANDS_HOOK), &default_gates()).unwrap();
+    assert_eq!(change, Change::Updated);
+    assert!(wired.contains(COMMIT_MSG_BLOCK), "{wired}");
+    assert!(wired.contains("commit-msg:"));
+    assert_eq!(wired.matches("(commit-msg)").count(), 2);
+    assert!(
+        detect_lefthook_gates_problems(Some(&wired), &default_gates()).is_empty(),
+        "the appended commit-msg span must round-trip through detect"
+    );
+    // Idempotent: a second ensure is a no-op.
+    let (out, change) = ensure_lefthook_gates(Some(&wired), &default_gates()).unwrap();
+    assert_eq!(change, Change::Unchanged);
+    assert_eq!(out, wired);
+}
+
+#[test]
+fn detect_flags_drifted_and_missing_commit_msg_blocks() {
+    let (wired, _) = ensure_lefthook_gates(Some(COMMANDS_HOOK), &default_gates()).unwrap();
+
+    // Missing span (a pre-c0a9.13 two-hook file) → one reported problem.
+    let no_commit_msg = wired.replace(COMMIT_MSG_BLOCK, "");
+    let problems = detect_lefthook_gates_problems(Some(&no_commit_msg), &default_gates());
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(
+        problems[0].contains("commit-msg managed block missing"),
+        "{problems:?}"
+    );
+
+    // Drifted span (hand-edited run line) → drift, with the init fix named.
+    let drifted = wired.replace(
+        "run: ddl gates commit-citation {1}",
+        "run: ddl gates commit-citation",
+    );
+    assert_ne!(drifted, wired);
+    let problems = detect_lefthook_gates_problems(Some(&drifted), &default_gates());
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(
+        problems[0].contains("commit-msg managed block has drifted"),
+        "{problems:?}"
+    );
+}
+
+#[test]
+fn empty_commit_citation_omits_the_entry() {
+    // `Some("")` in GatesConfig → empty command → bare marker pair.
+    let config = crate::dot_ddl::GatesConfig {
+        commit_citation: Some(String::new()),
+        ..Default::default()
+    };
+    let commands = GateCommands::from_config(&config);
+    assert_eq!(
+        render_commit_msg_block(&commands),
+        "    # ddl:managed:start (commit-msg)\n    # ddl:managed:end (commit-msg)"
+    );
+    // Round-trip: detect sees the empty span as clean, not missing.
+    let (wired, _) = ensure_lefthook_gates(Some(COMMANDS_HOOK), &commands).unwrap();
+    assert!(detect_lefthook_gates_problems(Some(&wired), &commands).is_empty());
 }
 
 #[test]

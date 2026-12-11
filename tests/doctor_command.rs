@@ -283,11 +283,13 @@ fn git_init(path: &std::path::Path) {
 }
 
 fn wired_git_repo() -> tempfile::TempDir {
-    use dulce_de_leche::gates::{PRE_COMMIT_BLOCK, PRE_PUSH_BLOCK, ensure_gitignore_tool_dirs};
+    use dulce_de_leche::gates::{
+        COMMIT_MSG_BLOCK, PRE_COMMIT_BLOCK, PRE_PUSH_BLOCK, ensure_gitignore_tool_dirs,
+    };
     let temp = tempfile::tempdir().unwrap();
     git_init(temp.path());
     let lefthook = format!(
-        "pre-commit:\n  commands:\n{PRE_COMMIT_BLOCK}\n    bd:\n      run: bd hooks run pre-commit\n\npre-push:\n  commands:\n{PRE_PUSH_BLOCK}\n    bd:\n      run: bd hooks run pre-push\n"
+        "pre-commit:\n  commands:\n{PRE_COMMIT_BLOCK}\n    bd:\n      run: bd hooks run pre-commit\n\npre-push:\n  commands:\n{PRE_PUSH_BLOCK}\n    bd:\n      run: bd hooks run pre-push\n\ncommit-msg:\n  commands:\n{COMMIT_MSG_BLOCK}\n"
     );
     std::fs::write(temp.path().join("lefthook.yml"), &lefthook).unwrap();
     let (gitignore, _) = ensure_gitignore_tool_dirs(Some(""));

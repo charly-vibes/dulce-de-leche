@@ -543,9 +543,10 @@ fn doctor_strict_exits_zero_when_wired() {
     std::fs::write(root.join("README.md"), "# x\n\n> one\n\n## When to use\n\n## Install\n\n## Quick start\n\n## Common workflows\n\n## Commands\n\n## FAQ\n").unwrap();
     std::fs::write(root.join(".gitignore"), ".testaruda/\n.pretender/\n").unwrap();
     let lefthook = format!(
-        "pre-commit:\n  commands:\n{}\n    bd:\n      run: bd hooks run pre-commit\n\npre-push:\n  commands:\n{}\n    bd:\n      run: bd hooks run pre-push\n",
+        "pre-commit:\n  commands:\n{}\n    bd:\n      run: bd hooks run pre-commit\n\npre-push:\n  commands:\n{}\n    bd:\n      run: bd hooks run pre-push\n\ncommit-msg:\n  commands:\n{}\n",
         dulce_de_leche::gates::PRE_COMMIT_BLOCK,
-        dulce_de_leche::gates::PRE_PUSH_BLOCK
+        dulce_de_leche::gates::PRE_PUSH_BLOCK,
+        dulce_de_leche::gates::COMMIT_MSG_BLOCK
     );
     std::fs::write(root.join("lefthook.yml"), lefthook).unwrap();
     cmd.current_dir(root);
