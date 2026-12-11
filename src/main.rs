@@ -73,6 +73,9 @@ fn run(args: dulce_de_leche::cli::Args) -> dulce_de_leche::error::Result<()> {
             dulce_de_leche::cli::GatesCmd::CloseEvidence { staged } => {
                 commands::cmd_gates_close_evidence(*staged, &args)
             }
+            dulce_de_leche::cli::GatesCmd::CommitCitation { msg_file } => {
+                commands::cmd_gates_commit_citation(msg_file, &args)
+            }
         },
         Some(Commands::Doctor { fix, strict }) => commands::cmd_doctor(fix, strict, &args),
         Some(Commands::Version { check }) => commands::cmd_version(check, &args),

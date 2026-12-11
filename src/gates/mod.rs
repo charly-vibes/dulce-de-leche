@@ -23,7 +23,10 @@
 //! uses it as the single source of truth for "gates wired".
 
 mod beads;
+mod citation_scan;
+mod citation_store;
 mod close_evidence;
+mod commit_citation;
 mod detect;
 mod lefthook;
 mod run;
@@ -33,6 +36,7 @@ mod wiring;
 
 pub use beads::*;
 pub use close_evidence::*;
+pub use commit_citation::*;
 pub use detect::*;
 pub use lefthook::*;
 pub use run::*;

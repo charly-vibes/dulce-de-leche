@@ -479,6 +479,79 @@ fn print_close_evidence_human(report: &crate::gates::CloseEvidenceReport, ok: bo
     );
 }
 
+/// `ddl gates commit-citation <msg-file>` — the standalone commit-msg gate.
+///
+/// The msg-file argument matches how git commit-msg hooks pass {1}; the
+/// mechanics live in [`dulce_de_leche::gates::check_commit_citation`] and
+/// the verdict rendering in the helpers below.
+pub fn cmd_gates_commit_citation(
+    msg_file: &std::path::Path,
+    args: &crate::cli::Args,
+) -> Result<()> {
+    let msg = std::fs::read_to_string(msg_file).map_err(|e| {
+        DdlError::Other(format!(
+            "commit-citation: cannot read {}: {e}",
+            msg_file.display()
+        ))
+    })?;
+    let repo_root = crate::installer::repo_root();
+    let report = crate::gates::check_commit_citation(&repo_root, &msg);
+    if report.status == crate::gates::STATUS_FAIL {
+        print_citation_failure(&report, args.is_json());
+        std::process::exit(1);
+    }
+    print_citation_verdict(&report, args.is_json())
+}
+
+/// Render the FAIL verdict: accepted forms and nearest ids, then exit 1.
+///
+/// Human mode reports on stderr; JSON mode emits the standard error
+/// envelope on stderr so stdout keeps exactly one JSON document.
+fn print_citation_failure(report: &crate::gates::CommitCitationReport, json: bool) {
+    if json {
+        let rendered = serde_json::to_value(report)
+            .map_err(|e| DdlError::Other(e.to_string()))
+            .and_then(|data| {
+                output::json_output(
+                    crate::VERSION,
+                    false,
+                    EnvelopeKind::Error,
+                    data,
+                    vec![],
+                    vec![],
+                )
+            });
+        if let Ok(json_str) = rendered {
+            eprintln!("{json_str}");
+        }
+        return;
+    }
+    eprintln!("commit-citation: FAIL: {}", report.message);
+    eprintln!("  subject: {}", report.subject);
+}
+
+/// Render the PASS/EXEMPT verdict.
+///
+/// Human mode reports on stdout; JSON mode emits the standard info envelope
+/// on stdout.
+fn print_citation_verdict(report: &crate::gates::CommitCitationReport, json: bool) -> Result<()> {
+    if json {
+        let data = serde_json::to_value(report).map_err(|e| DdlError::Other(e.to_string()))?;
+        let json_str = output::json_output(
+            crate::VERSION,
+            true,
+            EnvelopeKind::Info,
+            data,
+            vec![],
+            vec![],
+        )?;
+        println!("{json_str}");
+        return Ok(());
+    }
+    println!("commit-citation: {}", report.message);
+    Ok(())
+}
+
 pub fn cmd_scope(args: &crate::cli::Args) -> Result<()> {
     if let Some(ddl_dir) = crate::find_ddl_dir() {
         if args.is_json() {

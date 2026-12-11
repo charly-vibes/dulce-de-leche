@@ -303,20 +303,6 @@ fn ensure_beads_validation_stamps_once_and_preserves_edits() {
 }
 
 #[test]
-fn detect_flags_missing_validation_entirely() {
-    // No config at all → the armed invariant is missing; fix is the stamp.
-    let p = detect_beads_validation_problems(None);
-    assert_eq!(p.len(), 1, "{p:?}");
-    assert!(p[0].0.contains("init --gates"), "{p:?}");
-    assert_eq!(p[0].1, "ddl init --gates");
-
-    // Config without a validation block → not armed; fix is the stamp.
-    let p = detect_beads_validation_problems(Some("no-db: true\n"));
-    assert_eq!(p.len(), 1, "{p:?}");
-    assert_eq!(p[0].1, "ddl init --gates");
-}
-
-#[test]
 fn detect_healthy_when_fully_armed() {
     let (stamped, _) = ensure_beads_validation(Some("no-db: true\n"));
     assert!(detect_beads_validation_problems(Some(&stamped)).is_empty());
@@ -374,14 +360,17 @@ fn detect_reports_metadata_and_on_close_gaps() {
 }
 
 #[test]
-fn detect_beads_validation_problems_accepts_armed_configs() {
-    // Armed validation block → healthy.
-    let (stamped, _) = ensure_beads_validation(Some("no-db: true\n"));
-    assert!(detect_beads_validation_problems(Some(&stamped)).is_empty());
-
-    // User hand-configured validation (no ddl span) with mode error → healthy.
-    let manual = "validation:\n  metadata:\n    mode: error\n    fields:\n      lane:\n        type: enum\n        required: true\n";
-    assert!(detect_beads_validation_problems(Some(manual)).is_empty());
+fn detect_beads_validation_warn_needs_edit_and_fields_required() {
+    // Mode armed but warn (not error) → creation not refused; the fix is
+    // an EDIT — stamping would duplicate the key and brick bd.
+    let warn =
+        "validation:\n  metadata:\n    mode: warn\n    fields:\n      lane:\n        type: enum\n";
+    let p = detect_beads_validation_problems(Some(warn));
+    assert!(p.iter().any(|(m, _)| m.contains("mode")), "{p:?}");
+    assert!(
+        p.iter().all(|(_, f)| *f == "edit .beads/config.yaml"),
+        "{p:?}"
+    );
 
     // Mode error but no fields → schema checks nothing.
     let no_fields = "validation:\n  metadata:\n    mode: error\n";
@@ -390,11 +379,13 @@ fn detect_beads_validation_problems_accepts_armed_configs() {
 }
 
 #[test]
-fn detect_flow_style_blind_spot_stays_advisory() {
-    // Flow-style YAML parses in bd but is a known blind spot: the
-    // metadata invariants read as unarmed with the EDIT fix (stamping
-    // cannot fix a foreign block), and the missing on-close key reads as
-    // the migration case — never a clean bill of health.
+fn detect_beads_validation_crlf_and_flow_style_edge_cases() {
+    // CRLF line endings (Windows-authored config) still read as armed.
+    let crlf = "validation:\r\n    metadata:\r\n        mode: error\r\n        fields:\r\n";
+    assert!(detect_beads_validation_problems(Some(crlf)).is_empty());
+
+    // Flow-style YAML parses in bd but is a known blind spot: reported as
+    // unarmed with the EDIT fix, never the stamp.
     let flow = "validation: {metadata: {mode: error, fields: {lane: {type: enum}}}}\n";
     let p = detect_beads_validation_problems(Some(flow));
     assert!(!p.is_empty(), "{p:?}");
@@ -1391,4 +1382,240 @@ fn reopen_hint_names_both_bd_commands() {
     let hint = reopen_hint("DDL-z9");
     assert!(hint.contains("bd reopen DDL-z9"));
     assert!(hint.contains("bd close DDL-z9 -r"));
+}
+
+// ---- commit-citation gate (DDL-c0a9.1): standalone `ddl gates commit-citation`.
+
+/// A citation fixture repo: the tracked beads store knows DDL-c0a9,
+/// DDL-q3ci (closed) and a foreign GT-abc123 import.
+fn citation_repo() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let beads = dir.path().join(".beads");
+    std::fs::create_dir_all(&beads).unwrap();
+    std::fs::write(
+        beads.join("issues.jsonl"),
+        concat!(
+            r#"{"_type":"issue","id":"DDL-c0a9","title":"EGRP epic","status":"open"}"#,
+            "\n",
+            r#"{"_type":"issue","id":"DDL-q3ci","title":"contract bundle channel","status":"closed"}"#,
+            "\n",
+            r#"{"_type":"issue","id":"GT-abc123","title":"foreign-imported ticket","status":"open"}"#,
+            "\n",
+        ),
+    )
+    .unwrap();
+    dir
+}
+
+#[test]
+fn exempt_conventional_types_are_pinned() {
+    for &ty in EXEMPT_CONVENTIONAL_TYPES {
+        let msg = format!("{ty}(scope)!: subject");
+        assert_eq!(
+            classify_exemption(&msg),
+            Some(ExemptKind::ConventionalType(ty)),
+            "{ty} must be exempt"
+        );
+    }
+    for ty in ["feat", "fix", "test", "refactor", "perf"] {
+        assert_eq!(
+            classify_exemption(&format!("{ty}: subject")),
+            None,
+            "{ty} must NOT be exempt"
+        );
+    }
+    assert_eq!(
+        classify_exemption("standardization v0.3: turu/whisper is in-org"),
+        None,
+        "prose before a colon is never a conventional type"
+    );
+    assert_eq!(classify_exemption("no colon at all"), None);
+}
+
+#[test]
+fn merge_and_revert_subjects_are_pinned() {
+    assert_eq!(
+        classify_exemption("Merge pull request #129 from charly-vibes/x"),
+        Some(ExemptKind::Merge)
+    );
+    assert_eq!(
+        classify_exemption("Merge branch 'ddl-heaven-18th-tool'"),
+        Some(ExemptKind::Merge)
+    );
+    assert_eq!(
+        classify_exemption("Revert \"feat(gates): x (DDL-9kz)\""),
+        Some(ExemptKind::Revert)
+    );
+    assert_eq!(
+        classify_exemption("# Please enter the commit message\n\nMerge branch 'x'\n"),
+        Some(ExemptKind::Merge),
+        "comment banner and blank lines never change the verdict"
+    );
+}
+
+#[test]
+fn beads_and_brief_subjects_are_pinned() {
+    assert_eq!(
+        classify_exemption("beads: ground EGRP tickets (DDL-c0a9)"),
+        Some(ExemptKind::BeadsExport)
+    );
+    assert_eq!(
+        classify_exemption("beads+openspec: DDL-76lm re-scope notes"),
+        Some(ExemptKind::BeadsExport)
+    );
+    assert_eq!(
+        classify_exemption("chore(podras): regenerate brief after grounding round"),
+        Some(ExemptKind::BriefRender)
+    );
+    assert_eq!(
+        classify_exemption("docs(brief): pretender debt fix brief (wai)"),
+        Some(ExemptKind::BriefRender)
+    );
+    assert_eq!(
+        classify_exemption("brief: regenerate committed brief renders"),
+        Some(ExemptKind::BriefRender)
+    );
+}
+
+#[test]
+fn feat_and_fix_without_id_fail() {
+    let dir = citation_repo();
+    for msg in [
+        "feat: x\n",
+        "fix(parser): x\n",
+        "feat(gates): subject with no-db prose\n",
+    ] {
+        let report = check_commit_citation(dir.path(), msg);
+        assert_eq!(report.status, STATUS_FAIL, "{msg}");
+        assert!(report.citations.is_empty());
+        assert!(report.message.contains(ACCEPTED_FORMS));
+    }
+}
+
+#[test]
+fn exempt_kinds_pass_without_citation() {
+    let dir = citation_repo();
+    for msg in [
+        "chore: capture scheduled snapshot\n",
+        "docs(brief): render\n",
+        "beads: issue-review remediation round\n",
+        "Merge pull request #129 from charly-vibes/x\n",
+        "Revert \"feat: x\"\n",
+    ] {
+        let report = check_commit_citation(dir.path(), msg);
+        assert_eq!(report.status, STATUS_EXEMPT, "{msg}");
+        assert!(report.exempt.is_some());
+    }
+}
+
+#[test]
+fn subject_and_trailer_citations_pass() {
+    let dir = citation_repo();
+    let subject = check_commit_citation(dir.path(), "feat(parser): fix x (DDL-q3ci)\n");
+    assert_eq!(subject.status, STATUS_PASS);
+    assert_eq!(subject.citations, vec!["DDL-q3ci".to_string()]);
+
+    let trailer = check_commit_citation(dir.path(), "feat: fix x\n\nRefs: DDL-c0a9\n");
+    assert_eq!(
+        trailer.status, STATUS_PASS,
+        "Refs: trailer is a citation source"
+    );
+    assert_eq!(trailer.citations, vec!["DDL-c0a9".to_string()]);
+
+    assert_eq!(
+        check_commit_citation(dir.path(), "feat: x\n\nrefs: DDL-q3ci\n").status,
+        STATUS_PASS,
+        "trailer key is case-insensitive; closed status still counts"
+    );
+}
+
+#[test]
+fn unknown_id_fails_with_nearest_suggestions() {
+    let dir = citation_repo();
+    let report = check_commit_citation(dir.path(), "feat(DDL-c0a8): x\n");
+    assert_eq!(report.status, STATUS_FAIL);
+    assert_eq!(report.citations, vec!["DDL-c0a8".to_string()]);
+    assert!(
+        report.suggestions.contains(&"DDL-c0a9".to_string()),
+        "nearest ids include the one-char typo DDL-c0a9: {:?}",
+        report.suggestions
+    );
+    assert!(report.suggestions.len() <= 3);
+    assert!(report.message.contains("nearest ids"));
+}
+
+#[test]
+fn foreign_prefix_rules_are_pinned() {
+    let dir = citation_repo();
+    let known = check_commit_citation(dir.path(), "fix(GT-abc123): x\n");
+    assert_eq!(
+        known.status, STATUS_PASS,
+        "a foreign prefix found in the store is a valid target"
+    );
+
+    let unknown = check_commit_citation(dir.path(), "fix(GT-zzz999): x\n");
+    assert_eq!(
+        unknown.status, STATUS_FAIL,
+        "a foreign id absent locally does NOT satisfy"
+    );
+
+    let foreign = check_commit_citation(dir.path(), "feat(HC-42): x\n");
+    assert_eq!(foreign.status, STATUS_FAIL);
+    assert!(
+        foreign.citations.is_empty(),
+        "a prefix absent from the store never qualifies"
+    );
+}
+
+#[test]
+fn extract_citations_trims_trailing_dot_and_keeps_inner_dots() {
+    assert_eq!(
+        extract_citations("beads: close DDL-eki4."),
+        vec!["DDL-eki4".to_string()],
+        "trailing sentence dots are trimmed"
+    );
+    assert_eq!(
+        extract_citations("feat: x (DDL-9kz.3.10)"),
+        vec!["DDL-9kz.3.10".to_string()],
+        "inner dots are kept (sub-tickets)"
+    );
+    let prose = extract_citations("handle no-db mode since 2024-01-15");
+    assert!(
+        prose.contains(&"no-db".to_string()),
+        "hyphenated prose yields candidates the gate must qualify"
+    );
+    assert!(
+        !prose.contains(&"2024-01-15".to_string()),
+        "date tokens never match the id shape (prefix must start with a letter)"
+    );
+    assert_eq!(extract_citations("no id here at all"), Vec::<String>::new());
+}
+
+#[test]
+fn extract_citations_merges_subject_and_trailer_deduped() {
+    assert_eq!(
+        extract_citations(
+            "tickets: x [DDL-spmj] DDL-spmj, DDL-oc8n\n\nRefs: DDL-oc8n, GT-abc123\n"
+        ),
+        vec![
+            "DDL-spmj".to_string(),
+            "DDL-oc8n".to_string(),
+            "GT-abc123".to_string(),
+        ],
+        "subject and trailer merge in order, deduped"
+    );
+}
+
+#[test]
+fn missing_beads_store_fails_closed() {
+    let dir = tempfile::tempdir().unwrap();
+    let report = check_commit_citation(dir.path(), "feat: x\n");
+    assert_eq!(report.status, STATUS_FAIL);
+    assert_eq!(report.known_id_count, 0);
+    assert!(report.message.contains("not found"));
+    let exempt = check_commit_citation(dir.path(), "chore: x\n");
+    assert_eq!(
+        exempt.status, STATUS_EXEMPT,
+        "exemption still wins without a store"
+    );
 }

@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-11",
-    "generated_at": "2026-12-11T21:24:19.784430094Z",
+    "generated_at": "2026-12-11T21:27:55.642396039Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-11T21:23:45Z",
+        "observed_at": "2026-12-11T21:24:20Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -344,6 +344,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "b019d31a3ce535eb2ea92f82ba12e3841d7152e7",
+        "committed_at": "2026-12-11T21:24:20Z",
+        "subject": "merge: DDL-myoo close-evidence gate + shared reason classifier",
+        "outcome": null
+      },
+      {
         "sha": "8f7d8697f2cc886f4c258699aeee180e19abf66c",
         "committed_at": "2026-12-11T21:23:45Z",
         "subject": "merge: DDL-c0a9.21 bd-native on-close stamp + additive migration",
@@ -356,21 +362,15 @@
         "outcome": null
       },
       {
+        "sha": "792213600675ef8011bdb3e9307142629b7cd38c",
+        "committed_at": "2026-12-11T21:03:34Z",
+        "subject": "fix(gates): missing close_reason key yields MissingReason, not Insufficient (DDL-myoo)",
+        "outcome": null
+      },
+      {
         "sha": "390e3b456036b385cda20a08587dd5179c70a336",
         "committed_at": "2026-12-11T21:01:36Z",
         "subject": "fix(test): import CommandFactory for derived ALL_COMMANDS check (DDL-tloe)",
-        "outcome": null
-      },
-      {
-        "sha": "480ac7953e822a46bb19d43d80bed35797422626",
-        "committed_at": "2026-12-11T21:01:35Z",
-        "subject": "test(beads): record inited tools in fixture manifest (DDL-c0a9.21)",
-        "outcome": null
-      },
-      {
-        "sha": "75097f8c6c1573f6ad251caef71c8212bc45719b",
-        "committed_at": "2026-12-11T20:48:02Z",
-        "subject": "feat(gates): stamp on-close close-gate into beads validation span (DDL-c0a9.21)",
         "outcome": null
       }
     ],
@@ -399,8 +399,8 @@
         "recent": 195
       }
     },
-    "head_sha": "8f7d8697f2cc886f4c258699aeee180e19abf66c",
-    "source_hash": "6bce925ca82bfdb3dd809e9f53e1269a24c8f537e5bcb40944b1724edb160dda",
+    "head_sha": "b019d31a3ce535eb2ea92f82ba12e3841d7152e7",
+    "source_hash": "dd8041b4c74b2b6ef3e43ed6e8be74ebeef93d5344bf9b194c10b9a6afc55076",
     "warnings": []
   },
   "warnings": [],

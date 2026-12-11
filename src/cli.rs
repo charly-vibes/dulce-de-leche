@@ -52,6 +52,15 @@ pub enum GatesCmd {
         #[arg(long, required = true)]
         staged: bool,
     },
+
+    /// Validate a commit message's ticket citation against the tracked
+    /// beads store — the standalone commit-msg gate (DDL-c0a9.1)
+    #[command(after_help = "Examples:\n  ddl gates commit-citation .git/COMMIT_EDITMSG")]
+    CommitCitation {
+        /// Commit message file (git commit-msg hooks pass it as {1})
+        #[arg(value_name = "MSG_FILE")]
+        msg_file: std::path::PathBuf,
+    },
 }
 
 /// dulce-de-leche (ddl) — orchestrate the charly-vibes tool ecosystem.
