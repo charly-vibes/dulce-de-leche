@@ -479,9 +479,11 @@ fn print_gate_envelope(handle: crate::gates::RunHandle, exit_code: Option<i32>) 
 /// closes. The classifier and HEAD-vs-index diff live in
 /// [`dulce_de_leche::gates`] (`scan_staged_closes`); this layer renders
 /// human/JSON and owns the exit code — exit 1 when any newly closed
-/// ticket lacks evidence, 0 otherwise. The envelope-level `ok` stays
-/// true (the command ran and reported); the machine verdict is
-/// `data.ok`, mirroring `setup_json_report`.
+/// ticket lacks evidence OR any newly created bug lacks provenance
+/// (DDL-c0a9.2: both families must pass, additive over the same staged
+/// blob). The envelope-level `ok` stays true (the command ran and
+/// reported); the machine verdict is `data.ok`, mirroring
+/// `setup_json_report`.
 pub fn cmd_gates_close_evidence(staged: bool, args: &crate::cli::Args) -> Result<()> {
     let repo_root = crate::installer::repo_root();
     if repo_root.as_os_str() == std::ffi::OsStr::new(".") {
@@ -490,7 +492,7 @@ pub fn cmd_gates_close_evidence(staged: bool, args: &crate::cli::Args) -> Result
         ));
     }
     let report = crate::gates::scan_staged_closes(&repo_root)?;
-    let ok = report.offenders.is_empty();
+    let ok = report.offenders.is_empty() && report.bug_provenance.offenders.is_empty();
     if args.is_json() {
         print_close_evidence_envelope(staged, &report, ok)?;
     } else {
@@ -503,9 +505,9 @@ pub fn cmd_gates_close_evidence(staged: bool, args: &crate::cli::Args) -> Result
 }
 
 /// The `gates close-evidence` JSON envelope: staged flags, the count of
-/// newly closed tickets inspected, and one structured offender per
-/// evidence-free close (no nulls inside `data`, per the envelope
-/// contract).
+/// newly closed tickets inspected, one structured offender per
+/// evidence-free close, and the new-bug provenance family (no nulls
+/// inside `data`, per the envelope contract).
 fn print_close_evidence_envelope(
     staged: bool,
     report: &crate::gates::CloseEvidenceReport,
@@ -522,6 +524,7 @@ fn print_close_evidence_envelope(
         "checked": report.checked,
         "ok": ok,
         "offenders": report.offenders,
+        "bug_provenance": report.bug_provenance,
     });
     let json_str = output::json_output(crate::VERSION, true, kind, data, vec![], vec![])?;
     println!("{json_str}");
@@ -529,7 +532,8 @@ fn print_close_evidence_envelope(
 }
 
 /// Human report: every offending id + title + reason + fix hint, or a
-/// one-line pass.
+/// one-line pass. Both families render under the same verdict; the
+/// provenance family (DDL-c0a9.2) gets its own block.
 fn print_close_evidence_human(report: &crate::gates::CloseEvidenceReport, ok: bool) {
     println!(
         "gates close-evidence: {} newly closed ticket(s) in the staged .beads/issues.jsonl",
@@ -537,28 +541,70 @@ fn print_close_evidence_human(report: &crate::gates::CloseEvidenceReport, ok: bo
     );
     if ok {
         println!("  ✓ all closes carry evidence");
+        if report.bug_provenance.checked > 0 {
+            println!(
+                "  ✓ {} new bug(s) carry provenance",
+                report.bug_provenance.checked
+            );
+        }
         return;
     }
     for offender in &report.offenders {
-        println!("  ✗ {} — {}", offender.id, offender.title);
-        if offender.reason.is_empty() {
-            println!(
-                "      reason: <missing close_reason key> ({})",
-                offender.gap.label()
-            );
-        } else {
-            println!(
-                "      reason: {:?} ({})",
-                offender.reason,
-                offender.gap.label()
-            );
-        }
-        println!("      fix: {}", offender.hint);
+        print_close_offender(offender);
+    }
+    print_bug_provenance_human(&report.bug_provenance);
+    println!(
+        "close-evidence failed: {} offending close(s), {} provenance offender(s) — commit blocked",
+        report.offenders.len(),
+        report.bug_provenance.offenders.len()
+    );
+}
+
+/// One close-evidence offender row (DDL-myoo shape, unchanged).
+fn print_close_offender(offender: &crate::gates::CloseOffender) {
+    println!("  ✗ {} — {}", offender.id, offender.title);
+    if offender.reason.is_empty() {
+        println!(
+            "      reason: <missing close_reason key> ({})",
+            offender.gap.label()
+        );
+    } else {
+        println!(
+            "      reason: {:?} ({})",
+            offender.reason,
+            offender.gap.label()
+        );
+    }
+    println!("      fix: {}", offender.hint);
+}
+
+/// The provenance family's block: one row per offending field, with the
+/// reason naming the offending id + field and the `bd update` fix.
+fn print_bug_provenance_human(report: &crate::gates::BugProvenanceReport) {
+    if report.offenders.is_empty() {
+        return;
     }
     println!(
-        "close-evidence failed: {} offending close(s) — commit blocked",
+        "  new-bug provenance: {} newly created bug(s) inspected, {} offending field(s)",
+        report.checked,
         report.offenders.len()
     );
+    for offender in &report.offenders {
+        println!("  ✗ {} — {}", offender.id, offender.title);
+        let value = if offender.value.is_empty() {
+            "<absent>".to_string()
+        } else {
+            format!("{:?}", offender.value)
+        };
+        println!(
+            "      {}: {} ({})",
+            offender.field,
+            value,
+            offender.verdict.label()
+        );
+        println!("      why: {}", offender.reason);
+        println!("      fix: {}", offender.hint);
+    }
 }
 
 /// `ddl gates commit-citation <msg-file>` — the standalone commit-msg gate.

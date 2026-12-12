@@ -1992,6 +1992,225 @@ fn reopen_hint_names_both_bd_commands() {
     assert!(hint.contains("bd close DDL-z9 -r"));
 }
 
+// ---- new-bug provenance gate (DDL-c0a9.2): found_by + escaped_from.
+
+use super::close_evidence::{FIELD_ESCAPED_FROM, FIELD_FOUND_BY, ProvenanceVerdict};
+
+/// One bug record line (`metadata` omitted when `None`).
+fn bug_line(id: &str, metadata: Option<serde_json::Value>) -> String {
+    let mut record = serde_json::json!({
+        "_type": "issue", "id": id, "title": "a bug", "status": "open",
+        "issue_type": "bug",
+    });
+    if let Some(meta) = metadata {
+        record["metadata"] = meta;
+    }
+    record.to_string()
+}
+
+/// One non-bug record line.
+fn typed_line(id: &str, issue_type: &str) -> String {
+    serde_json::json!({
+        "_type": "issue", "id": id, "title": "x", "status": "open",
+        "issue_type": issue_type,
+    })
+    .to_string()
+}
+
+#[test]
+fn provenance_checks_only_bugs_created_in_this_commit() {
+    let old = format!("{}\n", bug_line("DDL-old", None));
+    let new = format!(
+        "{}\n{}\n{}\n{}\n",
+        bug_line("DDL-old", None),
+        typed_line("DDL-t1", "task"),
+        typed_line("DDL-e1", "epic"),
+        bug_line("DDL-new", None),
+    );
+    let report = scan_new_bug_provenance(&old, &new);
+    // The pre-existing bug and the non-bug records are skipped; only the
+    // newly created bug is inspected — and it misses both fields.
+    assert_eq!(report.checked, 1);
+    assert_eq!(report.offenders.len(), 2);
+    assert_eq!(report.offenders[0].id, "DDL-new");
+    assert_eq!(report.offenders[0].field, FIELD_FOUND_BY);
+    assert_eq!(
+        report.offenders[0].verdict,
+        ProvenanceVerdict::MissingProvenance
+    );
+    assert_eq!(report.offenders[1].field, FIELD_ESCAPED_FROM);
+}
+
+#[test]
+fn first_commit_makes_every_staged_bug_new() {
+    let new = format!("{}\n{}\n", bug_line("DDL-a", None), bug_line("DDL-b", None));
+    let report = scan_new_bug_provenance("", &new);
+    assert_eq!(report.checked, 2);
+    assert_eq!(report.offenders.len(), 4);
+}
+
+#[test]
+fn found_by_accepts_every_declared_value() {
+    for value in FOUND_BY_VALUES {
+        let new = format!(
+            "{}\n",
+            bug_line(
+                "DDL-n",
+                Some(serde_json::json!({"found_by": value, "escaped_from": "none"})),
+            )
+        );
+        let report = scan_new_bug_provenance("", &new);
+        assert_eq!(report.offenders, vec![], "found_by={value}");
+    }
+}
+
+#[test]
+fn found_by_outside_the_enum_is_invalid() {
+    let new = format!(
+        "{}\n",
+        bug_line(
+            "DDL-n",
+            Some(serde_json::json!({"found_by": "dog", "escaped_from": "none"})),
+        )
+    );
+    let report = scan_new_bug_provenance("", &new);
+    assert_eq!(report.offenders.len(), 1);
+    let offender = &report.offenders[0];
+    assert_eq!(offender.field, FIELD_FOUND_BY);
+    assert_eq!(
+        offender.verdict,
+        ProvenanceVerdict::InvalidProvenance,
+        "value: {offender:?}"
+    );
+    assert_eq!(offender.value, "dog");
+    assert!(offender.reason.contains("DDL-n") && offender.reason.contains("dog"));
+    assert!(
+        offender
+            .hint
+            .contains("bd update DDL-n --set-metadata found_by=")
+    );
+}
+
+#[test]
+fn escaped_from_accepts_none_unknown_and_closed_ids() {
+    // `none` and `unknown` pass without a reference…
+    for value in ["none", "unknown"] {
+        let new = format!(
+            "{}\n",
+            bug_line(
+                "DDL-n",
+                Some(serde_json::json!({"found_by": "gate", "escaped_from": value})),
+            )
+        );
+        let report = scan_new_bug_provenance("", &new);
+        assert_eq!(report.offenders, vec![], "escaped_from={value}");
+    }
+    // …and a DDL-<id> reference passes when the staged export closes it —
+    // including a ticket closed in this very commit.
+    let new = format!(
+        "{}\n{}\n",
+        serde_json::json!({
+            "_type": "issue", "id": "DDL-sink", "title": "t",
+            "status": "closed", "issue_type": "task",
+        }),
+        bug_line(
+            "DDL-n",
+            Some(serde_json::json!({"found_by": "canary", "escaped_from": "DDL-sink"})),
+        ),
+    );
+    let report = scan_new_bug_provenance("", &new);
+    assert_eq!(report.offenders, vec![], "{report:?}");
+}
+
+#[test]
+fn escaped_from_open_or_absent_ids_are_invalid() {
+    for (escaped, staged) in [
+        // An open ticket in the staged export.
+        ("DDL-open", "open"),
+        // An id the staged export does not contain at all — fail closed.
+        ("DDL-absent", ""),
+    ] {
+        let new = format!(
+            "{}\n{}\n{}\n",
+            serde_json::json!({
+                "_type": "issue", "id": "DDL-open", "title": "t",
+                "status": "open", "issue_type": "task",
+            }),
+            staged,
+            bug_line(
+                "DDL-n",
+                Some(serde_json::json!({"found_by": "gate", "escaped_from": escaped})),
+            ),
+        );
+        let report = scan_new_bug_provenance("", &new);
+        assert_eq!(report.offenders.len(), 1, "escaped_from={escaped}");
+        assert_eq!(report.offenders[0].field, FIELD_ESCAPED_FROM);
+        assert_eq!(
+            report.offenders[0].verdict,
+            ProvenanceVerdict::InvalidProvenance
+        );
+        assert!(report.offenders[0].reason.contains(escaped));
+    }
+}
+
+#[test]
+fn escaped_from_outside_the_value_set_is_invalid() {
+    // Not none/unknown and not a DDL-<id>: outside the enum by shape.
+    for value in ["irc", "ddl-open", "DDL-OPEN", "DDL-", "DDL-a1 "] {
+        let new = format!(
+            "{}\n",
+            bug_line(
+                "DDL-n",
+                Some(serde_json::json!({"found_by": "gate", "escaped_from": value})),
+            )
+        );
+        let report = scan_new_bug_provenance("", &new);
+        assert_eq!(report.offenders.len(), 1, "escaped_from={value:?}");
+        assert_eq!(
+            report.offenders[0].verdict,
+            ProvenanceVerdict::InvalidProvenance
+        );
+    }
+}
+
+#[test]
+fn non_string_metadata_values_are_invalid_not_missing() {
+    let new = format!(
+        "{}\n",
+        bug_line(
+            "DDL-n",
+            Some(serde_json::json!({"found_by": 7, "escaped_from": true})),
+        )
+    );
+    let report = scan_new_bug_provenance("", &new);
+    assert_eq!(report.offenders.len(), 2, "{report:?}");
+    assert!(
+        report
+            .offenders
+            .iter()
+            .all(|o| o.verdict == ProvenanceVerdict::InvalidProvenance)
+    );
+}
+
+#[test]
+fn metadata_null_and_missing_object_read_as_absent() {
+    for metadata in [
+        None,
+        Some(serde_json::json!({"found_by": null, "escaped_from": null})),
+        Some(serde_json::json!("not-an-object")),
+    ] {
+        let new = format!("{}\n", bug_line("DDL-n", metadata));
+        let report = scan_new_bug_provenance("", &new);
+        assert_eq!(report.offenders.len(), 2, "{report:?}");
+        assert!(
+            report
+                .offenders
+                .iter()
+                .all(|o| o.verdict == ProvenanceVerdict::MissingProvenance)
+        );
+    }
+}
+
 // ---- commit-citation gate (DDL-c0a9.1): standalone `ddl gates commit-citation`.
 
 /// A citation fixture repo: the tracked beads store knows DDL-c0a9,

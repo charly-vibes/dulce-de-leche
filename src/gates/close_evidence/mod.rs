@@ -14,6 +14,10 @@
 //!   HEAD vs the index; only tickets transitioning to closed in this
 //!   commit are checked (legacy closes are never re-checked; a first
 //!   commit — no HEAD — checks every closed record in the index)
+//! - [`provenance`]: the new-bug provenance family (DDL-c0a9.2) over the
+//!   same staged diff — bugs CREATED in this commit must declare
+//!   `found_by` and `escaped_from`; pre-existing bugs are never
+//!   back-filled
 //! - the report: offending id + title + gap + a `bd reopen`/`bd close -r`
 //!   fix hint; the command layer (src/commands) renders human/JSON and
 //!   owns the exit code, per the gates-run split
@@ -23,11 +27,16 @@
 //! hook-exact — it sees precisely what the commit will contain.
 
 mod classify;
+mod provenance;
 mod scan;
 
 pub use classify::{
     CloseEvidence, EvidenceGap, EvidenceVia, VAGUE_WORDS, classify_reason, classify_with,
     sha_candidates, sha_resolves_in_repo,
+};
+pub use provenance::{
+    BugProvenanceReport, ESCAPED_NONE, ESCAPED_UNKNOWN, FIELD_ESCAPED_FROM, FIELD_FOUND_BY,
+    FOUND_BY_VALUES, ProvenanceOffender, ProvenanceVerdict, scan_new_bug_provenance,
 };
 pub use scan::{
     BeadRecord, CloseEvidenceReport, CloseOffender, ISSUES_JSONL, parse_issues, reopen_hint,
