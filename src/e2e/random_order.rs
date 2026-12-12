@@ -9,10 +9,11 @@
 //! the seed comes from OS entropy.
 //!
 //! Responsibilities:
-//! - detect the cargo and pytest runners from repo evidence, never config
-//!   (D3): `Cargo.toml`; `pytest.ini` / `conftest.py` / `pyproject.toml`
-//!   `[tool.pytest.ini_options]` / `setup.cfg` `[tool:pytest]` (the cargo
-//!   mechanisms live in `random_order_cargo.rs`)
+//! - detect the suite runners from repo evidence, never config (D3):
+//!   `Cargo.toml`; pytest config sites (`pytest.ini` / `conftest.py` /
+//!   `pyproject.toml` `[tool.pytest.ini_options]` / `setup.cfg`
+//!   `[tool:pytest]`); vitest / bun / julia per the `random_order_runners`
+//!   table (the cargo mechanisms live in `random_order_cargo.rs`)
 //! - pytest: `python3 -m pytest -p randomly --randomly-seed=<seed>`;
 //!   pytest-randomly absent → fail with the remediation (fail-closed, D7:
 //!   the probe cannot verify the invariant otherwise, never a fake pass)
@@ -31,6 +32,9 @@ use std::process::Command;
 use std::time::Duration;
 
 use super::random_order_cargo::run_cargo;
+use super::random_order_runners::{
+    detect_bun, detect_julia, detect_vitest, run_bun, run_julia, run_vitest,
+};
 
 /// Mechanism name recorded in the envelope (D7) — the string the wai
 /// Arbiter keys on; never reword it.
@@ -107,16 +111,23 @@ fn run_runner(runner: Runner, repo_root: &Path, seed: u64, budget: Duration) -> 
     match runner {
         Runner::Cargo => run_cargo(repo_root, seed, budget),
         Runner::Pytest => run_pytest(repo_root, seed, budget),
+        Runner::Vitest => run_vitest(repo_root, seed, budget),
+        Runner::Bun => run_bun(repo_root, seed, budget),
+        Runner::Julia => run_julia(repo_root, seed, budget),
     }
 }
 
-/// A runner detected in the repo (D3) — slice 1 covers cargo + pytest;
-/// DDL-c0a9.17 extends the table (vitest/bun, julia) without touching
-/// this interface.
+/// A runner detected in the repo (D3) — one variant per supported
+/// runner; the cargo and pytest halves live in `random_order.rs` /
+/// `random_order_cargo.rs`, the vitest/bun/julia half (DDL-c0a9.17) in
+/// `random_order_runners.rs`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Runner {
     Cargo,
     Pytest,
+    Vitest,
+    Bun,
+    Julia,
 }
 
 impl Runner {
@@ -125,17 +136,24 @@ impl Runner {
         match self {
             Runner::Cargo => "cargo",
             Runner::Pytest => "pytest",
+            Runner::Vitest => "vitest",
+            Runner::Bun => "bun",
+            Runner::Julia => "julia",
         }
     }
 }
 
-/// D3 detection: evidence off repo files, never config.
+/// D3 detection: evidence off repo files, never config — the toolchain
+/// binaries are host state, surfaced by each runner at run time.
 pub(crate) fn detect_runners(repo_root: &Path) -> Vec<Runner> {
     let cargo = repo_root.join("Cargo.toml").is_file();
     let pytest = detect_pytest(repo_root);
     let candidates = [
         cargo.then_some(Runner::Cargo),
         pytest.then_some(Runner::Pytest),
+        detect_vitest(repo_root).then_some(Runner::Vitest),
+        detect_bun(repo_root).then_some(Runner::Bun),
+        detect_julia(repo_root).then_some(Runner::Julia),
     ];
     candidates.into_iter().flatten().collect()
 }

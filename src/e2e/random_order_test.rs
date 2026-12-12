@@ -10,11 +10,18 @@
 
 use super::random_order::*;
 use super::random_order_cargo::*;
+use super::random_order_runners::detect_vitest;
 use super::*;
 use crate::dot_ddl::E2eConfig;
 
-/// Test helper: write a fixture file, panicking with the path on failure.
+/// Test helper: write a fixture file (creating parents), panicking with
+/// the path on failure.
 fn write(path: &std::path::Path, contents: &str) {
+    if let Some(parent) = path.parent()
+        && let Err(error) = std::fs::create_dir_all(parent)
+    {
+        panic!("fixture dir {parent:?} failed: {error}");
+    }
     if let Err(error) = std::fs::write(path, contents) {
         panic!("fixture write {path:?} failed: {error}");
     }
@@ -146,6 +153,71 @@ fn pyproject_without_pytest_section_is_not_a_pytest_runner() {
     );
     let detected = detect_runners(dir.path());
     assert!(detected.is_empty(), "no pytest section, no runner");
+}
+
+#[test]
+fn vitest_detection_follows_the_design_table() {
+    let dir = temp_dir();
+    let path = dir.path();
+    assert!(!detect_vitest(path), "an empty repo does not run vitest");
+    write(&path.join("node_modules/.bin/vitest"), "#!/bin/sh\n");
+    assert!(
+        detect_vitest(path),
+        "the installed local runner is evidence"
+    );
+    let dir = temp_dir();
+    write(
+        &dir.path().join("package.json"),
+        r#"{"devDependencies": {"vitest": "^4.0.0"}}"#,
+    );
+    assert!(
+        detect_vitest(dir.path()),
+        "a devDependencies declaration is evidence"
+    );
+    let dir = temp_dir();
+    write(
+        &dir.path().join("package.json"),
+        r#"{"devDependencies": {"@vitest/ui": "^4.0.0"}}"#,
+    );
+    assert!(
+        !detect_vitest(dir.path()),
+        "similarly named packages are not vitest"
+    );
+}
+
+#[test]
+fn bun_and_julia_detection_follow_the_design_table() {
+    let dir = temp_dir();
+    write(&dir.path().join("bunfig.toml"), "[test]\n");
+    write(&dir.path().join("Project.toml"), "[deps]\n");
+    assert_eq!(
+        detect_runners(dir.path()),
+        vec![Runner::Bun, Runner::Julia],
+        "bun config and the julia manifest are evidence"
+    );
+    let dir = temp_dir();
+    write(&dir.path().join("bun.lockb"), "");
+    assert_eq!(
+        detect_runners(dir.path()),
+        vec![Runner::Bun],
+        "the lockfile is evidence"
+    );
+}
+
+#[test]
+fn the_runner_table_orders_the_detection_matrix() {
+    let dir = temp_dir();
+    let path = dir.path();
+    write(
+        &path.join("package.json"),
+        r#"{"devDependencies": {"vitest": "^4.0.0"}}"#,
+    );
+    write(&path.join("bun.lockb"), "");
+    write(&path.join("Project.toml"), "[deps]\n");
+    assert_eq!(
+        detect_runners(path),
+        vec![Runner::Vitest, Runner::Bun, Runner::Julia]
+    );
 }
 
 #[test]
