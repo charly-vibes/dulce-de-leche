@@ -26,6 +26,13 @@ pub struct GatesConfig {
     /// entry even when a render is committed.
     #[serde(default)]
     pub brief_drift: Option<String>,
+    /// Command for the `ddl-commit-citation` commit-msg hook entry
+    /// (commit-citation gate, DDL-c0a9.13). Absent (`None`) uses the
+    /// shipped default (`ddl gates commit-citation {1}`); `Some("")`
+    /// omits the entry entirely. Coexists with bd's `prepare-commit-msg`
+    /// hook (agent trailers) — different git hook events, no conflict.
+    #[serde(default)]
+    pub commit_citation: Option<String>,
 }
 
 /// ddl's own configuration, written to `.ddl/config.toml`.
@@ -200,6 +207,7 @@ impl genesis::config::ConfigFile for DdlConfig {
             ("gates.ah_check", &self.gates.ah_check),
             ("gates.pretender_gate", &self.gates.pretender_gate),
             ("gates.spk_lint", &self.gates.spk_lint),
+            ("gates.commit_citation", &self.gates.commit_citation),
         ] {
             self.warn_multiline_command(field, value.as_deref(), &mut results);
         }

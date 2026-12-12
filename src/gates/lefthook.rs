@@ -60,6 +60,13 @@ pub const DEFAULT_AH_CHECK: &str = "ah check";
 pub const DEFAULT_PRETENDER_GATE: &str = "pretender check --staged --mode gate";
 /// Shipped default for the `ddl-spk-lint` hook entry.
 pub const DEFAULT_SPK_LINT: &str = "spk lint openspec/specs || test $? -eq 2";
+/// Shipped default for the `ddl-commit-citation` commit-msg hook entry
+/// (DDL-c0a9.13). `{1}` is lefthook's interpolation of the commit-msg file
+/// path git passes to the hook. Coexists with bd's `prepare-commit-msg`
+/// hook (agent trailers): git runs the two events at different points of
+/// the commit — prepare-commit-msg seeds the message before the editor,
+/// commit-msg validates it after — so neither hook sees or blocks the other.
+pub const DEFAULT_COMMIT_CITATION: &str = "ddl gates commit-citation {1}";
 
 /// The brief-drift ordering sentence, shared with `ddl status --refresh`
 /// (task 1.5). The emitted gate script embeds this constant so the gate
@@ -191,6 +198,9 @@ pub struct GateCommands {
     /// arming is content-based: [`GateCommands::for_repo`] sets it only
     /// when the repo has a committed podras brief render.
     pub brief_drift: String,
+    /// Commit-msg citation gate command (`ddl-commit-citation` entry,
+    /// DDL-c0a9.13). Empty string omits the entry.
+    pub commit_citation: String,
 }
 
 impl Default for GateCommands {
@@ -200,6 +210,7 @@ impl Default for GateCommands {
             pretender_gate: DEFAULT_PRETENDER_GATE.to_string(),
             spk_lint: DEFAULT_SPK_LINT.to_string(),
             brief_drift: String::new(),
+            commit_citation: DEFAULT_COMMIT_CITATION.to_string(),
         }
     }
 }
@@ -219,6 +230,7 @@ impl GateCommands {
             pretender_gate: pick(&config.pretender_gate, DEFAULT_PRETENDER_GATE),
             spk_lint: pick(&config.spk_lint, DEFAULT_SPK_LINT),
             brief_drift: pick(&config.brief_drift, ""),
+            commit_citation: pick(&config.commit_citation, DEFAULT_COMMIT_CITATION),
         }
     }
 
@@ -311,18 +323,41 @@ pub fn render_pre_push_block(commands: &GateCommands) -> String {
     lines.join("\n")
 }
 
+/// Managed commit-msg command block (default rendering, matching
+/// [`render_commit_msg_block`] for the default gate commands).
+pub const COMMIT_MSG_BLOCK: &str = "    # ddl:managed:start (commit-msg)
+    ddl-commit-citation:
+      run: ddl gates commit-citation {1}
+    # ddl:managed:end (commit-msg)";
+
+/// Render the managed commit-msg block for `commands` (DDL-c0a9.13): the
+/// citation gate runs on every commit message; an empty value omits the
+/// entry. Coexists with bd's `prepare-commit-msg` hook (agent trailers):
+/// different git hook events, no conflict.
+pub fn render_commit_msg_block(commands: &GateCommands) -> String {
+    let mut lines = vec![format!("    {MARKER_START_PREFIX}commit-msg)")];
+    if !commands.commit_citation.is_empty() {
+        lines.push("    ddl-commit-citation:".to_string());
+        // Interpolated as a value, never a format string: the command
+        // carries lefthook's literal `{1}` placeholder.
+        lines.push(format!("      run: {}", commands.commit_citation));
+    }
+    lines.push(format!("    {MARKER_END_PREFIX}commit-msg)"));
+    lines.join("\n")
+}
+
 /// The canonical lefthook.yml template written when a repo has none
 /// (DDL-fw7): managed gate blocks plus the beads hook chaining the
 /// ddl.repo.bd-hooks doctor check demands — a fresh `ddl init -y --gates`
 /// must leave `ddl doctor` clean with no second manual pass.
-/// `{pre_commit}` / `{pre_push}` interpolate the managed blocks.
-pub const CANONICAL_LEFTHOOK_TEMPLATE: &str = "# lefthook.yml — ddl-managed gates (created by `ddl init --gates`)\n# Managed blocks: markers `# ddl:managed:start/end (hook)` — edit around them.\n\npre-commit:\n  commands:\n    bd:\n      run: bd hooks run pre-commit\n{pre_commit}\n\npre-push:\n  commands:\n    bd:\n      run: bd hooks run pre-push\n{pre_push}\n";
+/// `{pre_commit}` / `{pre_push}` / `{commit_msg}` interpolate the managed blocks.
+pub const CANONICAL_LEFTHOOK_TEMPLATE: &str = "# lefthook.yml — ddl-managed gates (created by `ddl init --gates`)\n# Managed blocks: markers `# ddl:managed:start/end (hook)` — edit around them.\n\npre-commit:\n  commands:\n    bd:\n      run: bd hooks run pre-commit\n{pre_commit}\n\npre-push:\n  commands:\n    bd:\n      run: bd hooks run pre-push\n{pre_push}\n\ncommit-msg:\n  commands:\n{commit_msg}\n";
 
 /// Ensure lefthook gates exist in `content` (None = file missing).
 /// Returns the new content and what changed.
 ///
 /// Rules:
-/// - missing file → create with both managed blocks (Created)
+/// - missing file → create with all managed blocks (Created)
 /// - managed block absent → insert inside `commands:` of the hook section
 ///   (adding `commands:` if the hook exists without one) (Updated)
 /// - managed block present inside `commands:` → no-op (Unchanged) when its
@@ -335,9 +370,11 @@ pub fn ensure_lefthook_gates(
 ) -> Result<(String, Change)> {
     let pre_commit = render_pre_commit_block(commands);
     let pre_push = render_pre_push_block(commands);
+    let commit_msg = render_commit_msg_block(commands);
     let hooks: &[(&str, &str)] = &[
         ("pre-commit", pre_commit.as_str()),
         ("pre-push", pre_push.as_str()),
+        ("commit-msg", commit_msg.as_str()),
     ];
 
     let mut lines: Vec<String> = match content {
@@ -346,6 +383,7 @@ pub fn ensure_lefthook_gates(
         None => CANONICAL_LEFTHOOK_TEMPLATE
             .replace("{pre_commit}", &pre_commit)
             .replace("{pre_push}", &pre_push)
+            .replace("{commit_msg}", &commit_msg)
             .lines()
             .map(|l| l.to_string())
             .collect(),

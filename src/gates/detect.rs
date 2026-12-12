@@ -167,7 +167,8 @@ fn on_close_problem(text: &str) -> Option<(String, &'static str)> {
 
 /// Read-only inspection of the on-disk lefthook gates wiring (DDL-6zn.5).
 /// Returns one problem message per defect; an empty Vec means the gates are
-/// fully wired: both managed blocks present, inside `commands:`, no
+/// fully wired: all managed blocks (pre-commit, pre-push, commit-msg)
+/// present, inside `commands:`, no
 /// duplicates, no mangled markers, and each managed span matching the
 /// rendering derived from `commands` (DDL-1bz drift check). This is the
 /// single source of truth for "gates wired" shared by `init --gates` and
@@ -182,7 +183,7 @@ pub fn detect_lefthook_gates_problems(
     content: Option<&str>,
     commands: &GateCommands,
 ) -> Vec<String> {
-    const HOOKS: &[&str] = &["pre-commit", "pre-push"];
+    const HOOKS: &[&str] = &["pre-commit", "pre-push", "commit-msg"];
     let Some(text) = content else {
         return vec!["lefthook.yml not found — run `ddl init --gates`".to_string()];
     };
@@ -243,10 +244,10 @@ pub fn detect_lefthook_gates_problems(
         // DDL-1bz: the span text must equal the effective rendering —
         // hand-edited or stale command lines are drift, not a clean wiring.
         if starts.len() == 1 && ends[0] > starts[0] {
-            let expected = if *hook == "pre-commit" {
-                render_pre_commit_block(commands)
-            } else {
-                render_pre_push_block(commands)
+            let expected = match *hook {
+                "pre-commit" => render_pre_commit_block(commands),
+                "pre-push" => render_pre_push_block(commands),
+                _ => render_commit_msg_block(commands),
             };
             let span = lines[starts[0]..=ends[0]].join("\n");
             if span.trim_end() != expected.trim_end() {

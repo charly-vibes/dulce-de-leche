@@ -439,13 +439,17 @@ fn detect_flags_drifted_brief_drift_span_and_beads_block() {
         brief_drift: dulce_de_leche::gates::DEFAULT_BRIEF_DRIFT.to_string(),
         ..GateCommands::default()
     };
-    // WHY: detect_lefthook_gates_problems checks BOTH hooks, so the
-    // synthetic yml must carry the pre-push managed block too — a missing
-    // pre-push span is itself a reported problem, and must not mask the
+    // WHY: detect_lefthook_gates_problems checks ALL hooks (pre-commit,
+    // pre-push, commit-msg since DDL-c0a9.13), so the synthetic yml must
+    // carry the pre-push and commit-msg managed blocks too — a missing
+    // span is itself a reported problem, and must not mask the
     // round-trip.
     let block = dulce_de_leche::gates::render_pre_commit_block(&commands);
     let pre_push = dulce_de_leche::gates::render_pre_push_block(&commands);
-    let yml = format!("pre-commit:\n  commands:\n{block}\n\npre-push:\n  commands:\n{pre_push}\n");
+    let commit_msg = dulce_de_leche::gates::render_commit_msg_block(&commands);
+    let yml = format!(
+        "pre-commit:\n  commands:\n{block}\n\npre-push:\n  commands:\n{pre_push}\n\ncommit-msg:\n  commands:\n{commit_msg}\n"
+    );
     assert!(
         detect_lefthook_gates_problems(Some(&yml), &commands).is_empty(),
         "a freshly rendered armed block must round-trip through detect clean"

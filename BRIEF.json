@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T00:36:07.369353981Z",
+    "generated_at": "2026-12-12T00:36:20.864296018Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T00:35:52Z",
+        "observed_at": "2026-12-12T00:36:08Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -333,6 +333,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "f323b9c2cd0472a27afb1ce11ae535c6c71d6d04",
+        "committed_at": "2026-12-12T00:36:08Z",
+        "subject": "merge: DDL-c0a9.9 CLI surface-contract probe primitives",
+        "outcome": null
+      },
+      {
         "sha": "63c07a1a404e7bd2970e7a99d2f26d48059fada1",
         "committed_at": "2026-12-12T00:35:52Z",
         "subject": "merge: DDL-c0a9.8 random-order suite probe (cargo+pytest, recorded seed)",
@@ -354,12 +360,6 @@
         "sha": "020dc56f25f4c0e0c3ee209cdbd3742addf8c9b6",
         "committed_at": "2026-12-12T00:33:26Z",
         "subject": "merge: DDL-c0a9.5 runner canary framework + cargo/pytest adapters",
-        "outcome": null
-      },
-      {
-        "sha": "6d85598f08990b908c04e90e38564b956db1ba7c",
-        "committed_at": "2026-12-12T00:33:00Z",
-        "subject": "merge: DDL-c0a9.20 epic exemption in beads validation span",
         "outcome": null
       }
     ],
@@ -388,8 +388,8 @@
         "recent": 195
       }
     },
-    "head_sha": "63c07a1a404e7bd2970e7a99d2f26d48059fada1",
-    "source_hash": "7ee56fe4ddf16c90dccc3c76f5a23a6a3cc61a4001cda10921663aa4612375c2",
+    "head_sha": "f323b9c2cd0472a27afb1ce11ae535c6c71d6d04",
+    "source_hash": "b56a9152f7fa4c1c100412cfb0db3353175b0da0d74d7c97e1478451ae82e5d0",
     "warnings": []
   },
   "warnings": [],
