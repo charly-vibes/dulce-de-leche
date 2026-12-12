@@ -1,5 +1,6 @@
 //! The close-reason classifier — the four evidence channels and the four
-//! gap kinds, shared by the gate and its sibling tickets (DDL-myoo).
+//! gap kinds, shared by the gate and the doctor measurement
+//! (DDL-myoo gate, DDL-8e1k G10 baseline).
 //!
 //! Channel order matters only for the verdict, never the message: a
 //! reason passes through the first channel it satisfies. The gap kinds
@@ -11,7 +12,7 @@ use std::path::Path;
 use serde::Serialize;
 
 /// bd's closed status in the export.
-pub(crate) const CLOSED: &str = "closed";
+pub const CLOSED: &str = "closed";
 
 /// The close reason bd writes when none is given — never evidence.
 const DEFAULT_CLOSE_REASON: &str = "Closed";
@@ -174,6 +175,18 @@ fn reject_gap(reason: Option<&str>) -> Option<EvidenceGap> {
         return Some(EvidenceGap::DefaultClosed);
     }
     is_vague_only(trimmed).then_some(EvidenceGap::VagueOnly)
+}
+
+/// The doctor measurement's default/vague half (DDL-8e1k, EGRP G10
+/// baseline): a close "carries a reason" unless the gate's reject half
+/// fires (missing/empty, bd's default [`DEFAULT_CLOSE_REASON`],
+/// vague-only) or the reason falls under [`TYPED_MIN_REASON`] chars —
+/// nothing that short names a commit, a verified command, or a
+/// disposition. One implementation with the gate, so a new vague word
+/// lands in [`VAGUE_WORDS`] exactly once.
+pub fn is_default_or_vague(reason: Option<&str>) -> bool {
+    reject_gap(reason).is_some()
+        || reason.is_some_and(|text| text.trim().chars().count() < TYPED_MIN_REASON)
 }
 
 /// The pass half: the four evidence channels in priority order.

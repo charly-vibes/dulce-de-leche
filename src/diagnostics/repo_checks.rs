@@ -20,6 +20,7 @@
 //! re-creates an artifact its writer retired (openspec's block since 1.0.0).
 
 use super::*;
+use crate::gates::{CLOSED, ISSUES_JSONL, is_default_or_vague, parse_issues};
 use genesis::doctor::DoctorCheck;
 use genesis::suite_linter::{LintResult, Severity};
 use std::path::Path;
@@ -429,6 +430,111 @@ impl DoctorCheck for RepoGitignoreCheck {
                 )
             })
             .collect())
+    }
+}
+
+/// The default/vague share (percent, rounded to nearest) above which the
+/// measurement's wording names the excess (DDL-8e1k). Chosen 30%: below
+/// the 2026-12 fleet baseline (47%) and ddl's own 39% (105/270), so the
+/// line marks repos meaningfully better than today's fleet instead of
+/// naming every repo from day one, while still flagging a repo where a
+/// third of closes carry no rationale. Advisory either way — EGRP G10
+/// reads the trend of this number, never a hard gate.
+const CLOSE_EVIDENCE_WARN_PCT: usize = 30;
+
+/// Advisory close-evidence measurement (DDL-8e1k): the EGRP G10 baseline.
+///
+/// Over the repo's CLOSED bug+task tickets (epics and other types are
+/// outside the denominator; opens are not closes), what share of close
+/// reasons is missing/empty, bd's default `Closed`, vague-only, or under
+/// 20 chars — the "default/vague rate" the autonomy levels are baselined
+/// from (fleet 2026-12: 47%, ddl: 105/270 = 39%).
+///
+/// The predicate reuses DDL-myoo's classifier reject half
+/// ([`is_default_or_vague`]) — no second vague-word list; the 20-char
+/// floor is the classifier's own typed-reason minimum, not a new
+/// convention.
+///
+/// Verdict is ALWAYS [`Severity::Advisory`], never blocking: the numbers
+/// go in the detail of a pass-level item (decision 2026-12-11 — no new
+/// JSON keys, `ddl doctor --strict` must not trip on a measurement), and
+/// the message wording says "over the warn line" once the share crosses
+/// [`CLOSE_EVIDENCE_WARN_PCT`]. A missing export skips with a reason —
+/// the tracked-export invariant is `ddl.repo.beads-export`'s job, not a
+/// warning here.
+pub struct RepoCloseEvidenceCheck;
+
+impl DoctorCheck for RepoCloseEvidenceCheck {
+    fn name(&self) -> &'static str {
+        "ddl.repo.close-evidence"
+    }
+    fn description(&self) -> &'static str {
+        "Report the default/vague close rate over closed bugs and tasks"
+    }
+    fn run(
+        &self,
+        repo_root: &Path,
+    ) -> std::result::Result<Vec<LintResult>, Box<dyn std::error::Error>> {
+        let Some(root) = find_git_root(repo_root) else {
+            return Ok(vec![]);
+        };
+        let export = root.join(ISSUES_JSONL);
+        if !export.is_file() {
+            return Ok(vec![LintResult::new(
+                "skipped: no .beads/issues.jsonl to measure — `bd export` writes it",
+                Severity::Advisory,
+            )]);
+        }
+        let jsonl = std::fs::read_to_string(&export)
+            .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+        let (total, vague) = close_evidence_stats(&jsonl);
+        if total == 0 {
+            return Ok(vec![LintResult::new(
+                "skipped: no closed bug/task closes in .beads/issues.jsonl",
+                Severity::Advisory,
+            )]);
+        }
+        Ok(vec![LintResult::new(
+            close_evidence_message(total, vague),
+            Severity::Advisory,
+        )])
+    }
+}
+
+/// (closed bugs+tasks total, default/vague among them) over one
+/// `parse_issues` pass — the doctor budget (<2s) is one linear scan, no
+/// git subprocesses: a reason's SHA citation may be unresolvable and it
+/// still carries rationale text.
+fn close_evidence_stats(jsonl: &str) -> (usize, usize) {
+    let mut total = 0;
+    let mut vague = 0;
+    for record in parse_issues(jsonl) {
+        let typed_close = record.status.eq_ignore_ascii_case(CLOSED)
+            && matches!(record.issue_type.as_str(), "bug" | "task");
+        if !typed_close {
+            continue;
+        }
+        total += 1;
+        vague += usize::from(is_default_or_vague(record.close_reason.as_deref()));
+    }
+    (total, vague)
+}
+
+/// The measurement line (DDL-8e1k): `close evidence: N/M closes carry a
+/// reason (x% default/vague)`, plus the over-threshold wording once the
+/// default/vague share crosses [`CLOSE_EVIDENCE_WARN_PCT`]. Percent
+/// rounds to nearest, so the ddl repo's own 105/270 renders as the
+/// recorded 39% baseline. `total` must be positive — the caller skips a
+/// 0/0 repo.
+fn close_evidence_message(total: usize, vague: usize) -> String {
+    let carrying = total - vague;
+    let pct = (vague * 100 + total / 2) / total;
+    let line =
+        format!("close evidence: {carrying}/{total} closes carry a reason ({pct}% default/vague)");
+    if pct > CLOSE_EVIDENCE_WARN_PCT {
+        format!("{line} — over the {CLOSE_EVIDENCE_WARN_PCT}% warn line")
+    } else {
+        line
     }
 }
 
@@ -1590,5 +1696,145 @@ mod tests {
         .unwrap();
         let out = run_check(&RepoReadmeFrontdoorCheck, &root);
         assert!(out.is_empty(), "complete front door must pass: {out:?}");
+    }
+
+    // DDL-8e1k: ddl.repo.close-evidence
+
+    fn bead(id: &str, status: &str, issue_type: &str, reason: Option<&str>) -> String {
+        let reason = match reason {
+            Some(r) => format!(r#""close_reason":"{r}","#),
+            None => String::new(),
+        };
+        format!(
+            r#"{{"id":"{id}","title":"t","status":"{status}","issue_type":"{issue_type}",{reason}"labels":[]}}"#
+        )
+    }
+
+    #[test]
+    fn close_evidence_stats_counts_only_closed_bugs_and_tasks() {
+        let jsonl = [
+            bead(
+                "a",
+                "closed",
+                "task",
+                Some("rolled back the flag after the smoke run"),
+            ),
+            bead("b", "closed", "bug", Some("Closed")),
+            bead("c", "closed", "epic", Some("shipped the whole epic")), // type out
+            bead("d", "closed", "feature", Some("added the whole feature")), // type out
+            bead(
+                "e",
+                "open",
+                "task",
+                Some("rolled back the flag after the smoke run"),
+            ), // not a close
+            "not json at all".to_string(),                               // skipped by parse_issues
+        ]
+        .join("\n");
+        assert_eq!(close_evidence_stats(&jsonl), (2, 1));
+    }
+
+    #[test]
+    fn close_evidence_stats_uses_the_classifier_floors() {
+        // 19 chars (under TYPED_MIN_REASON) → default/vague; the same text
+        // plus one char carries a reason. "closed" (default, case-insensitive)
+        // and "done" (vague) stay in the measure either way.
+        let jsonl = [
+            bead("a", "closed", "task", Some("rolled back the fla")),
+            bead("b", "closed", "task", Some("rolled back the flag")),
+            bead("c", "closed", "task", Some("CLOSED")),
+            bead("d", "closed", "task", Some("done")),
+            bead("e", "closed", "task", None),
+        ]
+        .join("\n");
+        assert_eq!(close_evidence_stats(&jsonl), (5, 4));
+    }
+
+    #[test]
+    fn close_evidence_message_renders_counts_and_percent() {
+        // 1/5 vague = 20%, at/below the warn line: plain measurement line.
+        assert_eq!(
+            close_evidence_message(5, 1),
+            "close evidence: 4/5 closes carry a reason (20% default/vague)"
+        );
+    }
+
+    #[test]
+    fn close_evidence_message_rounds_to_nearest() {
+        // 11/40 = 27.5% → 28 (a floor would render 27).
+        assert_eq!(
+            close_evidence_message(40, 11),
+            "close evidence: 29/40 closes carry a reason (28% default/vague)"
+        );
+        // The ddl repo's recorded baseline: 105/270 = 38.89% → 39%, and over
+        // the warn line — the wording the ddl repo itself gets today.
+        assert_eq!(
+            close_evidence_message(270, 105),
+            "close evidence: 165/270 closes carry a reason (39% default/vague) — over the 30% warn line"
+        );
+    }
+
+    #[test]
+    fn close_evidence_message_names_excess_over_the_warn_line() {
+        let at_line = close_evidence_message(10, 3); // exactly 30%
+        assert!(
+            !at_line.contains("warn line"),
+            "at-threshold is not over the line: {at_line}"
+        );
+        let over = close_evidence_message(3, 2); // 67%
+        assert_eq!(
+            over,
+            "close evidence: 1/3 closes carry a reason (67% default/vague) — over the 30% warn line"
+        );
+    }
+
+    /// Write `.beads/issues.jsonl` with `contents` (one record per line).
+    fn write_beads_export(root: &std::path::Path, contents: &str) {
+        std::fs::create_dir_all(root.join(".beads")).unwrap();
+        std::fs::write(root.join(".beads/issues.jsonl"), contents).unwrap();
+    }
+
+    #[test]
+    fn close_evidence_check_reports_advisory_on_fixture_export() {
+        let (_t, root) = git_repo();
+        // 1 vague of 4 closed tasks = 25%, under the warn line: the plain
+        // measurement line, advisory severity.
+        let jsonl = [
+            bead("a", "closed", "task", Some("Closed")),
+            bead("b", "closed", "bug", Some("rolled back the flag")),
+            bead("c", "closed", "bug", Some("superseded-by:DDL-t9")),
+            bead("d", "closed", "bug", Some("fixed by trimming the buffer")),
+            bead(
+                "e",
+                "closed",
+                "task",
+                Some("wired the export into the hook chain"),
+            ),
+        ]
+        .join("\n");
+        write_beads_export(&root, &jsonl);
+        let out = run_check(&RepoCloseEvidenceCheck, &root);
+        assert_eq!(out.len(), 1);
+        assert_eq!(
+            out[0].message,
+            "close evidence: 4/5 closes carry a reason (20% default/vague)"
+        );
+        assert!(
+            matches!(out[0].severity, Severity::Advisory),
+            "never blocking"
+        );
+    }
+
+    #[test]
+    fn close_evidence_check_skips_missing_export_with_a_reason() {
+        let (_t, root) = git_repo();
+        let out = run_check(&RepoCloseEvidenceCheck, &root);
+        assert_eq!(out.len(), 1);
+        assert!(
+            out[0].message.starts_with("skipped:"),
+            "missing export is a skip with reason: {}",
+            out[0].message
+        );
+        assert!(matches!(out[0].severity, Severity::Advisory));
     }
 }

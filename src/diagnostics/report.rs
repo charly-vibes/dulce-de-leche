@@ -88,8 +88,14 @@ pub fn report_to_diagnostics(report: &genesis::doctor::DoctorReport) -> Diagnost
     let mut repo = RepoFindings::empty();
     let mut diagnostics = Vec::new();
     for check in &report.checks {
+        // genesis 0.17 adds CheckStatus::NotApplicable ("not examined");
+        // ddl's own checks never produce it — the envelope's level
+        // vocabulary has no skip value, so an entry that somehow carries it
+        // maps to pass rather than inventing a fourth level.
         let level = match check.status {
-            genesis::doctor::CheckStatus::Pass => "pass",
+            genesis::doctor::CheckStatus::Pass | genesis::doctor::CheckStatus::NotApplicable => {
+                "pass"
+            }
             genesis::doctor::CheckStatus::Warn => "warn",
             genesis::doctor::CheckStatus::Fail => "fail",
         };
@@ -205,6 +211,9 @@ pub(crate) fn register_repo_checks(runner: &mut genesis::doctor::DoctorRunner) {
     runner.register(Box::new(RepoGitignoreCheck));
     runner.register(Box::new(RepoBeadsExportCheck));
     runner.register(Box::new(RepoBeadsValidationCheck));
+    // EGRP G10 measurement (DDL-8e1k): advisory, rides on the export
+    // invariant the two beads checks above enforce.
+    runner.register(Box::new(RepoCloseEvidenceCheck));
     runner.register(Box::new(RepoPinsCheck));
     runner.register(Box::new(RepoLicenseCheck));
     runner.register(Box::new(RepoFmtCheck));

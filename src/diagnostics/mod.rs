@@ -151,6 +151,8 @@ fn format_check_entry(check: &genesis::doctor::CheckEntry) -> String {
         genesis::doctor::CheckStatus::Pass => "✓",
         genesis::doctor::CheckStatus::Warn => "⚠",
         genesis::doctor::CheckStatus::Fail => "✗",
+        // genesis 0.17: never produced by ddl's checks; renderer stays total.
+        genesis::doctor::CheckStatus::NotApplicable => "–",
     };
     let mut line = format!("  {icon} {}: {}", check.name, check.message);
     if let Some(fix_cmd) = &check.fix {

@@ -63,7 +63,7 @@ flate2 = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 # Shared infra crate (envelope, suggestions, scaffold, atomic fs primitives)
-genesis-vibes = "0.15"
+genesis-vibes = "0.17"
 
 # O_NOFOLLOW for race-free manifest opens (SEC-05); unix-only.
 # Keep target-gated deps in their own section at the END of the file — a
@@ -82,3 +82,13 @@ serial_test = "3"
 lto = "fat"
 strip = "symbols"
 codegen-units = 1
+# MERGE-BLOCKER: machine-local genesis patch for dev only — MUST NOT reach
+# main (the path only exists on sasha's machine). Points at the local
+# fix/advisory-pass-status branch (genesis 38b5637) whose DoctorRunner maps
+# all-Advisory check results to a Pass entry carrying the advisory message
+# (DDL-c0a9.22) — the published 0.17.0 still maps Advisory→Warn, which would
+# make every measurement check fail `ddl doctor --strict`. Resolve at merge
+# time: drop this section once genesis publishes the fix and bump
+# `genesis-vibes`, or re-home the check's rendering ddl-side.
+[patch.crates-io]
+genesis-vibes = { path = "/var/home/sasha/para/areas/dev/gh/charly/genesis-worktrees/w1-advisory" }
