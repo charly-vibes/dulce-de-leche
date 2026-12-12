@@ -39,6 +39,12 @@ fn git(root: &Path, args: &[&str]) {
             "core.hooksPath={}",
             root.join(".githooks").display()
         ))
+        // Hermetic commit identity: CI runners carry no global git config
+        // (the host machine's identity must never leak into fixtures).
+        .arg("-c")
+        .arg("user.name=ddl-help-snapshot-test")
+        .arg("-c")
+        .arg("user.email=ddl-help-snapshot-test@localhost")
         .args(args)
         .current_dir(root)
         .output()
