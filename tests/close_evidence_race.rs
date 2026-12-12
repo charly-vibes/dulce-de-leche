@@ -1,18 +1,13 @@
 //! Integration tests: the close-evidence gate's ordering invariant
 //! (DDL-c0a9.12) — under lefthook `parallel: true` the gate must see the
-//! POST-export index.
-//!
-//! bd's pre-commit hook re-exports `.beads/issues.jsonl`, but lefthook's
-//! `priority` only orders commands when `parallel: false` or `piped: true`
-//! (lefthook docs) — under `parallel: true` every command races. The
-//! shipped entry therefore re-exports the tracked export itself before
-//! scanning; these tests race a deliberately late `bd` entry against the
-//! gate: a staged default close is still caught, an evidenced close still
-//! passes, and the gate still scans when bd is absent. bd-dependent tests
-//! probe `bd --version` first (tests/beads_onclose_gate.rs pattern); the
-//! lefthook run probes `lefthook --version`. Init wiring lives in
-//! tests/wire_close_evidence.rs. Failure results unwrap via
-//! `unwrap_or_else(panic!)` — stay under the pretender unwraps ceiling.
+//! POST-export index. bd's hook re-exports `.beads/issues.jsonl`, but
+//! lefthook's `priority` only orders when `parallel: false`/`piped: true`,
+//! so the shipped entry re-exports before scanning; these tests race a
+//! deliberately late `bd` entry against the gate (default close caught,
+//! evidenced close passes, gate scans without bd). Tests probe
+//! `bd --version`/`lefthook --version` first. Init wiring lives in
+//! tests/wire_close_evidence.rs. Failures unwrap via `unwrap_or_else` —
+//! stay under the pretender unwraps ceiling.
 
 mod common;
 
@@ -44,21 +39,27 @@ fn lefthook_available() -> bool {
 }
 
 fn git(repo: &Path, args: &[&str]) -> String {
-    let out = std::process::Command::new("git")
+    let mut cmd = std::process::Command::new("git");
+    common::with_hermetic_git_env(&mut cmd);
+    let out = cmd
         .args(args)
         .current_dir(repo)
         .output()
         .unwrap_or_else(|e| panic!("git {args:?} runs: {e}"));
     assert!(
         out.status.success(),
-        "git {args:?} failed: {}",
+        "git {args:?} failed (code {:?}): stdout: {} | stderr: {}",
+        out.status.code(),
+        String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
     String::from_utf8_lossy(&out.stdout).trim().to_string()
 }
 
 fn bd(repo: &Path, args: &[&str]) {
-    let out = std::process::Command::new("bd")
+    let mut cmd = std::process::Command::new("bd");
+    common::with_hermetic_git_env(&mut cmd);
+    let out = cmd
         .args(args)
         .current_dir(repo)
         .output()
@@ -80,8 +81,8 @@ fn seed_inited_manifest(repo: &Path) {
     .unwrap_or_else(|e| panic!("manifest write: {e}"));
 }
 
-/// Prepend a stub `incitaciones` so init's skill-install step never
-/// hits the network (tests/gates_command.rs pattern).
+/// Prepend a stub `incitaciones` so init's skill install never hits the
+/// network (tests/gates_command.rs pattern).
 fn stub_incitaciones_on_path(cmd: &mut Command, temp: &Path) {
     let bin_dir = temp.join("stub-bin");
     std::fs::create_dir_all(&bin_dir).unwrap_or_else(|e| panic!("stub bin dir: {e}"));
@@ -104,6 +105,7 @@ fn stub_incitaciones_on_path(cmd: &mut Command, temp: &Path) {
 fn init_gates(temp: &Path, repo: &Path) {
     let mut cmd = Command::cargo_bin("ddl").unwrap_or_else(|e| panic!("ddl binary builds: {e}"));
     common::clean_git_env(&mut cmd);
+    common::with_hermetic_git_env_assert(&mut cmd);
     cmd.current_dir(repo).timeout(CMD_TIMEOUT);
     stub_incitaciones_on_path(&mut cmd, temp);
     cmd.args(["init", "--yes", "--no-install", "--gates"])
@@ -115,7 +117,7 @@ fn read(repo: &Path, rel: &str) -> String {
     std::fs::read_to_string(repo.join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
 }
 
-/// One issues.jsonl record line (`close_reason` key omitted when `None`).
+/// One issues.jsonl record line; `close_reason` omitted when `None`.
 fn issue_line((id, title, status, close_reason): (&str, &str, &str, Option<&str>)) -> String {
     let mut record = serde_json::json!({
         "_type": "issue",
@@ -137,16 +139,14 @@ fn ddl_bin_dir() -> PathBuf {
         .unwrap_or_else(|| panic!("bin target has a parent dir"))
 }
 
-/// PATH for running the rendered entry by hand: the fresh `ddl` first (a
-/// host install may predate the gate verb), then the system PATH.
+/// PATH for running the entry by hand: fresh `ddl` first, then system.
 fn entry_path() -> std::ffi::OsString {
     let inherited = std::env::var_os("PATH").unwrap_or_default();
     std::env::join_paths(std::iter::once(ddl_bin_dir()).chain(std::env::split_paths(&inherited)))
         .unwrap_or_else(|e| panic!("join PATH: {e}"))
 }
 
-/// PATH with `bd` masked (ddl bin dir + core system dirs), so the
-/// gate's `bd export` guard sees no bd binary.
+/// PATH with `bd` masked, so the gate's `bd export` guard sees no bd.
 fn entry_path_without_bd() -> std::ffi::OsString {
     std::env::join_paths([
         ddl_bin_dir(),
@@ -156,9 +156,8 @@ fn entry_path_without_bd() -> std::ffi::OsString {
     .unwrap_or_else(|e| panic!("join PATH: {e}"))
 }
 
-/// A beads repo (real `bd`, no-db) wired by `ddl init --gates`, with two
-/// open tickets committed in the tracked export; returns (temp, repo,
-/// one ticket id, base commit sha).
+/// A beads repo (real `bd`, no-db) wired by `ddl init --gates` with two
+/// open tickets in the tracked export; returns (temp, repo, id1, sha).
 fn wired_beads_repo() -> (tempfile::TempDir, PathBuf, String, String) {
     let temp = tempfile::tempdir().unwrap_or_else(|e| panic!("tempdir: {e}"));
     let repo = temp.path().to_path_buf();
@@ -169,11 +168,12 @@ fn wired_beads_repo() -> (tempfile::TempDir, PathBuf, String, String) {
     std::fs::write(repo.join(".beads/config.yaml"), "no-db: true\n")
         .unwrap_or_else(|e| panic!("beads config write: {e}"));
     bd(&repo, &["init", "-q"]);
-    common::pin_local_hooks_path(&repo); // after bd init: it sets .beads/hooks
+    common::strip_local_hooks_path(&repo); // bd init set .beads/hooks
     seed_inited_manifest(&repo);
-    init_gates(temp.path(), &repo);
     let id = |title: &str| {
-        let out = std::process::Command::new("bd")
+        let mut cmd = std::process::Command::new("bd");
+        common::with_hermetic_git_env(&mut cmd);
+        let out = cmd
             .args(["create", title, "--metadata", TICKET_METADATA, "--json"])
             .current_dir(&repo)
             .output()
@@ -183,24 +183,25 @@ fn wired_beads_repo() -> (tempfile::TempDir, PathBuf, String, String) {
             "bd create failed: {}",
             String::from_utf8_lossy(&out.stderr)
         );
-        let created: serde_json::Value = serde_json::from_slice(&out.stdout)
-            .unwrap_or_else(|e| panic!("bd create --json payload: {e}"));
+        let created: serde_json::Value =
+            serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("payload: {e}"));
         created["id"]
             .as_str()
-            .unwrap_or_else(|| panic!("bd create --json carries id"))
+            .unwrap_or_else(|| panic!("bd create id"))
             .to_string()
     };
     let id1 = id("race probe one");
     id("race probe two");
     bd(&repo, &["export", "-o", ".beads/issues.jsonl"]);
+    // Commit BEFORE init_gates: init's cascaded tool inits make setup commits that eat staged files.
     git(&repo, &["add", "-f", ".beads/issues.jsonl"]);
     git(&repo, &["commit", "-q", "-m", "base: open tickets"]);
     let sha = git(&repo, &["rev-parse", "HEAD"]);
+    init_gates(temp.path(), &repo);
     (temp, repo, id1, sha)
 }
 
-/// Parallel-race shape: `parallel: true`, bd entry delayed past the gate
-/// (mimicking bd's pre-commit export landing late).
+/// Parallel-race shape: `parallel: true`, bd entry delayed past the gate.
 fn parallelize_with_late_bd(yml: &str) -> String {
     let parallelized = yml.replacen(
         "pre-commit:\n  commands:\n",
@@ -219,15 +220,15 @@ fn parallelize_with_late_bd(yml: &str) -> String {
     late_bd
 }
 
-/// Run the close-evidence entry as rendered, with `path_env` as PATH.
 fn run_close_evidence_entry(repo: &Path, path_env: &std::ffi::OsStr) -> std::process::Output {
     let script = dulce_de_leche::gates::GateCommands::for_repo(repo).close_evidence;
     assert!(
         !script.is_empty(),
         "the default wiring must arm the close-evidence entry"
     );
-    std::process::Command::new("sh")
-        .arg("-c")
+    let mut cmd = std::process::Command::new("sh");
+    common::with_hermetic_git_env(&mut cmd);
+    cmd.arg("-c")
         .arg(&script)
         .current_dir(repo)
         .env("PATH", path_env)
@@ -244,8 +245,9 @@ fn combined_output(out: &std::process::Output) -> String {
 }
 
 fn spawn_late_bd_entry(repo: &Path) -> std::process::Child {
-    std::process::Command::new("sh")
-        .arg("-c")
+    let mut cmd = std::process::Command::new("sh");
+    common::with_hermetic_git_env(&mut cmd);
+    cmd.arg("-c")
         .arg("sleep 5 && bd export -o .beads/issues.jsonl && git add -f .beads/issues.jsonl")
         .current_dir(repo)
         .spawn()
@@ -260,30 +262,27 @@ fn late_bd_export_under_parallel_still_catches_a_default_close() {
     }
     let (_temp, repo, id1, _sha) = wired_beads_repo();
 
-    // The parallel-race wiring: the bd entry's export lands ~5s late.
     std::fs::write(
         repo.join("lefthook.yml"),
         parallelize_with_late_bd(&read(&repo, "lefthook.yml")),
     )
     .unwrap_or_else(|e| panic!("lefthook write: {e}"));
-    // Default-quality close, staged export still stale: the classic
-    // pre-export index state when the gate runs before bd's entry.
+    // Default close, staged export still stale (pre-export index state).
     bd(&repo, &["close", &id1, "-r", EVIDENCE_FREE_REASON]);
     git(&repo, &["add", "-f", ".beads/issues.jsonl"]);
 
-    // The gate may run before the bd entry's export lands (lefthook gives
-    // no ordering under parallel), so it must carry its own refresh.
+    // The gate may run before bd's export lands (no ordering under
+    // parallel), so it must carry its own refresh.
     let mut late_bd = spawn_late_bd_entry(&repo);
     let out = run_close_evidence_entry(&repo, &entry_path());
-
     let combined = combined_output(&out);
     assert!(
         !out.status.success(),
         "a staged default close must be caught even when the bd entry has not exported yet:\n{combined}"
     );
     assert!(
-        combined.contains(id1.as_str()) && combined.contains("commit blocked"),
-        "the failure must name the offender and block the commit:\n{combined}"
+        combined.contains(id1.as_str()) && combined.contains("\"ok\": false"),
+        "the failure must name the offender and carry a false verdict:\n{combined}"
     );
     let _ = late_bd.wait();
 }
@@ -301,7 +300,7 @@ fn late_bd_export_under_parallel_passes_an_evidenced_close() {
     )
     .unwrap_or_else(|e| panic!("lefthook write: {e}"));
 
-    // Same race, with a resolving SHA: the refresh lands it in the index
+    // Same race, resolving SHA: the refresh lands it in the index
     bd(
         &repo,
         &[
@@ -325,15 +324,13 @@ fn late_bd_export_under_parallel_passes_an_evidenced_close() {
 
 #[test]
 fn gate_still_scans_when_bd_is_absent() {
-    // The gate never depends on bd being installed: no export happens, and
-    // the staged export is gated as-is (what the commit carries is exactly
-    // what the commit gates).
+    // The gate never depends on bd: the staged export is gated as-is.
     let temp = tempfile::tempdir().unwrap_or_else(|e| panic!("tempdir: {e}"));
     let repo = temp.path().to_path_buf();
     git(&repo, &["init", "-q"]);
     git(&repo, &["config", "user.email", "test@test"]);
     git(&repo, &["config", "user.name", "test"]);
-    common::pin_local_hooks_path(&repo);
+    common::strip_local_hooks_path(&repo);
     std::fs::create_dir_all(repo.join(".beads")).unwrap_or_else(|e| panic!(".beads dir: {e}"));
     std::fs::write(
         repo.join(".beads/issues.jsonl"),
@@ -341,9 +338,10 @@ fn gate_still_scans_when_bd_is_absent() {
     )
     .unwrap_or_else(|e| panic!("issues.jsonl write: {e}"));
     seed_inited_manifest(&repo);
-    init_gates(temp.path(), &repo);
+    // Commit BEFORE init_gates: init's cascaded tool inits make setup commits that eat staged files.
     git(&repo, &["add", "-f", ".beads/issues.jsonl"]);
     git(&repo, &["commit", "-q", "-m", "base: open ticket"]);
+    init_gates(temp.path(), &repo);
 
     std::fs::write(
         repo.join(".beads/issues.jsonl"),
@@ -359,8 +357,8 @@ fn gate_still_scans_when_bd_is_absent() {
         "a staged default close must fail the gate without bd too:\n{combined}"
     );
     assert!(
-        combined.contains("DDL-a1") && combined.contains("commit blocked"),
-        "the failure must name the offender and block the commit:\n{combined}"
+        combined.contains("DDL-a1") && combined.contains("\"ok\": false"),
+        "the failure must name the offender and carry a false verdict:\n{combined}"
     );
 }
 
@@ -380,9 +378,11 @@ fn lefthook_parallel_run_blocks_a_default_close() {
     bd(&repo, &["close", &id1, "-r", EVIDENCE_FREE_REASON]);
     git(&repo, &["add", "-f", ".beads/issues.jsonl"]);
 
-    // Under lefthook's parallel scheduling the gate may scan before bd's
-    // export lands — the gate's own refresh keeps the verdict honest.
-    let out = std::process::Command::new("lefthook")
+    // Under parallel scheduling the gate may scan before bd's export
+    // lands — its own refresh keeps the verdict honest.
+    let mut cmd = std::process::Command::new("lefthook");
+    common::with_hermetic_git_env(&mut cmd);
+    let out = cmd
         .args(["run", "pre-commit"])
         .current_dir(&repo)
         .env("PATH", entry_path())
