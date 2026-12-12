@@ -1,7 +1,15 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-12T01:56:16Z",
+  "adopted_at": "2026-12-12T02:08:21Z",
   "finding_ids": [
+    "src/diagnostics/repo_checks.rs::::file_lines",
+    "src/diagnostics/repo_checks.rs::::unwraps",
+    "src/diagnostics/repo_checks.rs::artifact_findings::function_lines_max",
+    "src/diagnostics/repo_checks.rs::run::abc_max",
+    "src/diagnostics/repo_checks.rs::run::function_lines_max",
+    "src/diagnostics/report.rs::register_repo_checks::abc_max",
+    "src/diagnostics/report.rs::report_to_diagnostics::function_lines_max",
+    "src/diagnostics/report.rs::run_full_report::function_lines_max",
     "tests/doctor_repo_checks.rs::::file_lines",
     "tests/doctor_repo_checks.rs::::lazy_cluster",
     "tests/doctor_repo_checks.rs::::mock_count",

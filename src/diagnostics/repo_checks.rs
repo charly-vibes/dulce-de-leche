@@ -20,9 +20,13 @@
 //! re-creates an artifact its writer retired (openspec's block since 1.0.0).
 
 use super::*;
-use crate::gates::{CLOSED, ISSUES_JSONL, is_default_or_vague, parse_issues};
+use crate::gates::{
+    BeadRecord, CLOSED, FIELD_FOUND_BY, FOUND_BY_VALUES, ISSUES_JSONL, extract_citations,
+    is_default_or_vague, parse_issues,
+};
 use genesis::doctor::DoctorCheck;
 use genesis::suite_linter::{LintResult, Severity};
+use std::collections::HashSet;
 use std::path::Path;
 
 /// What a tool publishes as its agent-instrumentation surface.
@@ -533,6 +537,223 @@ fn close_evidence_message(total: usize, vague: usize) -> String {
         format!("close evidence: {carrying}/{total} closes carry a reason ({pct}% default/vague)");
     if pct > CLOSE_EVIDENCE_WARN_PCT {
         format!("{line} — over the {CLOSE_EVIDENCE_WARN_PCT}% warn line")
+    } else {
+        line
+    }
+}
+
+/// The close-reason citation share (percent, rounded to nearest) below
+/// which the citation measurement names the shortfall (DDL-c0a9.3).
+/// Chosen 50%: below the fleet default, so the line marks repos whose
+/// closes cite less than half the time instead of naming every repo
+/// from day one — a baseline to read trends against, not a gate.
+const COMMIT_CITATION_WARN_PCT: usize = 50;
+
+/// The unknown-provenance share (percent, rounded to nearest) above
+/// which the provenance measurement names the excess (DDL-c0a9.3).
+/// Chosen 40%: a baseline the EGRP G10 reads the trend of, advisory
+/// either way — never a gate.
+const BUG_PROVENANCE_WARN_PCT: usize = 40;
+
+/// Advisory commit-citation measurement (DDL-c0a9.3, EGRP G10): over the
+/// repo's CLOSED bug+task tickets (epics and other types are outside the
+/// denominator; opens are not closes), what share of close reasons cites
+/// a ticket id that exists in the tracked export.
+///
+/// The predicate is the commit-citation gate's own (DDL-c0a9.1), not a
+/// re-typed pattern: [`extract_citations`] yields the candidate ids and
+/// existence in the export qualifies them — prose hyphens (`no-db`)
+/// extract candidates too and never read as citations, exactly the
+/// qualification the gate applies to commit messages.
+///
+/// Verdict is ALWAYS [`Severity::Advisory`], never blocking: the numbers
+/// go in the detail of a pass-level item (decision 2026-12-11 — no new
+/// JSON keys, `ddl doctor --strict` must not trip on a measurement), and
+/// the wording names the shortfall once the citing share falls under
+/// [`COMMIT_CITATION_WARN_PCT`]. A missing export skips with a reason —
+/// the tracked-export invariant is `ddl.repo.beads-export`'s job.
+pub struct RepoCommitCitationCheck;
+
+impl DoctorCheck for RepoCommitCitationCheck {
+    fn name(&self) -> &'static str {
+        "ddl.repo.commit-citation"
+    }
+    fn description(&self) -> &'static str {
+        "Report the close-reason citation rate over closed bugs and tasks"
+    }
+    fn run(
+        &self,
+        repo_root: &Path,
+    ) -> std::result::Result<Vec<LintResult>, Box<dyn std::error::Error>> {
+        let Some(root) = find_git_root(repo_root) else {
+            return Ok(vec![]);
+        };
+        let export = root.join(ISSUES_JSONL);
+        if !export.is_file() {
+            return Ok(vec![LintResult::new(
+                "skipped: no .beads/issues.jsonl to measure — `bd export` writes it",
+                Severity::Advisory,
+            )]);
+        }
+        let jsonl = std::fs::read_to_string(&export)
+            .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+        let records = parse_issues(&jsonl);
+        let (total, citing) = commit_citation_stats(&records);
+        if total == 0 {
+            return Ok(vec![LintResult::new(
+                "skipped: no closed bug/task closes in .beads/issues.jsonl",
+                Severity::Advisory,
+            )]);
+        }
+        Ok(vec![LintResult::new(
+            commit_citation_message(total, citing),
+            Severity::Advisory,
+        )])
+    }
+}
+
+/// (closed bugs+tasks total, close reasons citing a known ticket) over
+/// one `parse_issues` pass — the doctor budget (<2s) is one linear
+/// scan, no git subprocesses. The id set spans the whole export (any
+/// status, any type): the same store the commit-citation gate resolves
+/// citations against.
+fn commit_citation_stats(records: &[BeadRecord]) -> (usize, usize) {
+    let known: HashSet<&str> = records.iter().map(|record| record.id.as_str()).collect();
+    let mut total = 0;
+    let mut citing = 0;
+    for record in records {
+        let typed_close = record.status.eq_ignore_ascii_case(CLOSED)
+            && matches!(record.issue_type.as_str(), "bug" | "task");
+        if !typed_close {
+            continue;
+        }
+        total += 1;
+        citing += usize::from(cites_known_ticket(&known, record.close_reason.as_deref()));
+    }
+    (total, citing)
+}
+
+/// Whether a close reason cites a ticket id that exists in the export —
+/// the commit-citation gate's own predicate: [`extract_citations`] for
+/// the candidate pattern, membership in the id set for the
+/// qualification, so a prose hyphen (`no-db`) or an unknown id never
+/// reads as a citation.
+fn cites_known_ticket(known: &HashSet<&str>, reason: Option<&str>) -> bool {
+    reason.is_some_and(|reason| {
+        extract_citations(reason)
+            .iter()
+            .any(|id| known.contains(id.as_str()))
+    })
+}
+
+/// The measurement line (DDL-c0a9.3): `commit citations: N/M closes cite
+/// a ticket (x% cite)`, plus the under-threshold wording once the citing
+/// share falls below [`COMMIT_CITATION_WARN_PCT`]. Percent rounds to
+/// nearest. `total` must be positive — the caller skips a 0/0 repo.
+fn commit_citation_message(total: usize, citing: usize) -> String {
+    let pct = (citing * 100 + total / 2) / total;
+    let line = format!("commit citations: {citing}/{total} closes cite a ticket ({pct}% cite)");
+    if pct < COMMIT_CITATION_WARN_PCT {
+        format!("{line} — under the {COMMIT_CITATION_WARN_PCT}% warn line")
+    } else {
+        line
+    }
+}
+
+/// Advisory bug-provenance measurement (DDL-c0a9.3, EGRP G10): over the
+/// repo's CLOSED bugs (epics and tasks are outside the denominator),
+/// what share declares no usable `found_by` — the field absent, not a
+/// string, or a value outside DDL-c0a9.2's legal set
+/// ([`FOUND_BY_VALUES`], which excludes `unknown` itself, so an unknown
+/// origin counts here).
+///
+/// The channel set is the provenance gate's own ([`FIELD_FOUND_BY`] +
+/// [`FOUND_BY_VALUES`]) — no second list; anything the gate would reject
+/// reads as unknown provenance, the share the autonomy levels are
+/// baselined from.
+///
+/// Verdict is ALWAYS [`Severity::Advisory`], never blocking: the numbers
+/// go in the detail of a pass-level item (decision 2026-12-11 — no new
+/// JSON keys, `ddl doctor --strict` must not trip on a measurement), and
+/// the wording names the excess once the unknown share rises over
+/// [`BUG_PROVENANCE_WARN_PCT`]. A missing export skips with a reason.
+pub struct RepoBugProvenanceCheck;
+
+impl DoctorCheck for RepoBugProvenanceCheck {
+    fn name(&self) -> &'static str {
+        "ddl.repo.bug-provenance"
+    }
+    fn description(&self) -> &'static str {
+        "Report the unknown found_by share over closed bugs"
+    }
+    fn run(
+        &self,
+        repo_root: &Path,
+    ) -> std::result::Result<Vec<LintResult>, Box<dyn std::error::Error>> {
+        let Some(root) = find_git_root(repo_root) else {
+            return Ok(vec![]);
+        };
+        let export = root.join(ISSUES_JSONL);
+        if !export.is_file() {
+            return Ok(vec![LintResult::new(
+                "skipped: no .beads/issues.jsonl to measure — `bd export` writes it",
+                Severity::Advisory,
+            )]);
+        }
+        let jsonl = std::fs::read_to_string(&export)
+            .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+        let records = parse_issues(&jsonl);
+        let (total, unknown) = bug_provenance_stats(&records);
+        if total == 0 {
+            return Ok(vec![LintResult::new(
+                "skipped: no closed bugs in .beads/issues.jsonl",
+                Severity::Advisory,
+            )]);
+        }
+        Ok(vec![LintResult::new(
+            bug_provenance_message(total, unknown),
+            Severity::Advisory,
+        )])
+    }
+}
+
+/// (closed bugs total, found_by absent or outside the legal set) over
+/// one `parse_issues` pass — the doctor budget (<2s) is one linear
+/// scan, no git subprocesses.
+fn bug_provenance_stats(records: &[BeadRecord]) -> (usize, usize) {
+    let mut total = 0;
+    let mut unknown = 0;
+    for record in records {
+        if record.status.eq_ignore_ascii_case(CLOSED) && record.issue_type == "bug" {
+            total += 1;
+            unknown += usize::from(found_by_is_unknown(record));
+        }
+    }
+    (total, unknown)
+}
+
+/// `found_by` reads unknown when the field is absent, not a string, or
+/// outside [`FOUND_BY_VALUES`] — the gate's legal channels are the only
+/// known provenance (`unknown` itself is outside the set).
+fn found_by_is_unknown(record: &BeadRecord) -> bool {
+    let declared = record
+        .metadata
+        .as_ref()
+        .and_then(|meta| meta.get(FIELD_FOUND_BY))
+        .and_then(serde_json::Value::as_str);
+    !declared.is_some_and(|value| FOUND_BY_VALUES.contains(&value))
+}
+
+/// The measurement line (DDL-c0a9.3): `bug provenance: N/M bugs declare
+/// found_by (x% unknown)`, plus the over-threshold wording once the
+/// unknown share rises over [`BUG_PROVENANCE_WARN_PCT`]. Percent rounds
+/// to nearest. `total` must be positive — the caller skips a 0/0 repo.
+fn bug_provenance_message(total: usize, unknown: usize) -> String {
+    let known = total - unknown;
+    let pct = (unknown * 100 + total / 2) / total;
+    let line = format!("bug provenance: {known}/{total} bugs declare found_by ({pct}% unknown)");
+    if pct > BUG_PROVENANCE_WARN_PCT {
+        format!("{line} — over the {BUG_PROVENANCE_WARN_PCT}% warn line")
     } else {
         line
     }

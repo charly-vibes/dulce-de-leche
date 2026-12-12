@@ -1063,3 +1063,286 @@ fn close_evidence_skips_without_closes_in_scope() {
         "empty denominator is a skip: {detail}"
     );
 }
+
+// ===================== citation & provenance advisories (DDL-c0a9.3) =====================
+
+/// One repo check's finding from the doctor JSON, by name.
+fn named_finding(data: &Value, check: &str) -> Value {
+    let checks = repo_checks(data);
+    find(&checks, check)
+        .cloned()
+        .unwrap_or_else(|| panic!("{check} must run in a repo: {checks:?}"))
+}
+
+/// `bead` plus a `metadata` object — a second `|` suffix on `spec`
+/// carries the raw JSON body (the provenance fixtures read `found_by`
+/// inside it).
+fn bead_with_meta(id: &str, spec: &str) -> String {
+    let (spec, meta) = spec.rsplit_once('|').unwrap_or((spec, ""));
+    let mut line = bead(id, spec);
+    if !meta.is_empty() {
+        line.pop();
+        line.push_str(&format!(",\"metadata\":{{{meta}}}}}"));
+    }
+    line
+}
+
+/// The red gate: 5 closed tasks, 2 reasons citing a ticket that exists
+/// in the export → 40%, under the 50% warn line, numbers leading the
+/// detail. A prose hyphen (`no-db`) and an unknown id (`DDL-zz`) never
+/// count as citations — the gate's own qualification.
+#[test]
+fn citation_advisory_reports_rate() {
+    let fixture = fixture();
+    write_export(
+        &fixture,
+        &[
+            bead(
+                "DDL-x1",
+                "closed task|resolved by the lefthook rewire (DDL-x1)",
+            ),
+            bead("DDL-x2", "closed task|superseded-by:DDL-x2"),
+            bead("DDL-x3", "closed bug|closed after the no-db flip"),
+            bead("DDL-x4", "closed bug|rolled into DDL-zz"),
+            bead("DDL-x5", "closed task"),
+        ],
+    );
+    let finding = named_finding(
+        &doctor_data(&mut fixture.doctor_cmd()),
+        "ddl.repo.commit-citation",
+    );
+    assert_eq!(finding["tool"], json!("ddl"));
+    // Published genesis 0.17.0 renders Severity::Advisory as "warn"
+    // (runner.rs:288); the DDL-c0a9.22 fix renders it "pass". Flip back
+    // when genesis publishes .22.
+    assert_eq!(finding["level"], json!("warn"));
+    assert_eq!(
+        finding["detail"],
+        json!("commit citations: 2/5 closes cite a ticket (40% cite) — under the 50% warn line")
+    );
+    assert!(
+        finding.get("fix").is_none(),
+        "a measurement carries no fix command: {finding}"
+    );
+}
+
+/// At/over the 50% line the wording disappears — the measurement stays
+/// advisory, never blocking.
+#[test]
+fn commit_citation_at_threshold_names_nothing() {
+    let fixture = fixture();
+    write_export(
+        &fixture,
+        &[
+            bead("DDL-y1", "closed task|resolved by the retry loop (DDL-y1)"),
+            bead("DDL-y2", "closed bug|superseded-by:DDL-y2"),
+            bead("DDL-y3", "closed task|tracked in DDL-y3"),
+            bead("DDL-y4", "closed task"),
+            bead("DDL-y5", "closed bug|done after the smoke pass"),
+        ],
+    );
+    let finding = named_finding(
+        &doctor_data(&mut fixture.doctor_cmd()),
+        "ddl.repo.commit-citation",
+    );
+    // Advisory renders "warn" on genesis 0.17.0; "pass" after DDL-c0a9.22.
+    assert_eq!(finding["level"], json!("warn"));
+    assert_eq!(
+        finding["detail"],
+        json!("commit citations: 3/5 closes cite a ticket (60% cite)")
+    );
+}
+
+/// Missing export → skip with a reason, not a warning (the tracked-export
+/// invariant is `ddl.repo.beads-export`'s job).
+#[test]
+fn commit_citation_skips_missing_export() {
+    let fixture = fixture();
+    let finding = named_finding(
+        &doctor_data(&mut fixture.doctor_cmd()),
+        "ddl.repo.commit-citation",
+    );
+    // Advisory renders "warn" on genesis 0.17.0; "pass" after DDL-c0a9.22.
+    assert_eq!(finding["level"], json!("warn"));
+    let detail = finding["detail"].as_str().unwrap();
+    assert!(
+        detail.starts_with("skipped: no .beads/issues.jsonl"),
+        "skip must say why: {detail}"
+    );
+}
+
+/// Epics, other types, and open tickets are outside the denominator —
+/// three citing decoys outside it do not move the rate.
+#[test]
+fn commit_citation_denominator_is_closed_bugs_and_tasks() {
+    let fixture = fixture();
+    write_export(
+        &fixture,
+        &[
+            bead("DDL-z1", "closed task|resolved by the parser fix (DDL-z1)"),
+            bead("DDL-z2", "closed bug|superseded-by:DDL-z2"),
+            bead("DDL-z3", "closed task|tracked in DDL-z3"),
+            bead("DDL-z4", "closed task|handled on the call"),
+            bead("DDL-z5", "closed bug"),
+            bead("e1", "closed epic|tracked by DDL-z1"),
+            bead("f1", "closed feature|see DDL-z2"),
+            bead("o1", "open task|for DDL-z3"),
+        ],
+    );
+    let finding = named_finding(
+        &doctor_data(&mut fixture.doctor_cmd()),
+        "ddl.repo.commit-citation",
+    );
+    assert_eq!(
+        finding["detail"],
+        json!("commit citations: 3/5 closes cite a ticket (60% cite)")
+    );
+}
+
+/// A repo whose only closes are outside the denominator skips rather
+/// than reporting a 0/0 line.
+#[test]
+fn commit_citation_skips_without_closes_in_scope() {
+    let fixture = fixture();
+    write_export(
+        &fixture,
+        &[
+            bead("o1", "open task"),
+            bead("e1", "closed epic|shipped the whole epic"),
+        ],
+    );
+    let finding = named_finding(
+        &doctor_data(&mut fixture.doctor_cmd()),
+        "ddl.repo.commit-citation",
+    );
+    let detail = finding["detail"].as_str().unwrap();
+    assert!(
+        detail.starts_with("skipped: no closed bug/task closes"),
+        "empty denominator is a skip: {detail}"
+    );
+}
+
+/// The red gate: 5 closed bugs, 3 with no usable `found_by` (absent
+/// metadata, the literal `unknown`, metadata without the field) → 60%,
+/// over the 40% warn line, numbers leading the detail.
+#[test]
+fn bug_provenance_reports_unknown_share() {
+    let fixture = fixture();
+    write_export(
+        &fixture,
+        &[
+            bead_with_meta("b1", r#"closed bug|"found_by":"gate""#),
+            bead("b2", "closed bug"),
+            bead_with_meta("b3", r#"closed bug|"found_by":"unknown""#),
+            bead_with_meta("b4", r#"closed bug|"found_by":"review""#),
+            bead_with_meta("b5", r#"closed bug|"priority":"high""#),
+        ],
+    );
+    let finding = named_finding(
+        &doctor_data(&mut fixture.doctor_cmd()),
+        "ddl.repo.bug-provenance",
+    );
+    assert_eq!(finding["tool"], json!("ddl"));
+    // Published genesis 0.17.0 renders Severity::Advisory as "warn"
+    // (runner.rs:288); the DDL-c0a9.22 fix renders it "pass". Flip back
+    // when genesis publishes .22.
+    assert_eq!(finding["level"], json!("warn"));
+    assert_eq!(
+        finding["detail"],
+        json!("bug provenance: 2/5 bugs declare found_by (60% unknown) — over the 40% warn line")
+    );
+    assert!(
+        finding.get("fix").is_none(),
+        "a measurement carries no fix command: {finding}"
+    );
+}
+
+/// Under the 40% line the wording disappears — the measurement stays
+/// advisory, never blocking.
+#[test]
+fn bug_provenance_under_warn_line_names_nothing() {
+    let fixture = fixture();
+    write_export(
+        &fixture,
+        &[
+            bead_with_meta("p1", r#"closed bug|"found_by":"gate""#),
+            bead_with_meta("p2", r#"closed bug|"found_by":"review""#),
+            bead_with_meta("p3", r#"closed bug|"found_by":"agent""#),
+            bead_with_meta("p4", r#"closed bug|"found_by":"human""#),
+            bead("p5", "closed bug"),
+        ],
+    );
+    let finding = named_finding(
+        &doctor_data(&mut fixture.doctor_cmd()),
+        "ddl.repo.bug-provenance",
+    );
+    // Advisory renders "warn" on genesis 0.17.0; "pass" after DDL-c0a9.22.
+    assert_eq!(finding["level"], json!("warn"));
+    assert_eq!(
+        finding["detail"],
+        json!("bug provenance: 4/5 bugs declare found_by (20% unknown)")
+    );
+}
+
+/// Missing export → skip with a reason, not a warning.
+#[test]
+fn bug_provenance_skips_missing_export() {
+    let fixture = fixture();
+    let finding = named_finding(
+        &doctor_data(&mut fixture.doctor_cmd()),
+        "ddl.repo.bug-provenance",
+    );
+    // Advisory renders "warn" on genesis 0.17.0; "pass" after DDL-c0a9.22.
+    assert_eq!(finding["level"], json!("warn"));
+    let detail = finding["detail"].as_str().unwrap();
+    assert!(
+        detail.starts_with("skipped: no .beads/issues.jsonl"),
+        "skip must say why: {detail}"
+    );
+}
+
+/// Only CLOSED bugs are in the denominator — closed tasks with unknown
+/// `found_by`, closed epics, and open bugs do not move the rate, and a
+/// value outside the gate's legal set (`banana`) reads as unknown.
+#[test]
+fn bug_provenance_denominator_is_closed_bugs() {
+    let fixture = fixture();
+    write_export(
+        &fixture,
+        &[
+            bead("q1", "closed bug"),
+            bead_with_meta("q2", r#"closed bug|"found_by":"canary""#),
+            bead_with_meta("q3", r#"closed bug|"found_by":"banana""#),
+            bead("t1", "closed task"),
+            bead("e1", "closed epic"),
+            bead("ob1", "open bug"),
+        ],
+    );
+    let finding = named_finding(
+        &doctor_data(&mut fixture.doctor_cmd()),
+        "ddl.repo.bug-provenance",
+    );
+    assert_eq!(
+        finding["detail"],
+        json!("bug provenance: 1/3 bugs declare found_by (67% unknown) — over the 40% warn line")
+    );
+}
+
+/// A repo with no closed bugs skips rather than reporting a 0/0 line.
+#[test]
+fn bug_provenance_skips_without_closed_bugs() {
+    let fixture = fixture();
+    write_export(
+        &fixture,
+        &[bead("ob1", "open bug"), bead("t1", "closed task|done")],
+    );
+    let finding = named_finding(
+        &doctor_data(&mut fixture.doctor_cmd()),
+        "ddl.repo.bug-provenance",
+    );
+    let detail = finding["detail"].as_str().unwrap();
+    assert!(
+        detail.starts_with("skipped: no closed bugs"),
+        "empty denominator is a skip: {detail}"
+    );
+}
