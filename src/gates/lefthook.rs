@@ -246,6 +246,13 @@ pub struct GateCommands {
     /// arming is content-based: [`GateCommands::for_repo`] sets it only
     /// when the repo has a committed podras brief render.
     pub brief_drift: String,
+    /// Help-snapshot drift gate command (`ddl-help-snapshot` pre-commit
+    /// entry, DDL-c0a9.18). Empty string omits the entry — the shipped
+    /// default: opt-in via `.ddl/config.toml`
+    /// `gates.help_snapshot = "ddl gates help-snapshot"` (see
+    /// [`crate::gates::DEFAULT_HELP_SNAPSHOT`]), because the gate only
+    /// makes sense where `docs/snapshots/ddl-help.txt` is committed.
+    pub help_snapshot: String,
     /// Close-evidence gate command (`ddl-close-evidence` pre-commit entry,
     /// DDL-c0a9.12). Self-contained script: re-exports the tracked beads
     /// export before scanning the staged index, so the gate sees the
@@ -265,6 +272,7 @@ impl Default for GateCommands {
             pretender_gate: DEFAULT_PRETENDER_GATE.to_string(),
             spk_lint: DEFAULT_SPK_LINT.to_string(),
             brief_drift: String::new(),
+            help_snapshot: String::new(),
             close_evidence: DEFAULT_CLOSE_EVIDENCE.to_string(),
             commit_citation: DEFAULT_COMMIT_CITATION.to_string(),
         }
@@ -286,6 +294,7 @@ impl GateCommands {
             pretender_gate: pick(&config.pretender_gate, DEFAULT_PRETENDER_GATE),
             spk_lint: pick(&config.spk_lint, DEFAULT_SPK_LINT),
             brief_drift: pick(&config.brief_drift, ""),
+            help_snapshot: pick(&config.help_snapshot, ""),
             close_evidence: pick(&config.close_evidence, DEFAULT_CLOSE_EVIDENCE),
             commit_citation: pick(&config.commit_citation, DEFAULT_COMMIT_CITATION),
         }
@@ -371,6 +380,9 @@ pub fn render_pre_commit_block(commands: &GateCommands) -> String {
     // Brief-drift gate (DDL-4jvz): armed only when a brief render is
     // committed.
     entry(&mut lines, "ddl-brief-drift", &commands.brief_drift);
+    // Help-snapshot drift gate (DDL-c0a9.18): opt-in via
+    // .ddl/config.toml gates.help_snapshot; the empty default omits it.
+    entry(&mut lines, "ddl-help-snapshot", &commands.help_snapshot);
     lines.push(format!("    {MARKER_END_PREFIX}pre-commit)"));
     lines.join("\n")
 }
@@ -440,7 +452,7 @@ pub fn render_commit_msg_block(commands: &GateCommands) -> String {
 /// after bd's pre-commit export; `ddl-close-evidence` additionally
 /// re-exports `.beads/issues.jsonl` itself before scanning, so a default
 /// close is caught under any execution order.
-pub const CANONICAL_LEFTHOOK_TEMPLATE: &str = "# lefthook.yml — ddl-managed gates (created by `ddl init --gates`)\n# Managed blocks: markers `# ddl:managed:start/end (hook)` — edit around them.\n#\n# Ordering: lefthook's `priority` field only orders commands when\n# `parallel: false` or `piped: true` (lefthook docs) — under `parallel: true`\n# every command races. This block sits after the `bd` entry, so the default\n# sequential mode runs the gates after bd's pre-commit export;\n# `ddl-close-evidence` additionally re-exports .beads/issues.jsonl itself\n# before scanning, so a default close is caught under any execution order.\n\npre-commit:\n  commands:\n    bd:\n      run: bd hooks run pre-commit\n{pre_commit}\n\npre-push:\n  commands:\n    bd:\n      run: bd hooks run pre-push\n{pre_push}\n\ncommit-msg:\n  commands:\n{commit_msg}\n";
+pub const CANONICAL_LEFTHOOK_TEMPLATE: &str = "# lefthook.yml — ddl-managed gates (created by `ddl init --gates`)\n# Managed blocks: markers `# ddl:managed:start/end (hook)` — edit around them.\n#\n# Ordering: lefthook's `priority` field only orders commands when\n# `parallel: false` or `piped: true` (lefthook docs) — under `parallel: true`\n# every command races. This block sits after the `bd` entry, so the default\n# sequential mode runs the gates after bd's pre-commit export;\n# `ddl-close-evidence` additionally re-exports .beads/issues.jsonl itself\n# before scanning, so a default close is caught under any execution order.\n# Optional gate (opt-in, DDL-c0a9.18): help-snapshot drift — set\n# `gates.help_snapshot = \"ddl gates help-snapshot\"` in .ddl/config.toml\n# and re-run `ddl init --gates` (requires docs/snapshots/ddl-help.txt).\n\npre-commit:\n  commands:\n    bd:\n      run: bd hooks run pre-commit\n{pre_commit}\n\npre-push:\n  commands:\n    bd:\n      run: bd hooks run pre-push\n{pre_push}\n\ncommit-msg:\n  commands:\n{commit_msg}\n";
 /// Ensure lefthook gates exist in `content` (None = file missing).
 /// Returns the new content and what changed.
 ///

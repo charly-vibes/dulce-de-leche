@@ -79,6 +79,9 @@ fn run(args: dulce_de_leche::cli::Args) -> dulce_de_leche::error::Result<()> {
             dulce_de_leche::cli::GatesCmd::CommitCitation { msg_file } => {
                 commands::cmd_gates_commit_citation(msg_file, &args)
             }
+            dulce_de_leche::cli::GatesCmd::HelpSnapshot { update } => {
+                commands::cmd_gates_help_snapshot(*update, &args)
+            }
             dulce_de_leche::cli::GatesCmd::Selftest => commands::cmd_gates_selftest(&args),
         },
         Some(Commands::Doctor { fix, strict }) => commands::cmd_doctor(fix, strict, &args),
