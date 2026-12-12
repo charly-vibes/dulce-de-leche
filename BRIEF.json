@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T01:56:04.100412660Z",
+    "generated_at": "2026-12-12T01:56:23.029544869Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T01:53:41Z",
+        "observed_at": "2026-12-12T01:56:17Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -326,6 +326,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "a3918a45c181233782e8e1efae01c145030dae99",
+        "committed_at": "2026-12-12T01:56:17Z",
+        "subject": "fix(deps): drop machine-local genesis patch — advisory renders warn on published 0.17.0 (DDL-8e1k)",
+        "outcome": null
+      },
+      {
         "sha": "da9b0d4ed7937902276d3737044e2a98d1203b94",
         "committed_at": "2026-12-12T01:53:41Z",
         "subject": "merge: DDL-c0a9.18 help-snapshot drift gate (canonical dump + CLI verb)",
@@ -347,12 +353,6 @@
         "sha": "b24c481059837296ce57ad0505f685a6df24b6b8",
         "committed_at": "2026-12-12T01:52:03Z",
         "subject": "merge: DDL-8e1k doctor close-evidence advisory (repo check + classifier reuse)",
-        "outcome": null
-      },
-      {
-        "sha": "cfc3feef0b0055fa9c933063a146a2fe2d9fe9be",
-        "committed_at": "2026-12-12T01:51:49Z",
-        "subject": "merge: DDL-c0a9.2 new-bug provenance check (bug_provenance family)",
         "outcome": null
       }
     ],
@@ -381,8 +381,8 @@
         "recent": 195
       }
     },
-    "head_sha": "da9b0d4ed7937902276d3737044e2a98d1203b94",
-    "source_hash": "b43e0d4c1421b440234868c252df83a81d8e1e4ddfe75d9410a6492800dd9c00",
+    "head_sha": "a3918a45c181233782e8e1efae01c145030dae99",
+    "source_hash": "d5beb5e7429a8f0a5e30489c275f27d73b8ab1db511cd08f982d37f8222201f8",
     "warnings": []
   },
   "warnings": [],
