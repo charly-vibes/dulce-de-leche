@@ -169,6 +169,7 @@ fn wired_beads_repo() -> (tempfile::TempDir, PathBuf, String, String) {
     std::fs::write(repo.join(".beads/config.yaml"), "no-db: true\n")
         .unwrap_or_else(|e| panic!("beads config write: {e}"));
     bd(&repo, &["init", "-q"]);
+    common::pin_local_hooks_path(&repo); // after bd init: it sets .beads/hooks
     seed_inited_manifest(&repo);
     init_gates(temp.path(), &repo);
     let id = |title: &str| {
@@ -332,6 +333,7 @@ fn gate_still_scans_when_bd_is_absent() {
     git(&repo, &["init", "-q"]);
     git(&repo, &["config", "user.email", "test@test"]);
     git(&repo, &["config", "user.name", "test"]);
+    common::pin_local_hooks_path(&repo);
     std::fs::create_dir_all(repo.join(".beads")).unwrap_or_else(|e| panic!(".beads dir: {e}"));
     std::fs::write(
         repo.join(".beads/issues.jsonl"),

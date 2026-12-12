@@ -56,3 +56,22 @@ pub fn clean_git_env(cmd: &mut assert_cmd::Command) {
         cmd.env_remove(var);
     }
 }
+
+/// Pin a fixture repo's local `core.hooksPath` to its own (empty)
+/// `.git/hooks` — after `git init`, and after any `bd init` (bd sets
+/// `.beads/hooks`).
+///
+/// A host-global hooksPath (e.g. a lefthook shim dir) or bd's `.beads/hooks`
+/// would otherwise run the fixture's freshly wired lefthook.yml on setup
+/// commits (`ddl init --gates` writes it) — `ah check` alone fails them.
+/// Setup commits must run plain; where a test wants lefthook itself, it
+/// invokes `lefthook run` directly, which reads lefthook.yml regardless of
+/// hooksPath.
+#[allow(dead_code)] // not every test binary that includes this module wires gates
+pub fn pin_local_hooks_path(repo: &std::path::Path) {
+    std::process::Command::new("git")
+        .args(["config", "core.hooksPath", ".git/hooks"])
+        .current_dir(repo)
+        .status()
+        .expect("git config core.hooksPath runs");
+}
