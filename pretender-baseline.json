@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-12T14:01:00Z",
+  "adopted_at": "2026-12-12T14:10:23Z",
   "finding_ids": [
     "src/commands/mod.rs::::file_lines",
     "src/commands/mod.rs::cmd_doctor::function_lines_max",
@@ -11,16 +11,16 @@
     "src/commands/mod.rs::cmd_status::function_lines_max",
     "src/commands/mod.rs::cmd_status_refresh::function_lines_max",
     "src/commands/mod.rs::render_gate_outcome::function_lines_max",
-    "src/diagnostics/mod.rs::format_diagnostic_report::function_lines_max",
-    "src/diagnostics/mod.rs::report_to_diagnostics_maps_items_and_rolls_up_summary::function_lines_max",
-    "src/diagnostics/mod.rs::report_to_diagnostics_partitions_repo_findings::function_lines_max",
-    "src/diagnostics/report.rs::register_repo_checks::abc_max",
-    "src/diagnostics/report.rs::register_repo_checks::function_lines_max",
-    "src/diagnostics/report.rs::report_to_diagnostics::function_lines_max",
-    "src/diagnostics/report.rs::run_full_report::function_lines_max",
     "tests/doctor_command.rs::::file_lines",
     "tests/doctor_command.rs::::unwraps",
     "tests/doctor_command.rs::block_findings::cyclomatic_max",
-    "tests/doctor_command.rs::wired_git_repo::abc_max"
+    "tests/doctor_command.rs::wired_git_repo::abc_max",
+    "tests/fleet_compliance.rs::::file_lines",
+    "tests/fleet_compliance.rs::::unwraps",
+    "tests/fleet_compliance.rs::beads_export_gitignore_negation_makes_plain_add_work::abc_max",
+    "tests/fleet_compliance.rs::doctor_strict_exits_nonzero_on_findings::abc_max",
+    "tests/fleet_compliance.rs::doctor_strict_exits_zero_when_wired::abc_max",
+    "tests/fleet_compliance.rs::doctor_strict_exits_zero_when_wired::function_lines_max",
+    "tests/fleet_compliance.rs::items::params_max"
   ]
 }

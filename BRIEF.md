@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- 2c6104a760c37a4508b4cca5a5ddc2fad53757dc merge: DDL-c0a9.14 EGRP selftest fixtures + gate-fixture compliance + weekly cadence (2026-12-12T14:01:00Z)
 - e8f2238b2fbe3e87678a8f0074dfc716eecc0ae6 merge: DDL-c0a9.19 service-env probe + doctor nudge (2026-12-12T14:00:07Z)
 - b0f47b330045b4b5056d5eb23504b6e24253bcb3 merge: DDL-c0a9.3 citation + provenance doctor advisories (2026-12-12T13:58:32Z)
-- a2a8a298b792029e13365107d5a4c7b72c18589c chore(beads): close DDL-c0a9.19 with probe + nudge evidence (2026-12-12T02:18:39Z)
-- dc597b3326e5a94149b5033a2125d9cff58f921f feat(e2e): declared service-env probe — scrubbed env + doctor nudge (DDL-c0a9.19) (2026-12-12T02:17:50Z)
-- 0637d289eb2eb15ad837242e6d602efb60074099 beads: close DDL-c0a9.3 — citation/provenance doctor advisories landed (DDL-c0a9.3) (2026-12-12T02:10:22Z)
+- 8de8f70d6e67fc4ca2b5d590a948f7118561bab6 beads: export closed DDL-c0a9.14 with landing evidence (DDL-c0a9.14) (2026-12-12T02:22:24Z)
+- 201cb52d2c1ad5d7fdf5abb8e18ed411f61ff927 feat(gates): selftest fixtures for EGRP gates + gate-fixtures compliance (DDL-c0a9.14) (2026-12-12T02:22:16Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-12-12T02:22:22Z | fresh | none |
-| git | present | 2026-12-12T14:00:07Z | fresh | none |
+| git | present | 2026-12-12T14:01:00Z | fresh | none |
 | openspec | present | 2026-12-12T01:13:02Z | fresh | none |
 | whisper | present | 2026-12-12T01:16:02Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T14:00:42Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T14:10:22Z; per-source observed_at and staleness are listed above.

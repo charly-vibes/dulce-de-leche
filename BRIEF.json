@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T14:00:42.128534422Z",
+    "generated_at": "2026-12-12T14:10:22.326147322Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T14:00:07Z",
+        "observed_at": "2026-12-12T14:01:00Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -322,6 +322,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "2c6104a760c37a4508b4cca5a5ddc2fad53757dc",
+        "committed_at": "2026-12-12T14:01:00Z",
+        "subject": "merge: DDL-c0a9.14 EGRP selftest fixtures + gate-fixture compliance + weekly cadence",
+        "outcome": null
+      },
+      {
         "sha": "e8f2238b2fbe3e87678a8f0074dfc716eecc0ae6",
         "committed_at": "2026-12-12T14:00:07Z",
         "subject": "merge: DDL-c0a9.19 service-env probe + doctor nudge",
@@ -334,21 +340,15 @@
         "outcome": null
       },
       {
-        "sha": "a2a8a298b792029e13365107d5a4c7b72c18589c",
-        "committed_at": "2026-12-12T02:18:39Z",
-        "subject": "chore(beads): close DDL-c0a9.19 with probe + nudge evidence",
+        "sha": "8de8f70d6e67fc4ca2b5d590a948f7118561bab6",
+        "committed_at": "2026-12-12T02:22:24Z",
+        "subject": "beads: export closed DDL-c0a9.14 with landing evidence (DDL-c0a9.14)",
         "outcome": null
       },
       {
-        "sha": "dc597b3326e5a94149b5033a2125d9cff58f921f",
-        "committed_at": "2026-12-12T02:17:50Z",
-        "subject": "feat(e2e): declared service-env probe — scrubbed env + doctor nudge (DDL-c0a9.19)",
-        "outcome": null
-      },
-      {
-        "sha": "0637d289eb2eb15ad837242e6d602efb60074099",
-        "committed_at": "2026-12-12T02:10:22Z",
-        "subject": "beads: close DDL-c0a9.3 — citation/provenance doctor advisories landed (DDL-c0a9.3)",
+        "sha": "201cb52d2c1ad5d7fdf5abb8e18ed411f61ff927",
+        "committed_at": "2026-12-12T02:22:16Z",
+        "subject": "feat(gates): selftest fixtures for EGRP gates + gate-fixtures compliance (DDL-c0a9.14)",
         "outcome": null
       }
     ],
@@ -377,8 +377,8 @@
         "recent": 195
       }
     },
-    "head_sha": "e8f2238b2fbe3e87678a8f0074dfc716eecc0ae6",
-    "source_hash": "d07ac3cf19508d7a80bed467262ae2ec4c85baf84f62b489dcc8e58d8b0ed59d",
+    "head_sha": "2c6104a760c37a4508b4cca5a5ddc2fad53757dc",
+    "source_hash": "e53ef9902ebbc35cd6e93ffd14b584a41007902bf0951e89e6c09c7fbf5293b2",
     "warnings": []
   },
   "warnings": [],

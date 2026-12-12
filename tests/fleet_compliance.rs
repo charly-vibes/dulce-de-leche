@@ -530,6 +530,28 @@ fn doctor_strict_exits_zero_when_wired() {
     .unwrap();
     std::fs::write(root.join("LICENSE"), "MIT License\n\nCopyright (c) 2026\n").unwrap();
     std::fs::write(root.join("CHANGELOG.md"), "# Changelog\n").unwrap();
+    // A closed bug with citation + provenance keeps the DDL-c0a9.3
+    // measurement checks at pass instead of skip-"warn" (which doctor
+    // --strict counts as hygiene findings).
+    std::fs::create_dir_all(root.join(".beads")).unwrap();
+    std::fs::write(
+        root.join(".beads/issues.jsonl"),
+        concat!(
+            r#"{"id":"DDL-fixt1","title":"fixture bug","status":"closed","issue_type":"bug","close_reason":"Fixed by DDL-fixt1 verification: seeded compliant close (fleet fixture)","metadata":{"lane":"afk","estimate_minutes":30,"found_by":"review","escaped_from":"none"}}"#,
+            "\n"
+        ),
+    )
+    .unwrap();
+    // Fully wired = the stamped ticket-schema validation span too, or
+    // ddl.repo.beads-validation warns (and doctor --strict counts it).
+    std::fs::write(
+        root.join(".beads/config.yaml"),
+        format!(
+            "no-db: true\n\n{}",
+            dulce_de_leche::gates::BEADS_VALIDATION_BLOCK
+        ),
+    )
+    .unwrap();
     std::fs::write(
         root.join("Cargo.toml"),
         "[package]\nname = \"x\"\nlicense = \"MIT\"\n",
@@ -549,6 +571,27 @@ fn doctor_strict_exits_zero_when_wired() {
         dulce_de_leche::gates::COMMIT_MSG_BLOCK
     );
     std::fs::write(root.join("lefthook.yml"), lefthook).unwrap();
+    // Assert on the parsed findings, not just the exit code, so a failure
+    // names the checks that warned.
+    {
+        let mut json_cmd = Command::cargo_bin("ddl").unwrap();
+        common::clean_git_env(&mut json_cmd);
+        json_cmd.current_dir(root).arg("doctor").arg("--json");
+        let out = String::from_utf8(json_cmd.output().unwrap().stdout).unwrap();
+        let envelope: serde_json::Value = serde_json::from_str(&out).unwrap();
+        let warns: Vec<&serde_json::Value> = envelope["data"]["repo"]["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|c| {
+                (c["level"] == "warn" || c["level"] == "fail")
+                    && !dulce_de_leche::commands::is_advisory_measurement(
+                        c["check"].as_str().unwrap(),
+                    )
+            })
+            .collect();
+        assert!(warns.is_empty(), "wired repo must pass strict: {warns:?}");
+    }
     cmd.current_dir(root);
     cmd.args(["doctor", "--json", "--strict"]);
     cmd.assert().success();

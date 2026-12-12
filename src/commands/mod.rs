@@ -300,6 +300,21 @@ pub fn cmd_doctor(fix: bool, strict: bool, args: &crate::cli::Args) -> Result<()
 /// doctors) do not fail a strict run — the gate is repo hygiene: tracked
 /// beads export, hooks wiring, gitignore, front door, session protocol,
 /// status record freshness.
+///
+/// EGRP measurement advisories (DDL-8e1k, DDL-c0a9.3, DDL-c0a9.14,
+/// DDL-c0a9.19) are baselines, not hygiene: they report rates, and on
+/// published genesis (pre-DDL-c0a9.22) even a HEALTHY advisory renders
+/// warn. Excluded until genesis ships the Advisory→pass rendering.
+pub fn is_advisory_measurement(check: &str) -> bool {
+    [
+        "ddl.repo.close-evidence",
+        "ddl.repo.commit-citation",
+        "ddl.repo.bug-provenance",
+        "ddl.repo.gate-fixtures",
+        "ddl.repo.service-env",
+    ]
+    .contains(&check)
+}
 fn strict_violations(report: &crate::diagnostics::DiagnosticReport, strict: bool) {
     if !strict {
         return;
@@ -310,7 +325,7 @@ fn strict_violations(report: &crate::diagnostics::DiagnosticReport, strict: bool
         .repo
         .checks
         .iter()
-        .filter(|d| d.level == "warn" || d.level == "fail")
+        .filter(|d| (d.level == "warn" || d.level == "fail") && !is_advisory_measurement(&d.check))
         .count();
     if violations > 0 {
         eprintln!("doctor --strict: {violations} repo-hygiene finding(s)");
