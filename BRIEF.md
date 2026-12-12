@@ -15,7 +15,6 @@ none
 - DDL-44k — fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9) (status: in_progress; priority: 1; age: 17d)
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 15d)
 - DDL-7a7 — Implement Hegel property tests (status: open; priority: 1; age: 26d; blocked by: DDL-3et)
-- DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 17d)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 17d)
 - DDL-arb — vampiro main CI red: openspec validate --all exits 1 in dogfood smoke (status: open; priority: 1; age: 59d)
 - DDL-c0a9 — epic: EGRP enforcement gates: closure evidence, traceability, provenance, canaries, e2e probes (status: open; priority: 1; age: 1d)
@@ -25,7 +24,8 @@ none
 - DDL-c0a9.2 — gates: new-bug provenance check — found_by + escaped_from required on newly created bugs (EGRP G10 / Q5 / FM-10) (status: open; priority: 1; age: 1d; blocked by: DDL-c0a9.12)
 - DDL-c0a9.22 — genesis: DoctorRunner maps Severity::Advisory to Warn — informational doctor findings cannot pass with a message (blocks EGRP measurement checks) (status: in_progress; priority: 1; age: 1d)
 - DDL-c7xq — epic Fleet consistency: executable cross-artifact gates (status: open; priority: 1; age: 13d)
-(94 more omitted)
+- DDL-cfd — docs: apply README front-door standard v0.4 (§5.1) (status: open; priority: 1; age: 26d)
+(93 more omitted)
 
 ## Blocked / waiting
 
@@ -41,9 +41,9 @@ none
 - DDL-0p6t — [bug] ddl migrate: refuse (or warn+--force) when migration would change git-tracked paths (status: open; priority: 1; age: 11d)
 - DDL-3et — Research: Hegel property-based testing plan (antithesis-research) (status: open; priority: 1; age: 26d)
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 15d)
-- DDL-9gso — [bug] gently: pre-push cargo-gate is RED on clippy deny-warnings debt already on main - it blocks EVERY push (incl. the beads export) (status: open; priority: 1; age: 17d)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 17d)
-(74 more omitted)
+- DDL-arb — vampiro main CI red: openspec validate --all exits 1 in dogfood smoke (status: open; priority: 1; age: 59d)
+(73 more omitted)
 
 ## Parked
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- a1fc9dd874884aba93d33ce32fcc5e3ebed61c94 fix(lint): clear clippy -D warnings debt across tests and src (DDL-9gso) (2026-12-12T00:47:52Z)
 - 7e69f90e1aa87742591b6af40437d1f8fb0e94b5 merge: DDL-c0a9.12 wire close-evidence into managed pre-commit block (2026-12-12T00:42:25Z)
 - 95aba2fa5f5854cad39bb2ce6214b5e93e21c521 merge: DDL-c0a9.13 wire commit-citation into managed commit-msg hook (2026-12-12T00:36:21Z)
 - f323b9c2cd0472a27afb1ce11ae535c6c71d6d04 merge: DDL-c0a9.9 CLI surface-contract probe primitives (2026-12-12T00:36:08Z)
 - 63c07a1a404e7bd2970e7a99d2f26d48059fada1 merge: DDL-c0a9.8 random-order suite probe (cargo+pytest, recorded seed) (2026-12-12T00:35:52Z)
-- b067e2e4e705b118ffe02dcebc3cb8a6c3a92dca merge: DDL-c0a9.10 declared scale probe + e2e config schema (2026-12-12T00:34:11Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-11T22:21:44Z | fresh | none |
-| git | present | 2026-12-12T00:42:25Z | fresh | none |
+| beads | present | 2026-12-12T00:48:00Z | fresh | none |
+| git | present | 2026-12-12T00:47:52Z | fresh | none |
 | openspec | present | 2026-12-11T21:28:40Z | fresh | none |
 | whisper | present | 2026-12-11T20:12:43Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T00:47:50Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T00:55:15Z; per-source observed_at and staleness are listed above.

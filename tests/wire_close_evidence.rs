@@ -92,6 +92,20 @@ fn read(repo: &Path, rel: &str) -> String {
     std::fs::read_to_string(repo.join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
 }
 
+/// The managed pre-commit span of a wired lefthook.yml: the text between the
+/// hook-specific marker pair (4-space command indent). Panics when either
+/// marker is missing — a wired file always carries the block.
+fn managed_pre_commit_block(yml: &str) -> String {
+    let start = yml
+        .find("    # ddl:managed:start (pre-commit)")
+        .unwrap_or_else(|| panic!("managed pre-commit block missing: {yml}"));
+    let end = yml[start..]
+        .find("    # ddl:managed:end (pre-commit)")
+        .unwrap_or_else(|| panic!("managed pre-commit end marker missing: {yml}"))
+        + start;
+    yml[start..end].to_string()
+}
+
 /// A git repo wired by `ddl init --gates` (no bd required), with one open
 /// ticket committed in the tracked export; returns (temp, repo).
 fn wired_repo_with_open_ticket() -> (tempfile::TempDir, PathBuf) {
@@ -100,6 +114,7 @@ fn wired_repo_with_open_ticket() -> (tempfile::TempDir, PathBuf) {
     git(&repo, &["init", "-q"]);
     git(&repo, &["config", "user.email", "test@test"]);
     git(&repo, &["config", "user.name", "test"]);
+    common::pin_local_hooks_path(&repo);
     std::fs::create_dir_all(repo.join(".beads")).unwrap_or_else(|e| panic!(".beads dir: {e}"));
     std::fs::write(
         repo.join(".beads/issues.jsonl"),
@@ -201,9 +216,13 @@ fn config_empty_string_omits_the_entry() {
 
     init_gates(temp.path(), &repo);
     let wired = read(&repo, "lefthook.yml");
+    // Assert on the managed block span only: the template's ordering header
+    // legitimately mentions `ddl-close-evidence`, so a whole-file grep
+    // cannot prove omission.
+    let block = managed_pre_commit_block(&wired);
     assert!(
-        !wired.contains("ddl-close-evidence"),
-        "Some(\"\") must omit the entry: {wired}"
+        !block.contains("ddl-close-evidence"),
+        "Some(\"\") must omit the entry from the managed block: {block}"
     );
     assert!(
         wired.contains("    ddl-ah-check:"),
