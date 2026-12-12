@@ -9,6 +9,7 @@
 
 use std::path::Path;
 
+use super::egrp::{EgrpCloseEvidenceFixture, EgrpCommitCitationFixture, EgrpProvenanceFixture};
 use super::{
     FixtureOutcome, SelftestFixture, gate_outcome, git_command, harness_unproven, spawn_captured,
 };
@@ -298,28 +299,35 @@ fn stage_stale_renders(tmp: &Path) -> Option<String> {
         .then(|| format!("renders not tracked after add: {names:?}"))
 }
 
-/// The built-in fixture list: one per managed pre-commit gate.
+/// The built-in fixture list: the managed pre-commit gates (DDL-c0a9.4)
+/// plus the EGRP gate families (DDL-c0a9.14, defined in `egrp.rs`).
 ///
-/// Extension point (DDL-c0a9.4): later tickets append entries here —
-/// wave-4 (DDL-c0a9.14) doctor checks plug in without harness changes;
-/// runner canaries keep their own registry alongside, in canaries.rs.
-/// Implement [`SelftestFixture`], add a `Box::new(...)` entry, done.
+/// Extension point: implement [`SelftestFixture`], add a `Box::new(...)`
+/// entry, done — the harness (scratch dir, verdict rule, cache) is shared.
+/// Runner canaries keep their own registry alongside, in canaries.rs; the
+/// `ddl.repo.gate-fixtures` doctor check (DDL-c0a9.14) walks this registry
+/// through [`builtin_fixture`].
 ///
-/// Every fixture invokes the sibling binary from PATH exactly as the
-/// managed lefthook block does (`DEFAULT_AH_CHECK`,
+/// The DDL-c0a9.4 fixtures invoke the sibling binary from PATH exactly as
+/// the managed lefthook block does (`DEFAULT_AH_CHECK`,
 /// `DEFAULT_PRETENDER_GATE`, `DEFAULT_SPK_LINT`, and the rendered
-/// brief-drift script).
+/// brief-drift script); the DDL-c0a9.14 EGRP fixtures call the in-process
+/// gate functions (see `egrp.rs`).
 pub fn builtin_fixtures() -> Vec<Box<dyn SelftestFixture>> {
     vec![
         Box::new(AhCheckFixture),
         Box::new(PretenderFixture),
         Box::new(SpkLintFixture),
         Box::new(BriefDriftFixture),
+        Box::new(EgrpCloseEvidenceFixture),
+        Box::new(EgrpProvenanceFixture),
+        Box::new(EgrpCommitCitationFixture),
     ]
 }
 
 /// One built-in fixture by gate name (`ah-check`, `pretender`, `spk-lint`,
-/// `brief-drift`); `None` for unknown names.
+/// `brief-drift`, `egrp-close-evidence`, `egrp-provenance`,
+/// `egrp-commit-citation`); `None` for unknown names.
 pub fn builtin_fixture(name: &str) -> Option<Box<dyn SelftestFixture>> {
     builtin_fixtures().into_iter().find(|f| f.name() == name)
 }

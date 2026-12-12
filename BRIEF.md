@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- e8f2238b2fbe3e87678a8f0074dfc716eecc0ae6 merge: DDL-c0a9.19 service-env probe + doctor nudge (2026-12-12T14:00:07Z)
 - b0f47b330045b4b5056d5eb23504b6e24253bcb3 merge: DDL-c0a9.3 citation + provenance doctor advisories (2026-12-12T13:58:32Z)
+- a2a8a298b792029e13365107d5a4c7b72c18589c chore(beads): close DDL-c0a9.19 with probe + nudge evidence (2026-12-12T02:18:39Z)
+- dc597b3326e5a94149b5033a2125d9cff58f921f feat(e2e): declared service-env probe — scrubbed env + doctor nudge (DDL-c0a9.19) (2026-12-12T02:17:50Z)
 - 0637d289eb2eb15ad837242e6d602efb60074099 beads: close DDL-c0a9.3 — citation/provenance doctor advisories landed (DDL-c0a9.3) (2026-12-12T02:10:22Z)
-- b7ba5b84f4fb769b494e78509f724648a9cc96c6 feat(doctor): citation and provenance advisory measurements (DDL-c0a9.3) (2026-12-12T02:09:17Z)
-- 67f6cc00effc4093532c3273e7baf56c055adadd beads: wave-3 export + brief refresh (2026-12-12T01:56:24Z)
-- a3918a45c181233782e8e1efae01c145030dae99 fix(deps): drop machine-local genesis patch — advisory renders warn on published 0.17.0 (DDL-8e1k) (2026-12-12T01:56:17Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-12-12T02:22:22Z | fresh | none |
-| git | present | 2026-12-12T13:58:32Z | fresh | none |
+| git | present | 2026-12-12T14:00:07Z | fresh | none |
 | openspec | present | 2026-12-12T01:13:02Z | fresh | none |
 | whisper | present | 2026-12-12T01:16:02Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T13:59:53Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T14:00:42Z; per-source observed_at and staleness are listed above.

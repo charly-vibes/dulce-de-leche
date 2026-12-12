@@ -1,19 +1,26 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-12T14:00:07Z",
+  "adopted_at": "2026-12-12T14:01:00Z",
   "finding_ids": [
-    "src/diagnostics/repo_checks.rs::::file_lines",
-    "src/diagnostics/repo_checks.rs::::unwraps",
-    "src/diagnostics/repo_checks.rs::artifact_findings::function_lines_max",
-    "src/diagnostics/repo_checks.rs::run::abc_max",
-    "src/diagnostics/repo_checks.rs::run::function_lines_max",
+    "src/commands/mod.rs::::file_lines",
+    "src/commands/mod.rs::cmd_doctor::function_lines_max",
+    "src/commands/mod.rs::cmd_feedback::function_lines_max",
+    "src/commands/mod.rs::cmd_scope::function_lines_max",
+    "src/commands/mod.rs::cmd_status::cognitive_max",
+    "src/commands/mod.rs::cmd_status::cyclomatic_max",
+    "src/commands/mod.rs::cmd_status::function_lines_max",
+    "src/commands/mod.rs::cmd_status_refresh::function_lines_max",
+    "src/commands/mod.rs::render_gate_outcome::function_lines_max",
+    "src/diagnostics/mod.rs::format_diagnostic_report::function_lines_max",
+    "src/diagnostics/mod.rs::report_to_diagnostics_maps_items_and_rolls_up_summary::function_lines_max",
+    "src/diagnostics/mod.rs::report_to_diagnostics_partitions_repo_findings::function_lines_max",
     "src/diagnostics/report.rs::register_repo_checks::abc_max",
     "src/diagnostics/report.rs::register_repo_checks::function_lines_max",
     "src/diagnostics/report.rs::report_to_diagnostics::function_lines_max",
     "src/diagnostics/report.rs::run_full_report::function_lines_max",
-    "src/dot_ddl/config.rs::::mut_ratio",
-    "src/dot_ddl/mod.rs::::unwraps",
-    "tests/e2e_service_env.rs::::mock_count",
-    "tests/e2e_service_env.rs::::unwraps"
+    "tests/doctor_command.rs::::file_lines",
+    "tests/doctor_command.rs::::unwraps",
+    "tests/doctor_command.rs::block_findings::cyclomatic_max",
+    "tests/doctor_command.rs::wired_git_repo::abc_max"
   ]
 }

@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T13:59:53.665557291Z",
+    "generated_at": "2026-12-12T14:00:42.128534422Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T13:58:32Z",
+        "observed_at": "2026-12-12T14:00:07Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -322,33 +322,33 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "e8f2238b2fbe3e87678a8f0074dfc716eecc0ae6",
+        "committed_at": "2026-12-12T14:00:07Z",
+        "subject": "merge: DDL-c0a9.19 service-env probe + doctor nudge",
+        "outcome": null
+      },
+      {
         "sha": "b0f47b330045b4b5056d5eb23504b6e24253bcb3",
         "committed_at": "2026-12-12T13:58:32Z",
         "subject": "merge: DDL-c0a9.3 citation + provenance doctor advisories",
         "outcome": null
       },
       {
+        "sha": "a2a8a298b792029e13365107d5a4c7b72c18589c",
+        "committed_at": "2026-12-12T02:18:39Z",
+        "subject": "chore(beads): close DDL-c0a9.19 with probe + nudge evidence",
+        "outcome": null
+      },
+      {
+        "sha": "dc597b3326e5a94149b5033a2125d9cff58f921f",
+        "committed_at": "2026-12-12T02:17:50Z",
+        "subject": "feat(e2e): declared service-env probe — scrubbed env + doctor nudge (DDL-c0a9.19)",
+        "outcome": null
+      },
+      {
         "sha": "0637d289eb2eb15ad837242e6d602efb60074099",
         "committed_at": "2026-12-12T02:10:22Z",
         "subject": "beads: close DDL-c0a9.3 — citation/provenance doctor advisories landed (DDL-c0a9.3)",
-        "outcome": null
-      },
-      {
-        "sha": "b7ba5b84f4fb769b494e78509f724648a9cc96c6",
-        "committed_at": "2026-12-12T02:09:17Z",
-        "subject": "feat(doctor): citation and provenance advisory measurements (DDL-c0a9.3)",
-        "outcome": null
-      },
-      {
-        "sha": "67f6cc00effc4093532c3273e7baf56c055adadd",
-        "committed_at": "2026-12-12T01:56:24Z",
-        "subject": "beads: wave-3 export + brief refresh",
-        "outcome": null
-      },
-      {
-        "sha": "a3918a45c181233782e8e1efae01c145030dae99",
-        "committed_at": "2026-12-12T01:56:17Z",
-        "subject": "fix(deps): drop machine-local genesis patch — advisory renders warn on published 0.17.0 (DDL-8e1k)",
         "outcome": null
       }
     ],
@@ -377,8 +377,8 @@
         "recent": 195
       }
     },
-    "head_sha": "b0f47b330045b4b5056d5eb23504b6e24253bcb3",
-    "source_hash": "fe4fc35cd23ce263ef9ec477f546647d0b22bb4d86ccdc24b9cf3e34b814cb95",
+    "head_sha": "e8f2238b2fbe3e87678a8f0074dfc716eecc0ae6",
+    "source_hash": "d07ac3cf19508d7a80bed467262ae2ec4c85baf84f62b489dcc8e58d8b0ed59d",
     "warnings": []
   },
   "warnings": [],

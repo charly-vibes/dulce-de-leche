@@ -22,6 +22,11 @@ pub struct DiagnosticItem {
     /// Exact fix command when one exists.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fix: Option<String>,
+    /// Informational refresh cadence for harnesses (DDL-c0a9.14): only
+    /// the weekly `ddl.repo.gate-fixtures` compliance check carries one.
+    /// ddl has no scheduler and never enforces time on the field.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cadence: Option<String>,
 }
 
 /// Roll-up of every item's level — the single source for summary counts.
@@ -110,6 +115,7 @@ pub fn report_to_diagnostics(report: &genesis::doctor::DoctorReport) -> Diagnost
             level: level.to_string(),
             detail: check.message.clone(),
             fix: check.fix.clone(),
+            cadence: check_cadence(&check.name).map(str::to_string),
         };
         if check.name.starts_with("ddl.repo.") {
             match level {
@@ -199,6 +205,14 @@ pub fn classify_nested_doctor(
     (sev, detail)
 }
 
+/// The informational cadence a repo check advertises to harnesses
+/// (DDL-c0a9.14): only the gate-fixtures compliance check is `"weekly"` —
+/// CI (`just test`) reruns the selftest suite it measures. ddl itself has
+/// no scheduler and never reads a clock for it.
+fn check_cadence(name: &str) -> Option<&'static str> {
+    (name == crate::diagnostics::gate_fixtures::GATE_FIXTURES_CHECK).then_some("weekly")
+}
+
 /// Register the repo-scope checks (DDL-6zn.5) on a doctor runner.
 ///
 /// Skipped entirely outside a git repository: genesis renders an empty
@@ -218,6 +232,9 @@ pub(crate) fn register_repo_checks(runner: &mut genesis::doctor::DoctorRunner) {
     // riding on the same export invariant as close-evidence.
     runner.register(Box::new(RepoCommitCitationCheck));
     runner.register(Box::new(RepoBugProvenanceCheck));
+    // EGRP fixture compliance (DDL-c0a9.14): armed gates must have a
+    // registered selftest fixture family; weekly cadence, advisory.
+    runner.register(Box::new(RepoGateFixturesCheck));
     runner.register(Box::new(RepoPinsCheck));
     runner.register(Box::new(RepoLicenseCheck));
     runner.register(Box::new(RepoFmtCheck));
@@ -281,6 +298,7 @@ pub fn run_full_report(ddl_dir: Option<&DdlDir>, fix: bool) -> Result<Diagnostic
                 level: level.to_string(),
                 detail: msg.trim().to_string(),
                 fix: None,
+                cadence: None,
             });
         }
     }
