@@ -583,3 +583,51 @@ fn gates_wiring_generated_blocks_chain_bd_hooks() {
         "a ddl-init-wired repo must satisfy ddl.repo.bd-hooks: {findings:?}"
     );
 }
+
+// ── DDL-c0a9.12: the close-evidence entry is part of the fleet wiring ──
+
+/// The generated block arms the close-evidence gate (invoking the shipped
+/// `ddl gates close-evidence --staged` verb), and a wired repo whose
+/// managed span loses the entry gets a `ddl.repo.gates` finding — the
+/// entry is covered by the same span-drift detection as the other managed
+/// commands.
+#[test]
+fn gates_wiring_arms_close_evidence_and_flags_its_drift() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    std::fs::create_dir_all(root.join(".git")).unwrap();
+
+    apply_gates_wiring_with_sad(root, None).unwrap();
+    let lefthook = std::fs::read_to_string(root.join("lefthook.yml")).unwrap();
+    assert!(
+        lefthook.contains("    ddl-close-evidence:\n      run: |\n")
+            && lefthook.contains("        ddl gates close-evidence --staged"),
+        "generated lefthook.yml must arm the close-evidence gate: {lefthook}"
+    );
+
+    // Hand-strip the entry (the pre-DDL-c0a9.12 shape) → the doctor flags
+    // the drifted pre-commit span with the init fix.
+    let start = lefthook
+        .find("    ddl-close-evidence:")
+        .expect("wired block carries the entry");
+    let end = lefthook[start..]
+        .find("    # ddl:managed:end (pre-commit)")
+        .expect("end marker after the entry")
+        + start;
+    let stripped = format!("{}{}", &lefthook[..start], &lefthook[end..]);
+    assert_ne!(stripped, lefthook);
+    std::fs::write(root.join("lefthook.yml"), &stripped).unwrap();
+
+    let diags = doctor_diagnostics(root);
+    let findings = items(&diags, "ddl.repo.gates", Some("warn"));
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    let detail = findings[0]["detail"].as_str().unwrap_or("");
+    assert!(
+        detail.contains("pre-commit managed block has drifted"),
+        "a missing close-evidence entry is span drift: {detail}"
+    );
+    assert!(
+        findings[0]["fix"] == "ddl init --gates",
+        "the fix must be the init command: {findings:?}"
+    );
+}

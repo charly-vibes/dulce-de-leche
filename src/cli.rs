@@ -117,10 +117,10 @@ pub enum Commands {
         no_install: bool,
 
         /// Wire the end state users actually ask for: lefthook hard gates
-        /// (pre-commit: ah check, pretender gate, spk lint; pre-push: ah
-        /// check; commit-msg: commit-citation), tool-data .gitignore
-        /// entries, beads no-db stamping, and openspec-init-before-ah
-        /// ordering. Idempotent — safe to re-run.
+        /// (pre-commit: ah check, pretender gate, spk lint, close-evidence;
+        /// pre-push: ah check), tool-data .gitignore entries, beads no-db
+        /// stamping, and openspec-init-before-ah ordering. Idempotent —
+        /// safe to re-run.
         #[arg(long)]
         gates: bool,
     },

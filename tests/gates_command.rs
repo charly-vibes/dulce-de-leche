@@ -33,7 +33,7 @@ fn stub_incitaciones_on_path(cmd: &mut Command, temp: &tempfile::TempDir) {
 
 fn ddl_cmd() -> (Command, tempfile::TempDir) {
     let temp = tempfile::tempdir().unwrap();
-    let mut cmd = Command::cargo_bin("ddl").unwrap();
+    let mut cmd = Command::cargo_bin("ddl").unwrap_or_else(|e| panic!("cargo bin ddl: {e}"));
     common::clean_git_env(&mut cmd);
     cmd.current_dir(temp.path());
     stub_incitaciones_on_path(&mut cmd, &temp);
@@ -90,8 +90,18 @@ fn gates_wires_lefthook_gitignore_and_beads_in_fresh_repo() {
     // ...but a real violation exit (≠ 0/2) still gates: the template must
     // keep the || rescue scoped to exit 2 only.
     assert!(!lefthook.contains("spk lint openspec/specs || true"));
+    // DDL-c0a9.12: the close-evidence gate is armed by default, invoking the
+    // shipped gate verb; the command re-exports the tracked beads export
+    // itself, so the scan sees the post-export index even under lefthook
+    // `parallel: true` (no ordering guarantee there).
+    assert!(lefthook.contains("    ddl-close-evidence:\n      run: |\n"));
+    assert!(lefthook.contains("        ddl gates close-evidence --staged"));
+    assert!(lefthook.contains("        if bd export -o .beads/issues.jsonl 2>/dev/null; then"));
     for line in lefthook.lines() {
-        if line.contains("ddl-ah-check") || line.contains("ddl-pretender-gate") {
+        if line.contains("ddl-ah-check")
+            || line.contains("ddl-pretender-gate")
+            || line.contains("ddl-close-evidence:")
+        {
             assert!(
                 line.starts_with("    "),
                 "managed entry not inside commands:: {line:?}"

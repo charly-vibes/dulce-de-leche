@@ -8,6 +8,7 @@
 
 mod config;
 mod dir;
+mod e2e_validation;
 mod migrate;
 // pub(crate) (not private): the repo-status record writer reuses the
 // atomic staged-write and manifest-lock primitives (DDL-76lm).

@@ -178,7 +178,10 @@ fn on_close_problem(text: &str) -> Option<(String, &'static str)> {
 /// check: it lives inside the pre-commit managed span, so a drifted or
 /// missing brief-drift command is reported by the same span comparison —
 /// `commands.brief_drift` is armed (content-based) exactly when the repo
-/// has a committed render.
+/// has a committed render. The same spans cover the `ddl-close-evidence`
+/// entry (DDL-c0a9.12): a drifted, hand-removed, or stale close-evidence
+/// command is pre-commit-span drift, flagged with the `ddl init --gates`
+/// fix.
 pub fn detect_lefthook_gates_problems(
     content: Option<&str>,
     commands: &GateCommands,

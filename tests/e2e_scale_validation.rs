@@ -2,7 +2,7 @@
 //! warning rules — unknown/duplicate ids, zero budget_secs, service-env
 //! unit/image shapes, bad probe_ids.
 
-use dulce_de_leche::dot_ddl::{DdlConfig, DeclaredProbe};
+use dulce_de_leche::dot_ddl::DdlConfig;
 use genesis::config::ConfigFile;
 
 fn parse(toml: &str) -> DdlConfig {

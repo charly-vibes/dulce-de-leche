@@ -243,7 +243,7 @@ fn order_dependent_fixture_passes_in_isolation() {
 /// verifying, and seed + repro-cmd are recorded either way (D7).
 #[test]
 fn pytest_probe_reports_honest_verdicts() {
-    let (dir, root) = order_dependent_pytest_fixture();
+    let (_dir, root) = order_dependent_pytest_fixture();
     let first = run_random_order(&root, Some(SEED));
     assert_eq!(first.evidence.runner.as_deref(), Some("pytest"));
     let mechanism = first.evidence.mechanism.as_deref();
@@ -275,7 +275,7 @@ fn pytest_probe_reports_honest_verdicts() {
 /// `pytest_probe_reports_honest_verdicts` covered that verdict.
 #[test]
 fn pytest_seeded_run_fails_and_reproduces_when_plugin_present() {
-    let (dir, root) = order_dependent_pytest_fixture();
+    let (_dir, root) = order_dependent_pytest_fixture();
     if !pytest_randomly_available() {
         return;
     }

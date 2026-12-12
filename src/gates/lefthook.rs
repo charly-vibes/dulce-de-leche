@@ -42,6 +42,22 @@ pub const PRE_COMMIT_BLOCK: &str = "    # ddl:managed:start (pre-commit)
       run: pretender check --staged --mode gate
     ddl-spk-lint:
       run: spk lint openspec/specs || test $? -eq 2
+    ddl-close-evidence:
+      run: |
+        set -eu
+        # The scan must see the POST-export index (DDL-c0a9.12): lefthook gives no
+        # ordering guarantee under `parallel: true` (`priority` only orders when
+        # `parallel: false` or `piped: true`), so the gate re-exports itself.
+        if git ls-files --error-unmatch -- .beads/issues.jsonl >/dev/null 2>&1; then
+          if command -v bd >/dev/null 2>&1; then
+            if bd export -o .beads/issues.jsonl 2>/dev/null; then
+              git add -f .beads/issues.jsonl 2>/dev/null || echo \"close-evidence: could not stage the refreshed export — gating the index as-is\" >&2
+            else
+              echo \"close-evidence: bd export failed — gating the staged export as-is\" >&2
+            fi
+          fi
+        fi
+        ddl gates close-evidence --staged
     # ddl:managed:end (pre-commit)";
 
 /// Shipped default for the `ddl-ah-check` hook entry.
@@ -67,6 +83,38 @@ pub const DEFAULT_SPK_LINT: &str = "spk lint openspec/specs || test $? -eq 2";
 /// the commit — prepare-commit-msg seeds the message before the editor,
 /// commit-msg validates it after — so neither hook sees or blocks the other.
 pub const DEFAULT_COMMIT_CITATION: &str = "ddl gates commit-citation {1}";
+
+/// Shipped default for the `ddl-close-evidence` hook entry (DDL-c0a9.12).
+///
+/// Self-exporting by design: bd's pre-commit hook re-exports
+/// `.beads/issues.jsonl`, but lefthook gives no execution-order guarantee
+/// under `parallel: true` (its `priority` field only orders commands when
+/// `parallel: false` or `piped: true` — lefthook docs), and ddl's own
+/// lefthook.yml runs pre-commit with `parallel: true`. So the gate
+/// refreshes the tracked export itself before scanning the staged index:
+/// the scan (HEAD vs index) then always sees the post-export state,
+/// whichever order lefthook picked. The refresh runs only when the export
+/// is part of this commit's tree (`git ls-files` — tracked, or staged for
+/// a first commit); a staged deletion removes the index entry, so the
+/// guard implicitly respects it and never resurrects the file (bd
+/// GH#3838). A failed `bd export` is an advisory note — the gate then
+/// scans the export the commit actually carries, never silently passing
+/// on a tool gap.
+pub const DEFAULT_CLOSE_EVIDENCE: &str = r##"set -eu
+# The scan must see the POST-export index (DDL-c0a9.12): lefthook gives no
+# ordering guarantee under `parallel: true` (`priority` only orders when
+# `parallel: false` or `piped: true`), so the gate re-exports itself.
+if git ls-files --error-unmatch -- .beads/issues.jsonl >/dev/null 2>&1; then
+  if command -v bd >/dev/null 2>&1; then
+    if bd export -o .beads/issues.jsonl 2>/dev/null; then
+      git add -f .beads/issues.jsonl 2>/dev/null || echo "close-evidence: could not stage the refreshed export — gating the index as-is" >&2
+    else
+      echo "close-evidence: bd export failed — gating the staged export as-is" >&2
+    fi
+  fi
+fi
+ddl gates close-evidence --staged
+"##;
 
 /// The brief-drift ordering sentence, shared with `ddl status --refresh`
 /// (task 1.5). The emitted gate script embeds this constant so the gate
@@ -198,6 +246,13 @@ pub struct GateCommands {
     /// arming is content-based: [`GateCommands::for_repo`] sets it only
     /// when the repo has a committed podras brief render.
     pub brief_drift: String,
+    /// Close-evidence gate command (`ddl-close-evidence` pre-commit entry,
+    /// DDL-c0a9.12). Self-contained script: re-exports the tracked beads
+    /// export before scanning the staged index, so the gate sees the
+    /// post-export state under any lefthook execution order (see
+    /// [`DEFAULT_CLOSE_EVIDENCE`]). Empty string omits the entry — what a
+    /// `gates.close_evidence = ""` config opt-out resolves to.
+    pub close_evidence: String,
     /// Commit-msg citation gate command (`ddl-commit-citation` entry,
     /// DDL-c0a9.13). Empty string omits the entry.
     pub commit_citation: String,
@@ -210,6 +265,7 @@ impl Default for GateCommands {
             pretender_gate: DEFAULT_PRETENDER_GATE.to_string(),
             spk_lint: DEFAULT_SPK_LINT.to_string(),
             brief_drift: String::new(),
+            close_evidence: DEFAULT_CLOSE_EVIDENCE.to_string(),
             commit_citation: DEFAULT_COMMIT_CITATION.to_string(),
         }
     }
@@ -230,6 +286,7 @@ impl GateCommands {
             pretender_gate: pick(&config.pretender_gate, DEFAULT_PRETENDER_GATE),
             spk_lint: pick(&config.spk_lint, DEFAULT_SPK_LINT),
             brief_drift: pick(&config.brief_drift, ""),
+            close_evidence: pick(&config.close_evidence, DEFAULT_CLOSE_EVIDENCE),
             commit_citation: pick(&config.commit_citation, DEFAULT_COMMIT_CITATION),
         }
     }
@@ -270,35 +327,50 @@ impl GateCommands {
     }
 }
 
-/// Render the managed pre-commit block for `commands`, in the canonical
-/// shape (4-space indent, marker pair, one entry per non-empty command).
-pub fn render_pre_commit_block(commands: &GateCommands) -> String {
-    let mut lines = vec![format!("    {MARKER_START_PREFIX}pre-commit)")];
-    let mut entry = |id: &str, run: &str| {
-        if !run.is_empty() {
-            lines.push(format!("    {id}:"));
-            lines.push(format!("      run: {run}"));
-        }
-    };
-    entry("ddl-ah-check", &commands.ah_check);
-    entry("ddl-pretender-gate", &commands.pretender_gate);
-    entry("ddl-spk-lint", &commands.spk_lint);
-    // Brief-drift gate (DDL-4jvz): armed only when a brief render is
-    // committed. The command is a self-contained script rendered as a YAML
-    // block scalar (`run: |`) so ddl owns no external script file; drift
-    // detection compares the whole span, so the scalar body must be stable
-    // — no blank lines (a blank line would render as bare indentation).
-    if !commands.brief_drift.is_empty() {
-        lines.push("    ddl-brief-drift:".to_string());
-        lines.push("      run: |".to_string());
-        for l in commands.brief_drift.lines() {
-            if l.is_empty() {
-                lines.push(String::new());
-            } else {
-                lines.push(format!("        {l}"));
-            }
+/// Render one entry's `run:` value under its key: an inline scalar for a
+/// single-line command, a YAML block scalar for a multi-line command so
+/// ddl owns no external script file. The scalar body must be stable — no
+/// blank lines (a blank line would render as bare indentation).
+fn render_entry_run(lines: &mut Vec<String>, run: &str) {
+    if run.lines().nth(1).is_none() {
+        lines.push(format!("      run: {run}"));
+        return;
+    }
+    lines.push("      run: |".to_string());
+    for l in run.lines() {
+        if l.is_empty() {
+            lines.push(String::new());
+        } else {
+            lines.push(format!("        {l}"));
         }
     }
+}
+
+/// Render the managed pre-commit block for `commands`, in the canonical
+/// shape (4-space indent, marker pair, one entry per non-empty command).
+/// A single-line command renders as an inline scalar; a multi-line command
+/// (close-evidence, armed brief-drift) renders as a YAML block scalar.
+pub fn render_pre_commit_block(commands: &GateCommands) -> String {
+    let mut lines = vec![format!("    {MARKER_START_PREFIX}pre-commit)")];
+    let entry = |lines: &mut Vec<String>, id: &str, run: &str| {
+        let run = run.trim();
+        if run.is_empty() {
+            return;
+        }
+        lines.push(format!("    {id}:"));
+        render_entry_run(lines, run);
+    };
+    entry(&mut lines, "ddl-ah-check", &commands.ah_check);
+    entry(&mut lines, "ddl-pretender-gate", &commands.pretender_gate);
+    entry(&mut lines, "ddl-spk-lint", &commands.spk_lint);
+    // Close-evidence gate (DDL-c0a9.12): always armed by default; the
+    // command re-exports the tracked beads export itself (see
+    // DEFAULT_CLOSE_EVIDENCE), so it needs no ordering guarantee against
+    // the `bd` entry even under `parallel: true`.
+    entry(&mut lines, "ddl-close-evidence", &commands.close_evidence);
+    // Brief-drift gate (DDL-4jvz): armed only when a brief render is
+    // committed.
+    entry(&mut lines, "ddl-brief-drift", &commands.brief_drift);
     lines.push(format!("    {MARKER_END_PREFIX}pre-commit)"));
     lines.join("\n")
 }
@@ -351,8 +423,24 @@ pub fn render_commit_msg_block(commands: &GateCommands) -> String {
 /// ddl.repo.bd-hooks doctor check demands — a fresh `ddl init -y --gates`
 /// must leave `ddl doctor` clean with no second manual pass.
 /// `{pre_commit}` / `{pre_push}` / `{commit_msg}` interpolate the managed blocks.
-pub const CANONICAL_LEFTHOOK_TEMPLATE: &str = "# lefthook.yml — ddl-managed gates (created by `ddl init --gates`)\n# Managed blocks: markers `# ddl:managed:start/end (hook)` — edit around them.\n\npre-commit:\n  commands:\n    bd:\n      run: bd hooks run pre-commit\n{pre_commit}\n\npre-push:\n  commands:\n    bd:\n      run: bd hooks run pre-push\n{pre_push}\n\ncommit-msg:\n  commands:\n{commit_msg}\n";
-
+///
+/// Ordering (DDL-c0a9.12): lefthook's `priority` field only orders
+/// commands when `parallel: false` or `piped: true` (lefthook docs) —
+/// under `parallel: true` every command races. The managed block sits
+/// after the `bd` entry, so the default sequential mode runs the gates
+/// after bd's pre-commit export; `ddl-close-evidence` additionally
+/// re-exports `.beads/issues.jsonl` itself before scanning, so a default
+/// close is caught under any execution order.
+/// `{pre_commit}` / `{pre_push}` / `{commit_msg}` interpolate the managed blocks.
+///
+/// Ordering (DDL-c0a9.12): lefthook's `priority` field only orders
+/// commands when `parallel: false` or `piped: true` (lefthook docs) —
+/// under `parallel: true` every command races. The managed block sits
+/// after the `bd` entry, so the default sequential mode runs the gates
+/// after bd's pre-commit export; `ddl-close-evidence` additionally
+/// re-exports `.beads/issues.jsonl` itself before scanning, so a default
+/// close is caught under any execution order.
+pub const CANONICAL_LEFTHOOK_TEMPLATE: &str = "# lefthook.yml — ddl-managed gates (created by `ddl init --gates`)\n# Managed blocks: markers `# ddl:managed:start/end (hook)` — edit around them.\n#\n# Ordering: lefthook's `priority` field only orders commands when\n# `parallel: false` or `piped: true` (lefthook docs) — under `parallel: true`\n# every command races. This block sits after the `bd` entry, so the default\n# sequential mode runs the gates after bd's pre-commit export;\n# `ddl-close-evidence` additionally re-exports .beads/issues.jsonl itself\n# before scanning, so a default close is caught under any execution order.\n\npre-commit:\n  commands:\n    bd:\n      run: bd hooks run pre-commit\n{pre_commit}\n\npre-push:\n  commands:\n    bd:\n      run: bd hooks run pre-push\n{pre_push}\n\ncommit-msg:\n  commands:\n{commit_msg}\n";
 /// Ensure lefthook gates exist in `content` (None = file missing).
 /// Returns the new content and what changed.
 ///

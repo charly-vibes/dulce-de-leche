@@ -1281,6 +1281,129 @@ fn empty_spk_lint_omits_the_managed_entry() {
     assert!(block.contains("# ddl:managed:end (pre-commit)"));
 }
 
+// ---- close-evidence entry (DDL-c0a9.12): default arming, config override,
+// ordering, doctor drift detection.
+
+#[test]
+fn close_evidence_entry_is_armed_by_default() {
+    let block = render_pre_commit_block(&default_gates());
+    // Block scalar inside the managed span, invoking the gate verb …
+    assert!(
+        block.contains("    ddl-close-evidence:\n      run: |\n"),
+        "{block}"
+    );
+    assert!(
+        block.contains("        ddl gates close-evidence --staged\n"),
+        "{block}"
+    );
+    // … self-exporting (see DEFAULT_CLOSE_EVIDENCE) before scanning.
+    assert!(
+        block.contains("        if git ls-files --error-unmatch -- .beads/issues.jsonl"),
+        "{block}"
+    );
+    assert!(
+        block.contains("        if bd export -o .beads/issues.jsonl 2>/dev/null; then"),
+        "{block}"
+    );
+    let spk = block.find("ddl-spk-lint").expect("spk-lint entry");
+    let close = block
+        .find("ddl-close-evidence")
+        .expect("close-evidence entry");
+    let end = block
+        .find("ddl:managed:end (pre-commit)")
+        .expect("end marker");
+    assert!(spk < close && close < end, "{block}");
+}
+
+#[test]
+fn empty_close_evidence_omits_the_managed_entry() {
+    let commands = GateCommands {
+        close_evidence: String::new(),
+        ..default_gates()
+    };
+    let block = render_pre_commit_block(&commands);
+    assert!(!block.contains("ddl-close-evidence"), "{block}");
+    assert!(!block.contains("close-evidence --staged"), "{block}");
+    assert!(block.contains("ddl-ah-check"), "{block}");
+    assert!(block.contains("# ddl:managed:end (pre-commit)"), "{block}");
+}
+
+#[test]
+fn close_evidence_config_overrides_resolve() {
+    use crate::dot_ddl::GatesConfig;
+    // None = shipped default (present).
+    let commands = GateCommands::from_config(&GatesConfig::default());
+    assert_eq!(commands.close_evidence, DEFAULT_CLOSE_EVIDENCE);
+    // `Some("")` disables the entry.
+    let disabled = GateCommands::from_config(&GatesConfig {
+        close_evidence: Some(String::new()),
+        ..Default::default()
+    });
+    assert_eq!(disabled.close_evidence, "");
+    assert!(!render_pre_commit_block(&disabled).contains("ddl-close-evidence"));
+    // A custom command replaces the shipped script.
+    let custom = GateCommands::from_config(&GatesConfig {
+        close_evidence: Some("my-close-gate".to_string()),
+        ..Default::default()
+    });
+    assert_eq!(custom.close_evidence, "my-close-gate");
+    assert!(render_pre_commit_block(&custom).contains("      run: my-close-gate"));
+}
+
+#[test]
+fn canonical_template_orders_gates_after_bd_and_documents_parallel() {
+    // DDL-c0a9.12 ordering: the managed block sits after the `bd` entry so
+    // the default sequential mode runs the gates after bd's export; and
+    // because lefthook's `priority` cannot order anything under
+    // `parallel: true`, the template must state that — the rendered
+    // `ddl-close-evidence` re-exports itself instead of relying on order.
+    let template = CANONICAL_LEFTHOOK_TEMPLATE;
+    let bd = template
+        .find("    bd:\n      run: bd hooks run pre-commit")
+        .expect("template chains bd hooks run pre-commit");
+    let block = template
+        .find("{pre_commit}")
+        .expect("template interpolates the pre-commit block");
+    assert!(
+        bd < block,
+        "managed block must come after the bd entry: {template}"
+    );
+    assert!(
+        template.contains("`parallel: false` or `piped: true`")
+            && template.contains("ddl-close-evidence"),
+        "template must document the parallel/priority semantics: {template}"
+    );
+}
+
+#[test]
+fn detect_flags_a_missing_close_evidence_entry() {
+    // DDL-c0a9.12: the close-evidence entry lives inside the pre-commit
+    // managed span, so a hand-removed entry is pre-commit-span drift for
+    // the doctor's `ddl.repo.gates` check — pinned here because the span
+    // comparison is the only arm.
+    let (wired, _) = ensure_lefthook_gates(Some(COMMANDS_HOOK), &default_gates()).unwrap();
+    assert!(
+        detect_lefthook_gates_problems(Some(&wired), &default_gates()).is_empty(),
+        "fresh wiring is clean: {wired}"
+    );
+    let start = wired
+        .find("    ddl-close-evidence:")
+        .expect("wired block carries the entry");
+    let end = wired[start..]
+        .find("    # ddl:managed:end (pre-commit)")
+        .expect("end marker after the entry")
+        + start;
+    let stripped = format!("{}{}", &wired[..start], &wired[end..]);
+    assert_ne!(stripped, wired);
+    let problems = detect_lefthook_gates_problems(Some(&stripped), &default_gates());
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(
+        problems[0].contains("pre-commit managed block has drifted"),
+        "{problems:?}"
+    );
+    assert!(problems[0].contains("ddl init --gates"), "{problems:?}");
+}
+
 #[test]
 fn stale_span_is_replaced_with_the_configured_commands() {
     let (wired, change) = ensure_lefthook_gates(Some(COMMANDS_HOOK), &default_gates()).unwrap();
