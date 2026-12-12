@@ -215,7 +215,7 @@ fn bundle_tar_gz(manifest: &str, contract: &[u8]) -> Vec<u8> {
     let mut builder = tar::Builder::new(encoder);
     let mut header = tar::Header::new_gnu();
     for (name, bytes) in [
-        ("contract.json", &contract[..]),
+        ("contract.json", contract),
         ("manifest.toml", manifest.as_bytes()),
     ] {
         header.set_size(bytes.len() as u64);

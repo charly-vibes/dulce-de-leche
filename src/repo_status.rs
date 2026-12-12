@@ -1031,7 +1031,7 @@ mod tests {
         let found = detect_unmanaged_status_artifacts(repo);
         let committed = found
             .iter()
-            .find(|a| a.path == PathBuf::from("AGENT-SUMMARY.md"))
+            .find(|a| a.path == Path::new("AGENT-SUMMARY.md"))
             .expect("committed AGENT-SUMMARY.md detected");
         assert!(
             committed
@@ -1044,11 +1044,11 @@ mod tests {
         );
         let untracked = found
             .iter()
-            .find(|a| a.path == PathBuf::from("SESSION-SUMMARY.md"))
+            .find(|a| a.path == Path::new("SESSION-SUMMARY.md"))
             .expect("untracked SESSION-SUMMARY.md detected");
         assert_eq!(untracked.last_commit_date, None);
         assert!(
-            !found.iter().any(|a| a.path == PathBuf::from("BRIEF.md")),
+            !found.iter().any(|a| a.path == Path::new("BRIEF.md")),
             "BRIEF.md is a managed podras output, never reported"
         );
         assert_eq!(found.len(), 2);

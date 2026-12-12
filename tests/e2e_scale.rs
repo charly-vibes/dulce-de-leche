@@ -4,9 +4,8 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use dulce_de_leche::dot_ddl::{DdlConfig, DeclaredProbe, E2eConfig};
+use dulce_de_leche::dot_ddl::{DeclaredProbe, E2eConfig};
 use dulce_de_leche::e2e::{Probe, ProbeStatus, RepoCtx, ScaleProbe};
-use genesis::config::ConfigFile;
 
 fn ctx(repo_root: PathBuf, probes: Vec<DeclaredProbe>) -> RepoCtx {
     RepoCtx {

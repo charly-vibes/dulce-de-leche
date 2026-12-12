@@ -181,8 +181,8 @@ fn brief_drift_script(repo: &Path) -> String {
             if line.trim() == "run: |" {
                 continue;
             }
-            if line.starts_with("        ") {
-                script.push_str(&line[8..]);
+            if let Some(stripped) = line.strip_prefix("        ") {
+                script.push_str(stripped);
                 script.push('\n');
             } else if !line.trim().is_empty() {
                 break;

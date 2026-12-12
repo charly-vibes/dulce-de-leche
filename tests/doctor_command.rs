@@ -219,16 +219,6 @@ fn test_doctor_works_without_ddl_dir() {
 
 // ===================== DDL-6zn.5: repo-aware doctor =====================
 
-/// Helper: parse the doctor JSON envelope's diagnostics array.
-fn doctor_diagnostics(cmd: &mut Command) -> Vec<serde_json::Value> {
-    let out = cmd.assert().success().get_output().stdout.clone();
-    let envelope: serde_json::Value = serde_json::from_slice(&out).unwrap();
-    envelope["data"]["diagnostics"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-}
-
 /// Repo-scope findings (DDL-852c): they live under `data.repo.checks`,
 /// never inside `diagnostics` — tool counts stay untouched by repo findings.
 fn repo_checks(cmd: &mut Command) -> Vec<serde_json::Value> {

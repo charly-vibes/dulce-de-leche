@@ -57,7 +57,7 @@ fn positive_budget_secs_is_warning_free() {
 /// Duplicate probe ids warn.
 #[test]
 fn duplicate_ids_warn() {
-    let config = parse(&format!("{}", scale_toml(5).repeat(2)));
+    let config = parse(&scale_toml(5).repeat(2));
     assert!(
         warnings(&config).iter().any(|w| w.contains("duplicate")),
         "warnings: {:?}",

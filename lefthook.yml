@@ -157,3 +157,10 @@ pre-push:
     # it leaves the machine; lag is CI's job (just record-check there).
     record-verify:
       run: just record-verify
+
+commit-msg:
+  commands:
+    # ddl:managed:start (commit-msg)
+    ddl-commit-citation:
+      run: ddl gates commit-citation {1}
+    # ddl:managed:end (commit-msg)

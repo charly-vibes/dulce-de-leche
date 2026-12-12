@@ -673,8 +673,10 @@ fn brief_drift_gate_absent_where_render_committed_fails() {
 fn brief_drift_gate_armed_passes() {
     let fixture = fixture();
     fixture.commit_stores();
-    let mut commands = GateCommands::default();
-    commands.brief_drift = "test -f BRIEF.md".to_string();
+    let commands = GateCommands {
+        brief_drift: "test -f BRIEF.md".to_string(),
+        ..Default::default()
+    };
     std::fs::write(
         fixture.root().join("lefthook.yml"),
         format!(

@@ -275,7 +275,7 @@ fn pytest_probe_reports_honest_verdicts() {
 /// `pytest_probe_reports_honest_verdicts` covered that verdict.
 #[test]
 fn pytest_seeded_run_fails_and_reproduces_when_plugin_present() {
-    let (_dir, root) = order_dependent_pytest_fixture();
+    let (dir, root) = order_dependent_pytest_fixture();
     if !pytest_randomly_available() {
         return;
     }

@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T00:42:23.677468004Z",
+    "generated_at": "2026-12-12T00:47:50.737223932Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T00:36:21Z",
+        "observed_at": "2026-12-12T00:42:25Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -333,6 +333,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "7e69f90e1aa87742591b6af40437d1f8fb0e94b5",
+        "committed_at": "2026-12-12T00:42:25Z",
+        "subject": "merge: DDL-c0a9.12 wire close-evidence into managed pre-commit block",
+        "outcome": null
+      },
+      {
         "sha": "95aba2fa5f5854cad39bb2ce6214b5e93e21c521",
         "committed_at": "2026-12-12T00:36:21Z",
         "subject": "merge: DDL-c0a9.13 wire commit-citation into managed commit-msg hook",
@@ -354,12 +360,6 @@
         "sha": "b067e2e4e705b118ffe02dcebc3cb8a6c3a92dca",
         "committed_at": "2026-12-12T00:34:11Z",
         "subject": "merge: DDL-c0a9.10 declared scale probe + e2e config schema",
-        "outcome": null
-      },
-      {
-        "sha": "c8fb9c09ea1c1428c07d4dbc6b0ba45522669fab",
-        "committed_at": "2026-12-12T00:33:45Z",
-        "subject": "merge: DDL-c0a9.7 fresh-clone README step extraction",
         "outcome": null
       }
     ],
@@ -388,8 +388,8 @@
         "recent": 195
       }
     },
-    "head_sha": "95aba2fa5f5854cad39bb2ce6214b5e93e21c521",
-    "source_hash": "d0746181c80664d2706f2c1fc4ec8a944da8ccb6bf4bc95a1476377a92e2b73b",
+    "head_sha": "7e69f90e1aa87742591b6af40437d1f8fb0e94b5",
+    "source_hash": "2c941e5e03b7a7a54a00ced8ed77bcde654d21b46ff1effb45f5642958184e26",
     "warnings": []
   },
   "warnings": [],

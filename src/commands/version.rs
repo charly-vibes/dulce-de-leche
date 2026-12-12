@@ -237,7 +237,7 @@ mod tests {
     fn test_check_status_marks_outdated_with_update_available() {
         let m = latest(&[("wai", "9.9.9")]);
         let mut any_outdated = false;
-        let (installed, version, status) =
+        let (installed, _version, status) =
             check_status_with(true, "2026.1.0", "wai", &m, true, &mut any_outdated);
         assert!(installed);
         assert_eq!(status, "update available: v9.9.9");
@@ -291,7 +291,7 @@ mod tests {
         let mut any_outdated = false;
         let (installed, version, _status) =
             check_tool_status(tool, &HashMap::new(), false, &mut any_outdated);
-        assert_eq!(version.is_empty(), false);
+        assert!(!version.is_empty());
         assert_eq!(installed, crate::installer::is_tool_installed(tool.name));
     }
 }
