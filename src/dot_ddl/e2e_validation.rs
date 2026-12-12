@@ -55,6 +55,7 @@ impl DdlConfig {
                 unit,
                 image,
                 probe_ids,
+                ..
             } => {
                 Self::warn_service_env_runner(*runner, unit.as_deref(), image.as_deref(), results);
                 self.warn_service_env_probe_ids(probe_ids, results);

@@ -6,46 +6,46 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T02:10:16.614330488Z",
+    "generated_at": "2026-12-12T13:59:53.665557291Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-12T02:10:11Z",
+        "observed_at": "2026-12-12T02:22:22Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T02:09:17Z",
+        "observed_at": "2026-12-12T13:58:32Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "openspec",
         "status": "present",
-        "observed_at": "2026-12-12T02:01:11.608040512Z",
+        "observed_at": "2026-12-12T01:13:02.872623489Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "whisper",
         "status": "present",
-        "observed_at": "2026-12-02T13:58:27Z",
+        "observed_at": "2026-12-12T01:16:02Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "curation",
         "status": "present",
-        "observed_at": "2026-12-12T02:01:11.573072187Z",
-        "staleness": "fresh",
+        "observed_at": "2026-11-18T21:37:03.806048164Z",
+        "staleness": "stale",
         "detail": null
       }
     ],
     "curation": {
-      "updated_at": "2026-12-12T02:01:11.573072187Z",
+      "updated_at": "2026-11-18T21:37:03.806048164Z",
       "confirmed_at": "2026-11-18T00:00:00Z"
     },
     "purpose_lite": "dulce-de-leche (ddl) — orchestrator that installs, configures, and updates every charly-vibes tool",
@@ -134,18 +134,6 @@
         "confirmed_at": null
       },
       {
-        "id": "DDL-c0a9.14",
-        "title": "gates: selftest fixtures for EGRP gates (close-evidence, citation, provenance) + \"every managed gate has a fixture\" compliance + weekly doctor (slice 2)",
-        "status": "open",
-        "priority": 1,
-        "blocked_by": [
-          "DDL-c0a9.22"
-        ],
-        "age_days": 1,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
         "id": "DDL-c0a9.22",
         "title": "genesis: DoctorRunner maps Severity::Advisory to Warn — informational doctor findings cannot pass with a message (blocks EGRP measurement checks)",
         "status": "in_progress",
@@ -204,6 +192,16 @@
         "age_days": 11,
         "reason": null,
         "confirmed_at": null
+      },
+      {
+        "id": "DDL-01q",
+        "title": "Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation).",
+        "status": "open",
+        "priority": 2,
+        "blocked_by": [],
+        "age_days": 57,
+        "reason": null,
+        "confirmed_at": null
       }
     ],
     "blocked": [
@@ -216,18 +214,6 @@
           "DDL-3et"
         ],
         "age_days": 26,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
-        "id": "DDL-c0a9.14",
-        "title": "gates: selftest fixtures for EGRP gates (close-evidence, citation, provenance) + \"every managed gate has a fixture\" compliance + weekly doctor (slice 2)",
-        "status": "open",
-        "priority": 1,
-        "blocked_by": [
-          "DDL-c0a9.22"
-        ],
-        "age_days": 1,
         "reason": null,
         "confirmed_at": null
       },
@@ -261,10 +247,21 @@
         "status": "open",
         "priority": 2,
         "blocked_by": [
-          "DDL-c0a9.14",
           "DDL-c0a9.15"
         ],
         "age_days": 1,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
+        "id": "DDL-fjam",
+        "title": "feat(pretender): read the staged blob instead of the working-tree copy",
+        "status": "open",
+        "priority": 2,
+        "blocked_by": [
+          "DDL-qxji"
+        ],
+        "age_days": 17,
         "reason": null,
         "confirmed_at": null
       }
@@ -325,6 +322,18 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "b0f47b330045b4b5056d5eb23504b6e24253bcb3",
+        "committed_at": "2026-12-12T13:58:32Z",
+        "subject": "merge: DDL-c0a9.3 citation + provenance doctor advisories",
+        "outcome": null
+      },
+      {
+        "sha": "0637d289eb2eb15ad837242e6d602efb60074099",
+        "committed_at": "2026-12-12T02:10:22Z",
+        "subject": "beads: close DDL-c0a9.3 — citation/provenance doctor advisories landed (DDL-c0a9.3)",
+        "outcome": null
+      },
+      {
         "sha": "b7ba5b84f4fb769b494e78509f724648a9cc96c6",
         "committed_at": "2026-12-12T02:09:17Z",
         "subject": "feat(doctor): citation and provenance advisory measurements (DDL-c0a9.3)",
@@ -341,18 +350,6 @@
         "committed_at": "2026-12-12T01:56:17Z",
         "subject": "fix(deps): drop machine-local genesis patch — advisory renders warn on published 0.17.0 (DDL-8e1k)",
         "outcome": null
-      },
-      {
-        "sha": "da9b0d4ed7937902276d3737044e2a98d1203b94",
-        "committed_at": "2026-12-12T01:53:41Z",
-        "subject": "merge: DDL-c0a9.18 help-snapshot drift gate (canonical dump + CLI verb)",
-        "outcome": null
-      },
-      {
-        "sha": "82f978e28578a4acd448d28176c40be73198cd7a",
-        "committed_at": "2026-12-12T01:52:29Z",
-        "subject": "merge: DDL-c0a9.17 random-order runners vitest/bun/julia (SuiteInvoker seam)",
-        "outcome": null
       }
     ],
     "health": {
@@ -365,23 +362,23 @@
         },
         {
           "kind": "spec_change_without_bead",
-          "reason": "openspec changes link no tracker id: `add-e2e-probe-contract` changed 0 days ago, `add-fleet-bundle-distribution` changed 0 days ago, `add-fleet-consistency-gates` changed 0 days ago, `add-integration-contract-ssot` changed 0 days ago, `add-setup-wizard-onboarding` changed 0 days ago, `ddl-status-single-source-of-truth` changed 0 days ago"
+          "reason": "openspec changes link no tracker id: `add-e2e-probe-contract` changed 0 days ago, `add-fleet-bundle-distribution` changed 10 days ago, `add-fleet-consistency-gates` changed 13 days ago, `add-integration-contract-ssot` changed 1 days ago, `ddl-status-single-source-of-truth` changed 9 days ago"
         }
       ],
       "owner": "charly",
-      "reason": "orphan_commits: 28 commits in the 14-day window link no tracker id or open work-item path: 163429352061465b55f49e9c1651e1a8ccf999ef (chore(record): capture scheduled snapshot); 196dd56d6431745cf381e5432d9ed5f0795e520d (chore(release): v0.12.0 — contract bundles attached to GitHub releases (bd wild-twd); self-pin + changelog dated); 1ddebfbe4bfc868159052e61aac144a315cbac10 (chore(record): capture scheduled snapshot); 1dfcf322b657752b2ceadf94b02953c7cdcfa13a (docs: zapar plan-maestro adoption provenance + registry (ALIGN-001 pointer for ticket bodies)); 20a37b226ab745ba1bae777c94026c582542c531 (beads: file EGRP v0.3 implementation tickets (epic + children, phase-ordered)); 22a5291e863f25884ffc8d456b25fbbc1e1faaa6 (wai: session-end handoff 2026-12-01 (zapar-plan adoption + issue-review remediation)); 2d1f4364253d51278a418852927af246834e347e (gates: stamp beads ticket-schema validation; doctor check ddl.repo.beads-validation); 2e72510055751399ac1f1df503806b231bfb707a (chore(record): file facade implementation tickets (8) — brief/work/recall/configs dispatch, contract-ssot Phase A, fleet bundle, bin+lib hygiene); 3a8ac2e56075398773c6d2caf44c20d1ae2d8fdb (Merge pull request #129 from charly-vibes/feat/contract-ssot-phase-a); 428732e46dda2d410b1c660536a5056b19d7efc8 (merge: fix wave-2 close-evidence test fixtures + restore untracked e2e_validation module); 505a2fb0f094d3c3122b6822330bbaf00935f3c0 (merge: align surface probe tests with merged CLI surface semantics); 556d53a1ce31ed0e64b2d3b9b2d0fc8332437d22 (merge: origin/main scheduled record snapshot (docs/public, kaya ledger)); 67f6cc00effc4093532c3273e7baf56c055adadd (beads: wave-3 export + brief refresh); 6c74c99a63e2226d5e6f2934bc610d812f0a754d (feat(release): attach the contract bundle to ddl releases (bd wild-twd) (#122)); 6d14deedb9290430fb28a26cd31cf9be02849526 (beads: apply the 2026-12-01 issue-review remediation round on the 11 session-mined tickets); 6f44cd13cba2069e8b15d1086bb6392cf462b36f (research: session friction modes for ddl + ecosystem (pi/omp/codex mining) — artifact + 11 session-mined tickets); 7d71e95866884afb633e393a3f2c529755926955 (merge: harden close-evidence fixtures against host hook chain); 84d241d895576805899ce0414e6e35b54de47775 (gates: never duplicate a foreign validation: key; CRLF-safe detect; per-finding doctor fixes); 87cf4b7776e52eddc5d7fb9ff6c3ee676f4d4813 (facade program: telemetry, decision matrix, integration-contract + fleet-bundle proposals (#125)); 8fbca3a5f0e0d6da38cf62c7f1aa3ac719ab79e4 (whisper/wai: session 2026-11-29 knowledge routing + wai close handoff); 91a4c5bba770ce9b06b506a903f25bf0269b632c (chore(record): capture scheduled snapshot); b31fbc5918b5e3c2e46053cb9e1b28caec01aa48 (beads: EGRP tickets — files metadata as JSON lists, issue-review source prompt, release+reinstall ticket); cf14391b77c8303f501f9eefc8786c4d5c368490 (beads: file the pin-move-misses-versions.ddl.toml fleet class (wai + specodelic incidents today; s4 matrix caught both)); d464607b7a840afe88858b8e2199534f9ebc7924 (whisper: session close routing — brief-drift new-tickets trigger (repo), zapar-adoption handoff (branch main)); db673e021c4d5f65f625990d965ead845a5b63f7 (chore(record): capture scheduled snapshot); de742c8037150fb3518c1523b0b28f7ca55dbab7 (beads: issue-review PASS 0 remediation on the 11 session-mined tickets (metadata.files, estimates, base_commit, lane/complexity tags)); df7e8af174f963062c6e186fb59c69b7689fc6d7 (chore(record): capture scheduled snapshot); f9473e2a5422e04b57de3ff18d04d28b9b11ed8a (beads: apply issue-review fixes to EGRP tickets (splits ≤120m, deps, red gates, files, base_commit, x-repo blocks)); spec_change_without_bead: openspec changes link no tracker id: `add-e2e-probe-contract` changed 0 days ago, `add-fleet-bundle-distribution` changed 0 days ago, `add-fleet-consistency-gates` changed 0 days ago, `add-integration-contract-ssot` changed 0 days ago, `add-setup-wizard-onboarding` changed 0 days ago, `ddl-status-single-source-of-truth` changed 0 days ago"
+      "reason": "orphan_commits: 28 commits in the 14-day window link no tracker id or open work-item path: 163429352061465b55f49e9c1651e1a8ccf999ef (chore(record): capture scheduled snapshot); 196dd56d6431745cf381e5432d9ed5f0795e520d (chore(release): v0.12.0 — contract bundles attached to GitHub releases (bd wild-twd); self-pin + changelog dated); 1ddebfbe4bfc868159052e61aac144a315cbac10 (chore(record): capture scheduled snapshot); 1dfcf322b657752b2ceadf94b02953c7cdcfa13a (docs: zapar plan-maestro adoption provenance + registry (ALIGN-001 pointer for ticket bodies)); 20a37b226ab745ba1bae777c94026c582542c531 (beads: file EGRP v0.3 implementation tickets (epic + children, phase-ordered)); 22a5291e863f25884ffc8d456b25fbbc1e1faaa6 (wai: session-end handoff 2026-12-01 (zapar-plan adoption + issue-review remediation)); 2d1f4364253d51278a418852927af246834e347e (gates: stamp beads ticket-schema validation; doctor check ddl.repo.beads-validation); 2e72510055751399ac1f1df503806b231bfb707a (chore(record): file facade implementation tickets (8) — brief/work/recall/configs dispatch, contract-ssot Phase A, fleet bundle, bin+lib hygiene); 3a8ac2e56075398773c6d2caf44c20d1ae2d8fdb (Merge pull request #129 from charly-vibes/feat/contract-ssot-phase-a); 428732e46dda2d410b1c660536a5056b19d7efc8 (merge: fix wave-2 close-evidence test fixtures + restore untracked e2e_validation module); 505a2fb0f094d3c3122b6822330bbaf00935f3c0 (merge: align surface probe tests with merged CLI surface semantics); 556d53a1ce31ed0e64b2d3b9b2d0fc8332437d22 (merge: origin/main scheduled record snapshot (docs/public, kaya ledger)); 67f6cc00effc4093532c3273e7baf56c055adadd (beads: wave-3 export + brief refresh); 6c74c99a63e2226d5e6f2934bc610d812f0a754d (feat(release): attach the contract bundle to ddl releases (bd wild-twd) (#122)); 6d14deedb9290430fb28a26cd31cf9be02849526 (beads: apply the 2026-12-01 issue-review remediation round on the 11 session-mined tickets); 6f44cd13cba2069e8b15d1086bb6392cf462b36f (research: session friction modes for ddl + ecosystem (pi/omp/codex mining) — artifact + 11 session-mined tickets); 7d71e95866884afb633e393a3f2c529755926955 (merge: harden close-evidence fixtures against host hook chain); 84d241d895576805899ce0414e6e35b54de47775 (gates: never duplicate a foreign validation: key; CRLF-safe detect; per-finding doctor fixes); 87cf4b7776e52eddc5d7fb9ff6c3ee676f4d4813 (facade program: telemetry, decision matrix, integration-contract + fleet-bundle proposals (#125)); 8fbca3a5f0e0d6da38cf62c7f1aa3ac719ab79e4 (whisper/wai: session 2026-11-29 knowledge routing + wai close handoff); 91a4c5bba770ce9b06b506a903f25bf0269b632c (chore(record): capture scheduled snapshot); b31fbc5918b5e3c2e46053cb9e1b28caec01aa48 (beads: EGRP tickets — files metadata as JSON lists, issue-review source prompt, release+reinstall ticket); cf14391b77c8303f501f9eefc8786c4d5c368490 (beads: file the pin-move-misses-versions.ddl.toml fleet class (wai + specodelic incidents today; s4 matrix caught both)); d464607b7a840afe88858b8e2199534f9ebc7924 (whisper: session close routing — brief-drift new-tickets trigger (repo), zapar-adoption handoff (branch main)); db673e021c4d5f65f625990d965ead845a5b63f7 (chore(record): capture scheduled snapshot); de742c8037150fb3518c1523b0b28f7ca55dbab7 (beads: issue-review PASS 0 remediation on the 11 session-mined tickets (metadata.files, estimates, base_commit, lane/complexity tags)); df7e8af174f963062c6e186fb59c69b7689fc6d7 (chore(record): capture scheduled snapshot); f9473e2a5422e04b57de3ff18d04d28b9b11ed8a (beads: apply issue-review fixes to EGRP tickets (splits ≤120m, deps, red gates, files, base_commit, x-repo blocks)); spec_change_without_bead: openspec changes link no tracker id: `add-e2e-probe-contract` changed 0 days ago, `add-fleet-bundle-distribution` changed 10 days ago, `add-fleet-consistency-gates` changed 13 days ago, `add-integration-contract-ssot` changed 1 days ago, `ddl-status-single-source-of-truth` changed 9 days ago"
     },
     "truncation": {
       "applied": true,
       "omitted_counts": {
-        "blocked": 7,
-        "in_flight": 82,
-        "next": 77,
+        "blocked": 6,
+        "in_flight": 80,
+        "next": 76,
         "recent": 195
       }
     },
-    "head_sha": "b7ba5b84f4fb769b494e78509f724648a9cc96c6",
-    "source_hash": "eb4c37944b3e9394ecdf662185e14ba819b9777a2f96ea7ec1d50b1bd58b5957",
+    "head_sha": "b0f47b330045b4b5056d5eb23504b6e24253bcb3",
+    "source_hash": "fe4fc35cd23ce263ef9ec477f546647d0b22bb4d86ccdc24b9cf3e34b814cb95",
     "warnings": []
   },
   "warnings": [],

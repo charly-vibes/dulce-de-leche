@@ -20,6 +20,7 @@
 //! re-creates an artifact its writer retired (openspec's block since 1.0.0).
 
 use super::*;
+use crate::dot_ddl::{DdlConfig, EnvSignal};
 use crate::gates::{
     BeadRecord, CLOSED, FIELD_FOUND_BY, FOUND_BY_VALUES, ISSUES_JSONL, extract_citations,
     is_default_or_vague, parse_issues,
@@ -1383,8 +1384,90 @@ impl DoctorCheck for RepoReadmeFrontdoorCheck {
     }
 }
 
+/// The number of undeclared signals named before the nudge truncates
+/// (DDL-c0a9.19): five keeps the one-line advisory readable.
+const SERVICE_ENV_NUDGE_CAP: usize = 5;
+
+/// Advisory env-signal declaration nudge (DDL-c0a9.19).
+///
+/// The service-env probe (src/e2e/service_env.rs) can only hold when
+/// every env signal the repo reads is declared to it; this check runs the
+/// same scanner ([`crate::dot_ddl::used_signals`]) at doctor time and
+/// names the used-but-undeclared signals — var + file — so a repo
+/// declares them before the probe ever runs. Advisory either way: usage
+/// is evidence, not a violation, and a repo with no declared service-env
+/// probe gets the same nudge (declaring is the fix). Committed sources
+/// only, bounded to `src/` + justfiles — no subprocesses, no network.
+pub struct RepoServiceEnvCheck;
+
+impl DoctorCheck for RepoServiceEnvCheck {
+    fn name(&self) -> &'static str {
+        "ddl.repo.service-env"
+    }
+    fn description(&self) -> &'static str {
+        "Nudge when env usage signals are not declared to a service-env probe"
+    }
+    fn run(
+        &self,
+        repo_root: &Path,
+    ) -> std::result::Result<Vec<LintResult>, Box<dyn std::error::Error>> {
+        let Some(root) = find_git_root(repo_root) else {
+            return Ok(vec![]);
+        };
+        let undeclared = undeclared_env_signals(&root);
+        if undeclared.is_empty() {
+            return Ok(vec![]);
+        }
+        Ok(vec![LintResult::new(
+            service_env_nudge_message(&undeclared),
+            Severity::Advisory,
+        )])
+    }
+}
+
+/// Used signals minus the declared set. An unreadable or missing
+/// `.ddl/config.toml` declares nothing — the nudge is exactly the push to
+/// declare.
+fn undeclared_env_signals(root: &Path) -> Vec<EnvSignal> {
+    let declared = std::fs::read_to_string(<DdlConfig as genesis::config::ConfigFile>::path(
+        &root.join(".ddl"),
+    ))
+    .ok()
+    .and_then(|text| toml::from_str::<DdlConfig>(&text).ok())
+    .map(|config| crate::dot_ddl::declared_signals(&config.e2e.probes))
+    .unwrap_or_default();
+    crate::dot_ddl::used_signals(root)
+        .into_iter()
+        .filter(|signal| !declared.contains(&signal.name))
+        .collect()
+}
+
+/// The one-line advisory: var + file for up to [`SERVICE_ENV_NUDGE_CAP`]
+/// signals, then the remaining count and the declaring fix.
+fn service_env_nudge_message(undeclared: &[EnvSignal]) -> String {
+    let named: Vec<String> = undeclared
+        .iter()
+        .take(SERVICE_ENV_NUDGE_CAP)
+        .map(|signal| format!("{} ({})", signal.name, signal.file))
+        .collect();
+    let mut line = format!(
+        "env signals used but not declared to any service-env probe: {}",
+        named.join(", ")
+    );
+    if undeclared.len() > SERVICE_ENV_NUDGE_CAP {
+        line.push_str(&format!(
+            " (+{} more)",
+            undeclared.len() - SERVICE_ENV_NUDGE_CAP
+        ));
+    }
+    line.push_str(
+        " — declare them in [[e2e.probes]] (id = \"service-env\", env = […]) \
+in .ddl/config.toml",
+    );
+    line
+}
+
 // ── Status-pipeline checks (DDL-852c, openspec tasks 2.2) ────────────
-//
 // Unlike the hygiene checks above (warning-only), the status-pipeline
 // checks FAIL (`Severity::Error`): they guard the tracked brief/export/
 // record contract, and `ddl doctor --strict` exits non-zero on them.

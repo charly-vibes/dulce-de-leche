@@ -107,6 +107,9 @@ pub struct DdlConfig {
 /// unit = "myproject-worker.service"
 /// # image = "ghcr.io/myproject/ci:latest"
 /// probe_ids = ["scale"]         # default: every other declared probe
+/// requires = ["bin:systemd-run", "env:CI"]  # hermetic runnability gate
+/// env = ["MYPROJECT_DB_URL"]    # declared env signals the scrub keeps
+/// run_cmd = "just check"        # run in the scrubbed declared-only env
 /// ```
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct E2eConfig {
@@ -150,8 +153,8 @@ pub enum DeclaredProbe {
         /// Wall-clock budget for `run_cmd`, in seconds; must be > 0.
         budget_secs: u64,
     },
-    /// The service-env probe: run other declared probes under a declared
-    /// service environment (runner implementation ships in DDL-c0a9.19).
+    /// The service-env probe: run the repo's own command in a scrubbed,
+    /// declared-only environment (DDL-c0a9.19).
     ServiceEnv {
         /// "systemd" | "container".
         runner: ServiceEnvRunner,
@@ -163,6 +166,18 @@ pub enum DeclaredProbe {
         /// (default: every other declared probe).
         #[serde(default)]
         probe_ids: Vec<String>,
+        /// Runnability gate (hermetic, D3): `bin:<name>` must resolve on
+        /// PATH, `env:<VAR>` must be set; a bare entry is a binary.
+        #[serde(default)]
+        requires: Vec<String>,
+        /// Declared env signals — the only vars the scrubbed run keeps
+        /// (plus PATH/HOME). `env:`-prefixed `requires` are declared too.
+        #[serde(default)]
+        env: Vec<String>,
+        /// The repo's own test/start command run in the scrubbed env; a
+        /// failure there IS the undeclared-signal detection.
+        #[serde(default)]
+        run_cmd: Option<String>,
     },
 }
 
