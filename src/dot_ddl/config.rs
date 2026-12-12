@@ -26,6 +26,16 @@ pub struct GatesConfig {
     /// entry even when a render is committed.
     #[serde(default)]
     pub brief_drift: Option<String>,
+    /// Command for the `ddl-help-snapshot` pre-commit entry (help-snapshot
+    /// drift gate, DDL-c0a9.18): the committed
+    /// `docs/snapshots/ddl-help.txt` must equal the canonical dump of the
+    /// root and every subcommand's `--help`. Empty default omits the
+    /// entry — opt-in, unlike close-evidence, because the gate only makes
+    /// sense where a snapshot is committed (`ddl gates help-snapshot
+    /// --update` writes it). Set to `crate::gates::DEFAULT_HELP_SNAPSHOT`
+    /// (`"ddl gates help-snapshot"`) to arm; `Some("")` omits.
+    #[serde(default)]
+    pub help_snapshot: Option<String>,
     /// Command run by the `ddl-close-evidence` pre-commit entry
     /// (DDL-c0a9.12; default: the shipped gate verb
     /// `ddl gates close-evidence --staged`, self-exporting — see

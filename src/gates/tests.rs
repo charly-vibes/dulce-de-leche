@@ -2446,3 +2446,182 @@ fn missing_beads_store_fails_closed() {
         "exemption still wins without a store"
     );
 }
+
+// ---------------------------------------------------------------------------
+// Help-snapshot drift gate (DDL-c0a9.18, EGRP G11 / FM-05).
+// ---------------------------------------------------------------------------
+
+/// FM-05 ("renders must be determined modulo content") applied to help:
+/// the canonical dump is a pure function of the compiled-in CLI, so two
+/// generations are byte-identical regardless of repo state or environment.
+#[test]
+fn help_snapshot_generation_is_byte_identical() {
+    let first = generate_help_snapshot();
+    let second = generate_help_snapshot();
+    assert_eq!(first, second, "generation must be deterministic");
+    assert!(
+        first.starts_with("# ddl --help snapshot"),
+        "snapshot must carry the identifying header"
+    );
+    assert!(first.contains("$ ddl --help"), "root section required");
+}
+
+/// The dump covers the root and every node of the clap tree — exactly one
+/// `$ <path> --help` section per command node, in tree order.
+#[test]
+fn help_snapshot_covers_every_clap_tree_node() {
+    use clap::CommandFactory;
+    let snap = generate_help_snapshot();
+    for marker in [
+        "$ ddl --help",
+        "$ ddl gates --help",
+        "$ ddl gates run --help",
+        "$ ddl gates help-snapshot --help",
+    ] {
+        assert!(snap.contains(marker), "snapshot must contain `{marker}`");
+    }
+    let nodes = count_command_nodes(&crate::cli::Args::command());
+    let sections = snap.matches("\n$ ").count();
+    assert_eq!(sections, nodes, "one `$` section per clap tree node");
+}
+
+fn count_command_nodes(cmd: &clap::Command) -> usize {
+    1 + cmd
+        .get_subcommands()
+        .map(count_command_nodes)
+        .sum::<usize>()
+}
+
+/// Normalization strips the volatile fields — ANSI escapes, the clap
+/// `name version` header line (the version churns on every release bump),
+/// and trailing whitespace — leaving the drift-checked payload stable.
+#[test]
+fn help_snapshot_normalization_strips_ansi_version_and_trailing_ws() {
+    let rendered = format!(
+        "\x1b[1mddl {}\x1b[0m\ncharly vibes\nUsage: ddl \n\nddl init \n",
+        crate::VERSION
+    );
+    let normalized = normalize_help(&rendered);
+    assert_eq!(normalized, "charly vibes\nUsage: ddl\n\nddl init\n");
+}
+
+/// Detect verdicts: fresh (byte-equal), stale (any difference), missing
+/// (no snapshot in the commit) — stale/missing name the regenerate fix.
+#[test]
+fn help_snapshot_check_reports_fresh_stale_missing() {
+    let fresh = check_help_snapshot(Some(&generate_help_snapshot()));
+    assert_eq!(fresh.verdict, HelpSnapshotVerdict::Fresh);
+    assert_eq!(fresh.message, HELP_SNAPSHOT_FRESH);
+
+    let stale = check_help_snapshot(Some("# header\n$ ddl --help\nUsage: drifted\n"));
+    assert_eq!(stale.verdict, HelpSnapshotVerdict::Stale);
+    assert_eq!(
+        stale.message, "help snapshot stale — run ddl gates help-snapshot --update",
+        "the drift message must name the one fix"
+    );
+
+    let missing = check_help_snapshot(None);
+    assert_eq!(missing.verdict, HelpSnapshotVerdict::Missing);
+    assert_eq!(
+        missing.message,
+        "help snapshot missing — run ddl gates help-snapshot --update"
+    );
+}
+
+/// Hook-exact read, staged half: the index version wins over HEAD, and an
+/// unstaged working-tree edit is invisible (the commit would carry HEAD's
+/// version).
+#[test]
+fn committed_snapshot_prefers_index_over_head() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    run_git_quiet(root, &["init", "-q"]);
+    let snap_dir = root.join("docs/snapshots");
+    std::fs::create_dir_all(&snap_dir).unwrap();
+    let path = snap_dir.join("ddl-help.txt");
+    std::fs::write(&path, "head-content").unwrap();
+    run_git_quiet(root, &["add", "."]);
+    run_git_quiet(root, &["commit", "-q", "-m", "snap"]);
+
+    // Unstaged working-tree edit: the commit would carry HEAD's version.
+    std::fs::write(&path, "worktree-content").unwrap();
+    assert_eq!(
+        committed_snapshot(root).as_deref(),
+        Some("head-content"),
+        "unstaged edits must be invisible to the hook read"
+    );
+
+    // Staged edit: the index version wins — exactly what the commit carries.
+    std::fs::write(&path, "staged-content").unwrap();
+    run_git_quiet(root, &["add", "."]);
+    assert_eq!(committed_snapshot(root).as_deref(), Some("staged-content"));
+}
+
+/// Hook-exact read, absent half: a never-added path in a fresh repo reads
+/// as none — the gate verdict is Missing, never a working-tree peek.
+#[test]
+fn committed_snapshot_missing_when_never_added() {
+    let fresh = tempfile::tempdir().unwrap();
+    run_git_quiet(fresh.path(), &["init", "-q"]);
+    assert_eq!(committed_snapshot(fresh.path()), None);
+}
+
+fn run_git_quiet(dir: &std::path::Path, args: &[&str]) {
+    // Commit identity is injected on every call: harmless `-c` flags for
+    // init/add, and it keeps fixture commits single-line.
+    let out = std::process::Command::new("git")
+        .args(["-c", "user.name=t", "-c", "user.email=t@e"])
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .expect("git runs");
+    assert!(
+        out.status.success(),
+        "git {args:?} failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+/// The `ddl-help-snapshot` entry is opt-in: the shipped default omits it
+/// from the rendered block and the default wiring stays healthy.
+#[test]
+fn help_snapshot_entry_omitted_by_default() {
+    let rendered_default = render_pre_commit_block(&default_gates());
+    assert!(
+        !rendered_default.contains("ddl-help-snapshot"),
+        "empty default must omit the entry:\n{rendered_default}"
+    );
+    let (default_wired, _) = ensure_lefthook_gates(None, &default_gates()).unwrap();
+    assert!(!default_wired.contains("ddl-help-snapshot"));
+    assert!(
+        detect_lefthook_gates_problems(Some(&default_wired), &default_gates()).is_empty(),
+        "default wiring must stay healthy with the entry omitted"
+    );
+}
+
+/// A `gates.help_snapshot` config override arms the entry: the wiring
+/// renders it and passes its own managed-span drift check; the canonical
+/// template carries the commented-out mention.
+#[test]
+fn help_snapshot_entry_arms_via_config() {
+    let config = crate::dot_ddl::GatesConfig {
+        help_snapshot: Some(DEFAULT_HELP_SNAPSHOT.to_string()),
+        ..Default::default()
+    };
+    let commands = GateCommands::from_config(&config);
+    let (wired, change) = ensure_lefthook_gates(None, &commands).unwrap();
+    assert_eq!(change, Change::Created);
+    assert!(
+        wired.contains("ddl-help-snapshot:"),
+        "armed config must render the entry:\n{wired}"
+    );
+    assert!(wired.contains("run: ddl gates help-snapshot"));
+    assert!(
+        detect_lefthook_gates_problems(Some(&wired), &commands).is_empty(),
+        "armed wiring must pass its own span comparison"
+    );
+    assert!(
+        CANONICAL_LEFTHOOK_TEMPLATE.contains("gates.help_snapshot"),
+        "canonical template must mention the opt-in"
+    );
+}

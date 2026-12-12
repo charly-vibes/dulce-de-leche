@@ -23,6 +23,7 @@ use crate::error::{DdlError, Result};
 use crate::output;
 use crate::repo_status;
 use genesis::envelope::EnvelopeKind;
+use std::path::Path;
 
 /// Map a feedback outcome to the (message, url) user-facing pair.
 fn feedback_message(result: &genesis::feedback::gh::GhResult) -> (String, Option<String>) {
@@ -677,6 +678,99 @@ fn print_citation_verdict(report: &crate::gates::CommitCitationReport, json: boo
         return Ok(());
     }
     println!("commit-citation: {}", report.message);
+    Ok(())
+}
+
+/// `ddl gates help-snapshot` (DDL-c0a9.18): regenerate or gate the
+/// committed `--help` snapshot. `--update` writes the canonical dump to
+/// `docs/snapshots/ddl-help.txt` — generation mode, the only mode that
+/// writes. Without it the command IS the gate: compare the snapshot the
+/// commit will carry (index, else HEAD — never the working tree) against
+/// the canonical dump and exit 1 on drift or absence. The comparison is
+/// in-memory; the gate never writes the repository it gates.
+pub fn cmd_gates_help_snapshot(update: bool, args: &crate::cli::Args) -> Result<()> {
+    let repo_root = crate::installer::repo_root();
+    if repo_root.as_os_str() == std::ffi::OsStr::new(".") {
+        return Err(DdlError::Other(
+            "ddl gates help-snapshot: not inside a git repository".to_string(),
+        ));
+    }
+    let snapshot_path = repo_root.join(crate::gates::HELP_SNAPSHOT_PATH);
+    if update {
+        return write_help_snapshot(&snapshot_path, args);
+    }
+    gate_help_snapshot(&repo_root, &snapshot_path, args)
+}
+
+/// Generation mode: write the canonical dump to the snapshot file.
+fn write_help_snapshot(snapshot_path: &Path, args: &crate::cli::Args) -> Result<()> {
+    let dump = crate::gates::generate_help_snapshot();
+    if let Some(parent) = snapshot_path.parent() {
+        std::fs::create_dir_all(parent).map_err(DdlError::Io)?;
+    }
+    std::fs::write(snapshot_path, dump).map_err(DdlError::Io)?;
+    if args.is_json() {
+        return print_help_snapshot_envelope(true, snapshot_path, None);
+    }
+    println!("help snapshot written: {}", snapshot_path.display());
+    Ok(())
+}
+
+/// Gate mode: compare the committed snapshot against the canonical dump
+/// in memory, exit 1 on drift or absence — never writes.
+fn gate_help_snapshot(
+    repo_root: &Path,
+    snapshot_path: &Path,
+    args: &crate::cli::Args,
+) -> Result<()> {
+    let committed = crate::gates::committed_snapshot(repo_root);
+    let report = crate::gates::check_help_snapshot(committed.as_deref());
+    let ok = report.verdict == crate::gates::HelpSnapshotVerdict::Fresh;
+    if args.is_json() {
+        print_help_snapshot_envelope(false, snapshot_path, Some(&report))?;
+    } else {
+        println!("gates help-snapshot: {}", report.message);
+        if !ok {
+            eprintln!("help-snapshot failed — commit blocked");
+        }
+    }
+    if !ok {
+        std::process::exit(1);
+    }
+    Ok(())
+}
+
+/// The `gates help-snapshot` JSON envelope: update flag, snapshot path,
+/// and — gate mode only — the verdict, message, and `ok`. Update mode
+/// omits the verdict fields rather than emitting placeholders (the
+/// envelope contract: unset fields are omitted, never null).
+fn print_help_snapshot_envelope(
+    update: bool,
+    snapshot_path: &std::path::Path,
+    report: Option<&crate::gates::HelpSnapshotReport>,
+) -> Result<()> {
+    let mut data = serde_json::json!({
+        "command": "gates help-snapshot",
+        "update": update,
+        "path": snapshot_path.display().to_string(),
+    });
+    let kind = match report {
+        None => genesis::envelope::EnvelopeKind::Ok,
+        Some(report) => {
+            let ok = report.verdict == crate::gates::HelpSnapshotVerdict::Fresh;
+            data["verdict"] =
+                serde_json::to_value(report.verdict).map_err(|e| DdlError::Other(e.to_string()))?;
+            data["message"] = serde_json::json!(report.message);
+            data["ok"] = serde_json::json!(ok);
+            if ok {
+                genesis::envelope::EnvelopeKind::Ok
+            } else {
+                genesis::envelope::EnvelopeKind::Warning
+            }
+        }
+    };
+    let json_str = output::json_output(crate::VERSION, true, kind, data, vec![], vec![])?;
+    println!("{json_str}");
     Ok(())
 }
 

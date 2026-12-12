@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T01:52:28.270304359Z",
+    "generated_at": "2026-12-12T01:52:37.833971162Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T01:52:21Z",
+        "observed_at": "2026-12-12T01:52:29Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -326,6 +326,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "82f978e28578a4acd448d28176c40be73198cd7a",
+        "committed_at": "2026-12-12T01:52:29Z",
+        "subject": "merge: DDL-c0a9.17 random-order runners vitest/bun/julia (SuiteInvoker seam)",
+        "outcome": null
+      },
+      {
         "sha": "3a95b197037c9ef6ef388ee08e0c0fc6d053e3de",
         "committed_at": "2026-12-12T01:52:21Z",
         "subject": "merge: DDL-c0a9.16 fresh-clone container probe (executor + runtime + evidence)",
@@ -347,12 +353,6 @@
         "sha": "1b7778afa08854cc552b0f3fe3942482e7d04af2",
         "committed_at": "2026-12-12T01:50:31Z",
         "subject": "feat(gates): new-bug provenance check — found_by + escaped_from on created bugs (DDL-c0a9.2)",
-        "outcome": null
-      },
-      {
-        "sha": "ea64961672ea22aae32472b1fda944a0355394bd",
-        "committed_at": "2026-12-12T01:39:18Z",
-        "subject": "feat(e2e): fresh-clone probe container executor with per-step report (DDL-c0a9.16)",
         "outcome": null
       }
     ],
@@ -381,8 +381,8 @@
         "recent": 195
       }
     },
-    "head_sha": "3a95b197037c9ef6ef388ee08e0c0fc6d053e3de",
-    "source_hash": "8ebfa5de5c66835eab674f8494ac54203b1c586c46a35b848577b10747e2c763",
+    "head_sha": "82f978e28578a4acd448d28176c40be73198cd7a",
+    "source_hash": "abc340ebe79dc5dd305f166b2b7b711c8a354bf08259682847ed7bc434c7de5a",
     "warnings": []
   },
   "warnings": [],

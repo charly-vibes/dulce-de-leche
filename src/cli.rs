@@ -61,6 +61,22 @@ pub enum GatesCmd {
         #[arg(value_name = "MSG_FILE")]
         msg_file: std::path::PathBuf,
     },
+
+    /// Help-snapshot drift gate (DDL-c0a9.18): the committed
+    /// `docs/snapshots/ddl-help.txt` must equal the canonical dump of the
+    /// root and every subcommand's `--help`. Without `--update` this IS
+    /// the gate (hook context): it compares in memory against the snapshot
+    /// the commit will carry — index, else HEAD, never the working tree —
+    /// and exits 1 on drift. It never writes the repository.
+    #[command(
+        after_help = "Examples:\n  ddl gates help-snapshot --update\n  ddl gates help-snapshot"
+    )]
+    HelpSnapshot {
+        /// Rewrite docs/snapshots/ddl-help.txt with the canonical dump
+        /// (generation mode — the only mode that writes)
+        #[arg(long)]
+        update: bool,
+    },
     /// Prove the managed gates still catch their known-bad fixtures
     /// (DDL-c0a9.4) and the test runners catch a failing test (DDL-c0a9.5
     /// canaries): each fixture/canary is materialised in a scratch repo
