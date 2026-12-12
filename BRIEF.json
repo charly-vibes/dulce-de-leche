@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T14:34:35.447438208Z",
+    "generated_at": "2026-12-12T14:43:26.051651288Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-12T14:34:34Z",
+        "observed_at": "2026-12-12T14:43:12Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T14:31:54Z",
+        "observed_at": "2026-12-12T14:41:27Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -32,7 +32,7 @@
       {
         "name": "whisper",
         "status": "present",
-        "observed_at": "2026-12-12T01:16:02Z",
+        "observed_at": "2026-12-12T14:42:20Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -68,16 +68,6 @@
         "priority": 1,
         "blocked_by": [],
         "age_days": 26,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
-        "id": "DDL-44k",
-        "title": "fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9)",
-        "status": "in_progress",
-        "priority": 1,
-        "blocked_by": [],
-        "age_days": 17,
         "reason": null,
         "confirmed_at": null
       },
@@ -202,6 +192,16 @@
         "age_days": 11,
         "reason": null,
         "confirmed_at": null
+      },
+      {
+        "id": "DDL-12ar",
+        "title": "gates: guard against silent lefthook skip — commit can land gate-free when the pre-commit chain silently does not run",
+        "status": "open",
+        "priority": 2,
+        "blocked_by": [],
+        "age_days": 0,
+        "reason": null,
+        "confirmed_at": null
       }
     ],
     "blocked": [
@@ -322,6 +322,18 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "f248ca4d699f10c46628c9dc3c1d3b4d12e7d1ab",
+        "committed_at": "2026-12-12T14:41:27Z",
+        "subject": "chore(pretender): adopt shifted findings from s7 test restructure (DDL-c0a9)",
+        "outcome": null
+      },
+      {
+        "sha": "7b6c06ed647066be30675e20d9ccc008afdcf812",
+        "committed_at": "2026-12-12T14:34:36Z",
+        "subject": "beads: close EGRP epic DDL-c0a9 — all 26 children delivered (DDL-c0a9)",
+        "outcome": null
+      },
+      {
         "sha": "c2a264030fbcc7f3f5e63a5c9f52aa578edb9f36",
         "committed_at": "2026-12-12T14:31:54Z",
         "subject": "beads: export DDL-c0a9.15 close + refresh brief render (DDL-c0a9.15)",
@@ -337,18 +349,6 @@
         "sha": "4ba92c84ab2881121b4726d86b67efaa98961fe6",
         "committed_at": "2026-12-12T14:26:18Z",
         "subject": "chore(bd): close DDL-c0a9.15 with resolving SHA a899c08",
-        "outcome": null
-      },
-      {
-        "sha": "a899c08c9b6351faac07772c9e43dca55d4a79e1",
-        "committed_at": "2026-12-12T14:25:43Z",
-        "subject": "feat(gates): canary adapters for bun/vitest, julia, just (DDL-c0a9.15)",
-        "outcome": null
-      },
-      {
-        "sha": "00d45061426dd2c17f990e50164023757ef43733",
-        "committed_at": "2026-12-12T14:10:23Z",
-        "subject": "fix(doctor): exempt advisory measurement checks from strict counting; wire the strict fixture fully (DDL-c0a9.3, DDL-c0a9.14, DDL-c0a9.19)",
         "outcome": null
       }
     ],
@@ -372,13 +372,13 @@
       "applied": true,
       "omitted_counts": {
         "blocked": 5,
-        "in_flight": 77,
+        "in_flight": 76,
         "next": 75,
         "recent": 195
       }
     },
-    "head_sha": "c2a264030fbcc7f3f5e63a5c9f52aa578edb9f36",
-    "source_hash": "ed80ad134bbb94364b3e41f46418eba22735502a91968f3477ca8765e7b48173",
+    "head_sha": "f248ca4d699f10c46628c9dc3c1d3b4d12e7d1ab",
+    "source_hash": "964d7ca6cb345c12acd6da2b1b7ff7c71dc192aba142829136b398cd6aa4a1a3",
     "warnings": []
   },
   "warnings": [],

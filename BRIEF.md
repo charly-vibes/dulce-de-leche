@@ -12,7 +12,6 @@ none
 
 - DDL-0p6t — [bug] ddl migrate: refuse (or warn+--force) when migration would change git-tracked paths (status: open; priority: 1; age: 11d)
 - DDL-3et — Research: Hegel property-based testing plan (antithesis-research) (status: open; priority: 1; age: 26d)
-- DDL-44k — fleet: re-run ddl init --gates so every ddl-wired repo adopts the armed pre-commit gate (DDL-sl9) (status: in_progress; priority: 1; age: 17d)
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 15d)
 - DDL-7a7 — Implement Hegel property tests (status: open; priority: 1; age: 26d; blocked by: DDL-3et)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 17d)
@@ -25,7 +24,8 @@ none
 - DDL-01q — Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation). (status: open; priority: 2; age: 57d)
 - DDL-0kff — [bug] wai: ah-check RED on main (417 no-tests-declared) — blocks the DDL-44k adoption push (status: open; priority: 2; age: 11d)
 - DDL-0m8n — [bug] fleet: pin-move protocols update ci.yml/guard scripts but miss versions.ddl.toml — 2 incidents today (wai, specodelic) (status: open; priority: 2; age: 11d)
-(77 more omitted)
+- DDL-12ar — gates: guard against silent lefthook skip — commit can land gate-free when the pre-commit chain silently does not run (status: open; priority: 2; age: 0d)
+(76 more omitted)
 
 ## Blocked / waiting
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- f248ca4d699f10c46628c9dc3c1d3b4d12e7d1ab chore(pretender): adopt shifted findings from s7 test restructure (DDL-c0a9) (2026-12-12T14:41:27Z)
+- 7b6c06ed647066be30675e20d9ccc008afdcf812 beads: close EGRP epic DDL-c0a9 — all 26 children delivered (DDL-c0a9) (2026-12-12T14:34:36Z)
 - c2a264030fbcc7f3f5e63a5c9f52aa578edb9f36 beads: export DDL-c0a9.15 close + refresh brief render (DDL-c0a9.15) (2026-12-12T14:31:54Z)
 - e2bb42366bf1ea0c59b8271fb086aab6a0c9ec9f merge: DDL-c0a9.15 canary adapters for vitest, bun, julia, just (2026-12-12T14:31:26Z)
 - 4ba92c84ab2881121b4726d86b67efaa98961fe6 chore(bd): close DDL-c0a9.15 with resolving SHA a899c08 (2026-12-12T14:26:18Z)
-- a899c08c9b6351faac07772c9e43dca55d4a79e1 feat(gates): canary adapters for bun/vitest, julia, just (DDL-c0a9.15) (2026-12-12T14:25:43Z)
-- 00d45061426dd2c17f990e50164023757ef43733 fix(doctor): exempt advisory measurement checks from strict counting; wire the strict fixture fully (DDL-c0a9.3, DDL-c0a9.14, DDL-c0a9.19) (2026-12-12T14:10:23Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-12T14:34:34Z | fresh | none |
-| git | present | 2026-12-12T14:31:54Z | fresh | none |
+| beads | present | 2026-12-12T14:43:12Z | fresh | none |
+| git | present | 2026-12-12T14:41:27Z | fresh | none |
 | openspec | present | 2026-12-12T01:13:02Z | fresh | none |
-| whisper | present | 2026-12-12T01:16:02Z | fresh | none |
+| whisper | present | 2026-12-12T14:42:20Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T14:34:35Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T14:43:26Z; per-source observed_at and staleness are listed above.
