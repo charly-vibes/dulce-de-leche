@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- c8fb9c09ea1c1428c07d4dbc6b0ba45522669fab merge: DDL-c0a9.7 fresh-clone README step extraction (2026-12-12T00:33:45Z)
 - 020dc56f25f4c0e0c3ee209cdbd3742addf8c9b6 merge: DDL-c0a9.5 runner canary framework + cargo/pytest adapters (2026-12-12T00:33:26Z)
 - 6d85598f08990b908c04e90e38564b956db1ba7c merge: DDL-c0a9.20 epic exemption in beads validation span (2026-12-12T00:33:00Z)
 - fc3eaa6dd889a339d35221e6ec43fca486548a74 feat(gates): exempt epics from lane/estimate_minutes requirements in the beads validation span (DDL-c0a9.20) (2026-12-11T22:21:33Z)
 - 95196f030b717f9548f6c33a2ac37d95bc27b455 feat(gates): runner canary framework + cargo and pytest adapters (DDL-c0a9.5) (2026-12-11T22:09:06Z)
-- 486291c3b06903c5f47123022159445e113e9cf2 test(gates): pin detect semantics to post-DDL-c0a9.21 on-close invariant (DDL-c0a9.21) (2026-12-11T21:30:35Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-12-11T22:21:44Z | fresh | none |
-| git | present | 2026-12-12T00:33:26Z | fresh | none |
+| git | present | 2026-12-12T00:33:45Z | fresh | none |
 | openspec | present | 2026-12-11T21:28:40Z | fresh | none |
 | whisper | present | 2026-12-11T20:12:43Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T00:33:44Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T00:34:10Z; per-source observed_at and staleness are listed above.

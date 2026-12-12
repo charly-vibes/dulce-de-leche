@@ -22,6 +22,7 @@ fn test_ddl_config_via_fixture() {
         auto_upgrade: true,
         gitignore_strategy: "auto".to_string(),
         gates: dulce_de_leche::dot_ddl::GatesConfig::default(),
+        e2e: dulce_de_leche::dot_ddl::E2eConfig::default(),
     };
     config
         .write(fixture.root().join(".ddl").as_path())

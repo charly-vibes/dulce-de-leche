@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T00:33:44.476859714Z",
+    "generated_at": "2026-12-12T00:34:10.943106629Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T00:33:26Z",
+        "observed_at": "2026-12-12T00:33:45Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -333,6 +333,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "c8fb9c09ea1c1428c07d4dbc6b0ba45522669fab",
+        "committed_at": "2026-12-12T00:33:45Z",
+        "subject": "merge: DDL-c0a9.7 fresh-clone README step extraction",
+        "outcome": null
+      },
+      {
         "sha": "020dc56f25f4c0e0c3ee209cdbd3742addf8c9b6",
         "committed_at": "2026-12-12T00:33:26Z",
         "subject": "merge: DDL-c0a9.5 runner canary framework + cargo/pytest adapters",
@@ -354,12 +360,6 @@
         "sha": "95196f030b717f9548f6c33a2ac37d95bc27b455",
         "committed_at": "2026-12-11T22:09:06Z",
         "subject": "feat(gates): runner canary framework + cargo and pytest adapters (DDL-c0a9.5)",
-        "outcome": null
-      },
-      {
-        "sha": "486291c3b06903c5f47123022159445e113e9cf2",
-        "committed_at": "2026-12-11T21:30:35Z",
-        "subject": "test(gates): pin detect semantics to post-DDL-c0a9.21 on-close invariant (DDL-c0a9.21)",
         "outcome": null
       }
     ],
@@ -388,8 +388,8 @@
         "recent": 195
       }
     },
-    "head_sha": "020dc56f25f4c0e0c3ee209cdbd3742addf8c9b6",
-    "source_hash": "612a74d5a76f3058a0c5f6f186b410f133b1175f2de9cb79d27199be5c1e5a38",
+    "head_sha": "c8fb9c09ea1c1428c07d4dbc6b0ba45522669fab",
+    "source_hash": "d5f592ea1f3b667e529b07018be106048c103eded40c997cecf90725c401d150",
     "warnings": []
   },
   "warnings": [],
