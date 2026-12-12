@@ -57,21 +57,49 @@ pub fn clean_git_env(cmd: &mut assert_cmd::Command) {
     }
 }
 
-/// Pin a fixture repo's local `core.hooksPath` to its own (empty)
-/// `.git/hooks` — after `git init`, and after any `bd init` (bd sets
-/// `.beads/hooks`).
-///
-/// A host-global hooksPath (e.g. a lefthook shim dir) or bd's `.beads/hooks`
-/// would otherwise run the fixture's freshly wired lefthook.yml on setup
-/// commits (`ddl init --gates` writes it) — `ah check` alone fails them.
-/// Setup commits must run plain; where a test wants lefthook itself, it
-/// invokes `lefthook run` directly, which reads lefthook.yml regardless of
-/// hooksPath.
+/// With bd gone the fixture must not inherit the host's hooks either: a
+/// host-global `core.hooksPath` (e.g. a lefthook shim dir) would run real
+/// gates on fixture commits, and lefthook v2.3.2 refuses to run its
+/// commands at all when it sees any hooksPath (local OR global — it just
+/// skips them). So: hide the global config (an empty stand-in file) and
+/// drop the local pin bd init set (`.beads/hooks`); commits then execute
+/// no hooks (.git/hooks is empty) while `lefthook run` reads
+/// lefthook.yml directly regardless.
+pub fn hermetic_global_config() -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("ddl-test-gitconfig-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("global config dir: {e}"));
+    let path = dir.join("config");
+    if !path.exists() {
+        std::fs::write(&path, "").unwrap_or_else(|e| panic!("global config write: {e}"));
+    }
+    path
+}
+
+/// Point a spawned command's global git config at the empty stand-in, so
+/// host-global settings (core.hooksPath, commit templates, …) never leak
+/// into fixture commits (fleet_compliance.rs pattern).
+#[allow(dead_code)] // not every test binary that includes this module spawns git
+pub fn with_hermetic_git_env(cmd: &mut std::process::Command) {
+    cmd.env("GIT_CONFIG_GLOBAL", hermetic_global_config());
+}
+
+/// assert_cmd variant (assert_cmd::Command wraps std's but is a distinct
+/// type, so it needs its own env application).
+#[allow(dead_code)] // not every test binary that includes this module spawns ddl
+pub fn with_hermetic_git_env_assert(cmd: &mut assert_cmd::Command) {
+    cmd.env("GIT_CONFIG_GLOBAL", hermetic_global_config());
+}
+
+/// Remove the fixture repo's LOCAL `core.hooksPath` (bd init sets
+/// `.beads/hooks`); pair with [`with_hermetic_git_env`] on every spawned
+/// command to hide the host-global hooksPath. Result: `git commit` runs
+/// no hooks, and `lefthook run` executes the wired commands instead of
+/// skipping them over the hooksPath detection.
 #[allow(dead_code)] // not every test binary that includes this module wires gates
-pub fn pin_local_hooks_path(repo: &std::path::Path) {
-    std::process::Command::new("git")
-        .args(["config", "core.hooksPath", ".git/hooks"])
+pub fn strip_local_hooks_path(repo: &std::path::Path) {
+    let _ = std::process::Command::new("git")
+        .args(["config", "--unset-all", "core.hooksPath"])
         .current_dir(repo)
-        .status()
-        .expect("git config core.hooksPath runs");
+        .env("GIT_CONFIG_GLOBAL", hermetic_global_config())
+        .status();
 }

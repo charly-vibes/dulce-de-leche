@@ -27,6 +27,7 @@ const CMD_TIMEOUT: Duration = Duration::from_secs(60);
 fn ddl_cmd(repo: &Path) -> Command {
     let mut cmd = Command::cargo_bin("ddl").unwrap_or_else(|e| panic!("ddl binary builds: {e}"));
     common::clean_git_env(&mut cmd);
+    common::with_hermetic_git_env_assert(&mut cmd);
     cmd.current_dir(repo).timeout(CMD_TIMEOUT);
     cmd
 }
@@ -53,7 +54,9 @@ fn stub_incitaciones_on_path(cmd: &mut Command, temp: &Path) {
 
 /// Run `git` in `repo`, asserting success, returning trimmed stdout.
 fn git(repo: &Path, args: &[&str]) -> String {
-    let out = std::process::Command::new("git")
+    let mut cmd = std::process::Command::new("git");
+    common::with_hermetic_git_env(&mut cmd);
+    let out = cmd
         .args(args)
         .current_dir(repo)
         .output()
@@ -114,7 +117,7 @@ fn wired_repo_with_open_ticket() -> (tempfile::TempDir, PathBuf) {
     git(&repo, &["init", "-q"]);
     git(&repo, &["config", "user.email", "test@test"]);
     git(&repo, &["config", "user.name", "test"]);
-    common::pin_local_hooks_path(&repo);
+    common::strip_local_hooks_path(&repo);
     std::fs::create_dir_all(repo.join(".beads")).unwrap_or_else(|e| panic!(".beads dir: {e}"));
     std::fs::write(
         repo.join(".beads/issues.jsonl"),
@@ -122,11 +125,14 @@ fn wired_repo_with_open_ticket() -> (tempfile::TempDir, PathBuf) {
     )
     .unwrap_or_else(|e| panic!("issues.jsonl write: {e}"));
     seed_inited_manifest(&repo);
-    init_gates(temp.path(), &repo);
     // -f: a global core.excludesFile with `.beads/` (common on bd hosts)
     // would otherwise refuse the add; bd's own hook force-adds too.
+    // Commit BEFORE init_gates: `ddl init` cascades into tool inits
+    // (e.g. `wai init`) that make their own setup commit — staging after
+    // init risks that commit consuming the fixture's staged export.
     git(&repo, &["add", "-f", ".beads/issues.jsonl"]);
     git(&repo, &["commit", "-q", "-m", "base: open ticket"]);
+    init_gates(temp.path(), &repo);
     (temp, repo)
 }
 
@@ -185,7 +191,9 @@ fn init_installs_the_close_evidence_entry_idempotently() {
         .clone();
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
-        stdout.contains("lefthook.yml: already wired"),
+        // Merged init now reports the wiring via the combined gates summary
+        // ("gates wired: lefthook unchanged, …") rather than a per-file line.
+        stdout.contains("lefthook unchanged"),
         "second init must report the lefthook wiring unchanged: {stdout}"
     );
     assert_eq!(
