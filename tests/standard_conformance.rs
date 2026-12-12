@@ -662,19 +662,28 @@ fn s7_ecosystem_landing_cross_linked() {
         // Escape hatch (specodelic-j0m): mdbook 0.5 materializes absolute-URL
         // SUMMARY entries as literal src/https:/... dirs, so books that ban
         // absolute SUMMARY targets may host the link in their book's entry
-        // page prose instead (index.md, introduction.md, getting-started.md
-        // — whichever the repo uses as its landing chapter, DDL-dqp pattern).
+        // page prose instead (index.md, introduction.md, getting-started.md,
+        // or their own ecosystem-map.md — genesis restructured its book this
+        // way in its #125; the relative SUMMARY link + prose URL in the
+        // entry page is the same DDL-dqp pattern ddl itself uses).
         // Discoverability is what §7 guards, not the specific file.
+        let landing_pages = [
+            "index.md",
+            "introduction.md",
+            "getting-started.md",
+            "ecosystem-map.md",
+        ];
         let linked = if *name == "dulce-de-leche" {
             summary.contains("./ecosystem-map.md") || summary.contains(ECOSYSTEM_LANDING_URL)
         } else {
             summary.contains(ECOSYSTEM_LANDING_URL)
-                || ["index.md", "introduction.md", "getting-started.md"]
-                    .iter()
-                    .any(|page| {
-                        read(&dir, &format!("docs/src/{page}"))
-                            .is_some_and(|body| body.contains(ECOSYSTEM_LANDING_URL))
-                    })
+                || landing_pages.iter().any(|page| {
+                    read(&dir, &format!("docs/src/{page}"))
+                        .is_some_and(|body| body.contains(ECOSYSTEM_LANDING_URL))
+                })
+                || (summary.contains("ecosystem-map.md")
+                    && read(&dir, "docs/src/ecosystem-map.md")
+                        .is_some_and(|body| body.contains(ECOSYSTEM_LANDING_URL)))
         };
         assert!(
             linked,
