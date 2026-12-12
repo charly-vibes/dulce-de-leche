@@ -583,12 +583,7 @@ fn doctor_strict_exits_zero_when_wired() {
             .as_array()
             .unwrap()
             .iter()
-            .filter(|c| {
-                (c["level"] == "warn" || c["level"] == "fail")
-                    && !dulce_de_leche::commands::is_advisory_measurement(
-                        c["check"].as_str().unwrap(),
-                    )
-            })
+            .filter(|c| c["level"] == "warn" || c["level"] == "fail")
             .collect();
         assert!(warns.is_empty(), "wired repo must pass strict: {warns:?}");
     }

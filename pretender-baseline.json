@@ -1,14 +1,24 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-12T14:39:37Z",
+  "adopted_at": "2026-12-12T17:45:02Z",
   "finding_ids": [
-    "tests/standard_conformance.rs::::file_lines",
-    "tests/standard_conformance.rs::s1_release_slot_exists::cyclomatic_max",
-    "tests/standard_conformance.rs::s4_ci_installs_dogfood_matrix::nesting_max",
-    "tests/standard_conformance.rs::s4_genesis_lib_pins_meet_ratified_floor::cyclomatic_max",
-    "tests/standard_conformance.rs::s9_checker_invocations_declare_mode_explicitly::cognitive_max",
-    "tests/standard_conformance.rs::s9_checker_invocations_declare_mode_explicitly::cyclomatic_max",
-    "tests/standard_conformance.rs::s9_checker_invocations_declare_mode_explicitly::nesting_max",
-    "tests/standard_conformance.rs::url_returns_200::cyclomatic_max"
+    "tests/doctor_command.rs::::file_lines",
+    "tests/doctor_command.rs::::unwraps",
+    "tests/doctor_command.rs::block_findings::cyclomatic_max",
+    "tests/doctor_command.rs::wired_git_repo::abc_max",
+    "tests/doctor_repo_checks.rs::::file_lines",
+    "tests/doctor_repo_checks.rs::::lazy_cluster",
+    "tests/doctor_repo_checks.rs::::mock_count",
+    "tests/doctor_repo_checks.rs::::unwraps",
+    "tests/doctor_repo_checks.rs::doctor_cmd::cyclomatic_max",
+    "tests/doctor_repo_checks.rs::strict_exits_nonzero_on_repo_finding::min_assertions",
+    "tests/doctor_repo_checks.rs::write_exec::params_max",
+    "tests/fleet_compliance.rs::::file_lines",
+    "tests/fleet_compliance.rs::::unwraps",
+    "tests/fleet_compliance.rs::beads_export_gitignore_negation_makes_plain_add_work::abc_max",
+    "tests/fleet_compliance.rs::doctor_strict_exits_nonzero_on_findings::abc_max",
+    "tests/fleet_compliance.rs::doctor_strict_exits_zero_when_wired::abc_max",
+    "tests/fleet_compliance.rs::doctor_strict_exits_zero_when_wired::function_lines_max",
+    "tests/fleet_compliance.rs::items::params_max"
   ]
 }

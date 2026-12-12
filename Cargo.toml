@@ -63,7 +63,7 @@ flate2 = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 # Shared infra crate (envelope, suggestions, scaffold, atomic fs primitives)
-genesis-vibes = "0.17"
+genesis-vibes = "0.17.1"
 
 # O_NOFOLLOW for race-free manifest opens (SEC-05); unix-only.
 # Keep target-gated deps in their own section at the END of the file — a
@@ -90,6 +90,5 @@ codegen-units = 1
 # make every measurement check fail `ddl doctor --strict`. Resolve at merge
 # time: drop this section once genesis publishes the fix and bump
 # `genesis-vibes`, or re-home the check's rendering ddl-side.
-# MERGE-BLOCKER RESOLVED: patch dropped for main. On published 0.17.0 the
-# advisory renders Warn (cosmetic noise in `ddl doctor` output) until
-# DDL-c0a9.22 ships in a genesis release; the check itself stays ddl-side.
+# DDL-c0a9.22 shipped in genesis-vibes 0.17.1: advisory measurements
+# render pass-level; no patch needed.

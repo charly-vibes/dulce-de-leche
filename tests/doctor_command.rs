@@ -352,19 +352,9 @@ fn test_doctor_repo_checks_found_from_subdirectory() {
     // "warn" on published genesis 0.17.0 (even its skip line); "pass"
     // after DDL-c0a9.22. Its level is pinned in doctor_repo_checks.rs —
     // skipped here, never re-pinned.
-    let advisory_checks: Vec<serde_json::Value> = [
-        "ddl.repo.close-evidence",
-        "ddl.repo.commit-citation",
-        "ddl.repo.bug-provenance",
-        "ddl.repo.service-env",
-    ]
-    .iter()
-    .map(|c| serde_json::json!(c))
-    .collect();
-    for item in repo
-        .iter()
-        .filter(|item| !advisory_checks.contains(&item["check"]))
-    {
+    // genesis 0.17.1 (DDL-c0a9.22) renders advisory measurements
+    // pass-level, so every wired-repo check is a plain pass here.
+    for item in repo.iter() {
         assert_eq!(
             item["level"],
             serde_json::json!("pass"),
@@ -420,19 +410,9 @@ fn test_doctor_repo_checks_pass_in_fully_wired_repo() {
     // "warn" on published genesis 0.17.0 (even its skip line); "pass"
     // after DDL-c0a9.22. Its level is pinned in doctor_repo_checks.rs —
     // skipped here, never re-pinned.
-    let advisory_checks: Vec<serde_json::Value> = [
-        "ddl.repo.close-evidence",
-        "ddl.repo.commit-citation",
-        "ddl.repo.bug-provenance",
-        "ddl.repo.service-env",
-    ]
-    .iter()
-    .map(|c| serde_json::json!(c))
-    .collect();
-    for item in repo
-        .iter()
-        .filter(|item| !advisory_checks.contains(&item["check"]))
-    {
+    // genesis 0.17.1 (DDL-c0a9.22) renders advisory measurements
+    // pass-level, so every wired-repo check is a plain pass here.
+    for item in repo.iter() {
         assert_eq!(
             item["tool"],
             serde_json::json!("ddl"),

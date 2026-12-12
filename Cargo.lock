@@ -608,9 +608,9 @@ dependencies = [
 
 [[package]]
 name = "genesis-vibes"
-version = "0.17.0"
+version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5a81f692ad235b9ca99665ee8ef80215aabb56f992a13e34c22b2690687def03"
+checksum = "9a8958a94b1b8178eec4b0dae25e380ae84c481f949f27baf331b475baceddf6"
 dependencies = [
  "clap",
  "clap_complete",

@@ -266,10 +266,10 @@ fn doctor_warns_when_an_armed_gate_has_no_fixture() {
     ]);
     let data = &doctor_json(dir.path());
     let item = repo_item(data, "ddl.repo.gate-fixtures");
-    // Advisory renders "warn" on genesis 0.17.0; "pass" after DDL-c0a9.22.
+    // Advisory renders pass-level since genesis 0.17.1 (DDL-c0a9.22).
     assert_eq!(
         item["level"],
-        serde_json::json!("warn"),
+        serde_json::json!("pass"),
         "advisory item: {item}"
     );
     let detail = item["detail"].as_str().unwrap_or_default();

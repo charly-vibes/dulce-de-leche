@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T14:43:26.051651288Z",
+    "generated_at": "2026-12-12T17:45:00.923025872Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T14:41:27Z",
+        "observed_at": "2026-12-12T14:43:27Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -322,6 +322,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "7ac4ef1544ff0510f5d915532586b9a6fcc51803",
+        "committed_at": "2026-12-12T14:43:27Z",
+        "subject": "beads: close DDL-44k with resolving rollout SHAs + refreshed brief (DDL-44k)",
+        "outcome": null
+      },
+      {
         "sha": "f248ca4d699f10c46628c9dc3c1d3b4d12e7d1ab",
         "committed_at": "2026-12-12T14:41:27Z",
         "subject": "chore(pretender): adopt shifted findings from s7 test restructure (DDL-c0a9)",
@@ -343,12 +349,6 @@
         "sha": "e2bb42366bf1ea0c59b8271fb086aab6a0c9ec9f",
         "committed_at": "2026-12-12T14:31:26Z",
         "subject": "merge: DDL-c0a9.15 canary adapters for vitest, bun, julia, just",
-        "outcome": null
-      },
-      {
-        "sha": "4ba92c84ab2881121b4726d86b67efaa98961fe6",
-        "committed_at": "2026-12-12T14:26:18Z",
-        "subject": "chore(bd): close DDL-c0a9.15 with resolving SHA a899c08",
         "outcome": null
       }
     ],
@@ -377,8 +377,8 @@
         "recent": 195
       }
     },
-    "head_sha": "f248ca4d699f10c46628c9dc3c1d3b4d12e7d1ab",
-    "source_hash": "964d7ca6cb345c12acd6da2b1b7ff7c71dc192aba142829136b398cd6aa4a1a3",
+    "head_sha": "7ac4ef1544ff0510f5d915532586b9a6fcc51803",
+    "source_hash": "85ce9fd2574b0b8cb5af5346a424f402f57a4cc719b640675041a9633675c819",
     "warnings": []
   },
   "warnings": [],

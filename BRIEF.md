@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- 7ac4ef1544ff0510f5d915532586b9a6fcc51803 beads: close DDL-44k with resolving rollout SHAs + refreshed brief (DDL-44k) (2026-12-12T14:43:27Z)
 - f248ca4d699f10c46628c9dc3c1d3b4d12e7d1ab chore(pretender): adopt shifted findings from s7 test restructure (DDL-c0a9) (2026-12-12T14:41:27Z)
 - 7b6c06ed647066be30675e20d9ccc008afdcf812 beads: close EGRP epic DDL-c0a9 — all 26 children delivered (DDL-c0a9) (2026-12-12T14:34:36Z)
 - c2a264030fbcc7f3f5e63a5c9f52aa578edb9f36 beads: export DDL-c0a9.15 close + refresh brief render (DDL-c0a9.15) (2026-12-12T14:31:54Z)
 - e2bb42366bf1ea0c59b8271fb086aab6a0c9ec9f merge: DDL-c0a9.15 canary adapters for vitest, bun, julia, just (2026-12-12T14:31:26Z)
-- 4ba92c84ab2881121b4726d86b67efaa98961fe6 chore(bd): close DDL-c0a9.15 with resolving SHA a899c08 (2026-12-12T14:26:18Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-12-12T14:43:12Z | fresh | none |
-| git | present | 2026-12-12T14:41:27Z | fresh | none |
+| git | present | 2026-12-12T14:43:27Z | fresh | none |
 | openspec | present | 2026-12-12T01:13:02Z | fresh | none |
 | whisper | present | 2026-12-12T14:42:20Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T14:43:26Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T17:45:00Z; per-source observed_at and staleness are listed above.
