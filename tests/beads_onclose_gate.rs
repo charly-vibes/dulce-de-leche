@@ -19,7 +19,10 @@ use std::time::Duration;
 /// Timeout for each spawned command — every step here is instant.
 const CMD_TIMEOUT: Duration = Duration::from_secs(60);
 
-/// Metadata satisfying the stamped ticket schema, for `bd create`.
+/// Metadata satisfying the stamped ticket schema (since DDL-c0a9.20 the
+/// lane/estimate_minutes fields are check-when-present: absent values
+/// are fine — epics exempt via `unless: epic` — but a violating value is
+/// refused).
 const TICKET_METADATA: &str = r#"{"lane":"review","estimate_minutes":15}"#;
 
 /// A close reason long enough to pass bd's 20-character floor.
@@ -126,8 +129,9 @@ fn stamp_close_gate(temp: &Path) -> TestResult {
     Ok(())
 }
 
-/// Create a ticket conforming to the stamped metadata schema (the full
-/// block requires `metadata.lane` + `metadata.estimate_minutes`).
+/// Create a ticket conforming to the stamped metadata schema (declaring
+/// `metadata.lane` + `metadata.estimate_minutes` within their enums and
+/// bounds).
 fn create_ticket(temp: &Path, title: &str) -> Result<String, Box<dyn std::error::Error>> {
     let out = run_bd(
         temp,

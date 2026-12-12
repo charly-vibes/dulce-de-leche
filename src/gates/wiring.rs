@@ -110,12 +110,14 @@ pub fn apply_gates_wiring_with_sad(
         }
         write(&beads_path, &beads_out)?;
     }
-    // 3b. ticket-schema validation stamp (write-once, one additive
-    // migration): appends the default `validation:` block when no span AND
-    // no foreign block exists; a ddl-stamped span predating the close gate
-    // gains `on-close: error` inside the span (Migrated). A user-edited
-    // span or a foreign block (appending there would duplicate the
-    // top-level key and brick bd's yaml parser) is left byte-identical.
+    // 3b. ticket-schema validation stamp (write-once, additive
+    // migrations): appends the default `validation:` block when no span
+    // AND no foreign block exists; a ddl-stamped span predating a stamp
+    // generation gains what it is missing inside the span (Migrated):
+    // `on-close: error` (DDL-c0a9.21) and the epic lane/estimate
+    // exemption (DDL-c0a9.20). A user-edited span's own keys or a
+    // foreign block (appending there would duplicate the top-level key
+    // and brick bd's yaml parser) is left byte-identical.
     let (beads_out, beads_validation) = ensure_beads_validation(read(&beads_path)?.as_deref());
     if matches!(
         beads_validation,

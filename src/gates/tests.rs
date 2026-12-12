@@ -226,10 +226,11 @@ fn fresh_stamp_carries_the_on_close_gate() {
     let metadata = out.find("  metadata:").unwrap();
     assert!(vpos < on_close && on_close < metadata);
     // The fresh block's `validation:` section is exactly the legacy
-    // span's plus the one line the migration inserts — stamp and
-    // migration land on the same end state (comment prose may differ
-    // between generations; the keys do not).
-    let migrated = LEGACY_SPAN.replace("validation:\n", "validation:\n  on-close: error\n");
+    // span's after the real additive migrations — stamp and migration
+    // land on the same end state (comment prose may differ between
+    // generations; the keys do not).
+    let (migrated, change) = ensure_beads_validation(Some(LEGACY_SPAN));
+    assert_eq!(change, BeadsValidationChange::Migrated);
     let section = |t: &str| {
         let start = t.find("validation:\n").unwrap();
         let end = t.find(VALIDATION_SPAN_END).unwrap();
@@ -239,14 +240,104 @@ fn fresh_stamp_carries_the_on_close_gate() {
 }
 
 #[test]
+fn fresh_stamp_exempts_epics_from_required_metadata() {
+    // CLRT-002: the stamped schema must not force placeholder
+    // lane/estimate_minutes onto epics. The stamped fields are
+    // `required: false` + `unless: epic` (bd 1.3.0's schema is
+    // type-blind and ignores the marker, so on today's bd they are
+    // check-when-present for every type); enums and bounds survive.
+    let (out, change) = ensure_beads_validation(None);
+    assert_eq!(change, BeadsValidationChange::Written);
+    assert_eq!(out.matches("unless: epic").count(), 2, "{out}");
+    assert_eq!(out.matches("required: false").count(), 2, "{out}");
+    assert!(out.contains(
+        "      lane:\n        type: enum\n        required: false\n        unless: epic\n        values: [afk, hitl, design, review]\n"
+    ), "{out}");
+    assert!(out.contains(
+        "      estimate_minutes:\n        type: int\n        required: false\n        unless: epic\n        min: 5\n        max: 240\n"
+    ), "{out}");
+    // Re-stamp: unchanged.
+    let (out2, change2) = ensure_beads_validation(Some(&out));
+    assert_eq!(change2, BeadsValidationChange::Unchanged);
+    assert_eq!(out2, out);
+}
+
+#[test]
 fn migration_adds_on_close_to_a_legacy_span_exactly_once() {
+    // A pre-DDL-c0a9.21 span gains BOTH additive migrations in one run:
+    // the close gate (DDL-c0a9.21) and the epic exemption (DDL-c0a9.20).
     let (out, change) = ensure_beads_validation(Some(LEGACY_SPAN));
     assert_eq!(change, BeadsValidationChange::Migrated);
     assert_eq!(out.matches("on-close:").count(), 1, "{out}");
     assert!(out.contains("  on-close: error"));
-    // Additive: removing the inserted line restores the legacy span
-    // byte-identically — no other line moved or changed.
-    assert_eq!(out.replace("  on-close: error\n", ""), LEGACY_SPAN);
+    assert_eq!(out.matches("unless: epic").count(), 2, "{out}");
+    assert_eq!(out.matches("required: false").count(), 2, "{out}");
+    // Additive: removing the inserted lines and restoring the flipped
+    // values restores the legacy span byte-identically — no other line
+    // moved or changed.
+    let restored = out.replace("  on-close: error\n", "").replace(
+        "        required: false\n        unless: epic\n",
+        "        required: true\n",
+    );
+    assert_eq!(restored, LEGACY_SPAN);
+    // Re-run: unchanged — inserted exactly once across runs.
+    let (out2, change2) = ensure_beads_validation(Some(&out));
+    assert_eq!(change2, BeadsValidationChange::Unchanged);
+    assert_eq!(out2, out);
+}
+
+/// The post-DDL-c0a9.21 stamped span — what `ddl init --gates` wrote
+/// between the close gate (DDL-c0a9.21) and the epic exemption
+/// (DDL-c0a9.20): the metadata schema still `required: true`.
+const POST_ONCLOSE_SPAN: &str = "\
+# ddl-ticket-schema:start
+# Ticket metadata schema — bd refuses bd create / bd update when a
+# required metadata field is missing or violates this schema, and refuses
+# bd close with an empty or terse (under 20 char) reason. Write-once:
+# edit this span to change the schema; `ddl init --gates` never rewrites
+# an existing span.
+validation:
+  on-close: error
+  metadata:
+    mode: error
+    fields:
+      lane:
+        type: enum
+        required: true
+        values: [afk, hitl, design, review]
+      estimate_minutes:
+        type: int
+        required: true
+        min: 5
+        max: 240
+# ddl-ticket-schema:end
+";
+
+#[test]
+fn migration_adds_epic_exempt_to_a_post_onclose_span_exactly_once() {
+    // The pure DDL-c0a9.20 delta on a span that already carries the
+    // close gate: only the exemption lines are added, the on-close key
+    // the .21 migration inserted stays byte-identical.
+    let (out, change) = ensure_beads_validation(Some(POST_ONCLOSE_SPAN));
+    assert_eq!(change, BeadsValidationChange::Migrated);
+    assert!(out.contains("  on-close: error"), "{out}");
+    // `unless: epic` sits right under each flipped `required:` line at
+    // the same indentation; values and bounds are untouched.
+    assert!(out.contains(
+        "      lane:\n        type: enum\n        required: false\n        unless: epic\n        values: [afk, hitl, design, review]\n"
+    ), "{out}");
+    assert!(out.contains(
+        "      estimate_minutes:\n        type: int\n        required: false\n        unless: epic\n        min: 5\n        max: 240\n"
+    ), "{out}");
+    // Additive: restoring the flipped values removes exactly what the
+    // migration wrote.
+    assert_eq!(
+        out.replace(
+            "        required: false\n        unless: epic\n",
+            "        required: true\n"
+        ),
+        POST_ONCLOSE_SPAN
+    );
     // Re-run: unchanged — inserted exactly once across runs.
     let (out2, change2) = ensure_beads_validation(Some(&out));
     assert_eq!(change2, BeadsValidationChange::Unchanged);
@@ -255,11 +346,17 @@ fn migration_adds_on_close_to_a_legacy_span_exactly_once() {
 
 #[test]
 fn migration_never_rewrites_a_repo_owned_on_close_value() {
+    // A repo that set `on-close: warn` owns that key — it survives every
+    // migration — while the exemption (ddl's own keys) still lands.
     let owned = LEGACY_SPAN.replace("validation:\n", "validation:\n  on-close: warn\n");
     let (out, change) = ensure_beads_validation(Some(&owned));
-    assert_eq!(change, BeadsValidationChange::Unchanged);
-    assert_eq!(out, owned, "byte-identical: the repo's value survives");
-    assert!(out.contains("on-close: warn"), "{out}");
+    assert_eq!(change, BeadsValidationChange::Migrated);
+    assert!(out.contains("  on-close: warn"), "{out}");
+    assert_eq!(out.matches("unless: epic").count(), 2, "{out}");
+    // Re-run: unchanged — the repo's value and the exemption both stable.
+    let (out2, change2) = ensure_beads_validation(Some(&out));
+    assert_eq!(change2, BeadsValidationChange::Unchanged);
+    assert_eq!(out2, out);
 }
 
 #[test]
@@ -291,15 +388,48 @@ fn ensure_beads_validation_stamps_once_and_preserves_edits() {
     let (out3, change3) = ensure_beads_validation(Some(&out));
     assert_eq!(change3, BeadsValidationChange::Unchanged);
     assert_eq!(out3, out);
+}
 
-    // User-edited span (extra field) is left alone — write-once policy.
-    let edited = out.replace(
+#[test]
+fn migration_exempts_a_user_extended_span_keeping_the_addition() {
+    // A span predating the exemption that the user extended: the user's
+    // `origin` field is theirs and survives byte-identically, while the
+    // exemption lands on the stamped lane/estimate_minutes fields
+    // (write-once with the additive migrations).
+    let edited = POST_ONCLOSE_SPAN.replace(
         "      lane:",
         "      origin:\n        type: string\n        required: false\n      lane:",
     );
-    let (out4, change4) = ensure_beads_validation(Some(&edited));
-    assert_eq!(change4, BeadsValidationChange::Unchanged);
-    assert_eq!(out4, edited);
+    let (out, change) = ensure_beads_validation(Some(&edited));
+    assert_eq!(change, BeadsValidationChange::Migrated);
+    assert!(
+        out.contains("      origin:\n        type: string\n        required: false\n      lane:"),
+        "user-added origin field byte-identical: {out}"
+    );
+    assert_eq!(out.matches("unless: epic").count(), 2, "{out}");
+    // Re-run: unchanged.
+    let (out2, change2) = ensure_beads_validation(Some(&out));
+    assert_eq!(change2, BeadsValidationChange::Unchanged);
+    assert_eq!(out2, out);
+}
+
+#[test]
+fn migration_never_touches_a_repo_added_required_field() {
+    // A repo-added field with its own `required: true` is the repo's —
+    // the exemption flips only the stamped lane/estimate_minutes fields.
+    let edited = POST_ONCLOSE_SPAN.replace(
+        "# ddl-ticket-schema:end",
+        "      severity:\n        type: enum\n        required: true\n        values: [low, high]\n# ddl-ticket-schema:end",
+    );
+    let (out, change) = ensure_beads_validation(Some(&edited));
+    assert_eq!(change, BeadsValidationChange::Migrated);
+    assert!(
+        out.contains(
+            "      severity:\n        type: enum\n        required: true\n        values: [low, high]\n"
+        ),
+        "repo-added field byte-identical: {out}"
+    );
+    assert_eq!(out.matches("unless: epic").count(), 2, "{out}");
 }
 
 #[test]
@@ -319,17 +449,48 @@ fn detect_healthy_when_fully_armed() {
 
 #[test]
 fn detect_reports_missing_on_close_with_init_fix() {
-    // A ddl-stamped span missing the close gate (pre-DDL-c0a9.21 repo) →
-    // exactly the one problem whose fix really is the stamp: the additive
-    // migration inserts `on-close: error` into the span.
+    // A ddl-stamped span missing both migrations (pre-DDL-c0a9.21 repo)
+    // → exactly the two problems whose fix really is the stamp: the
+    // additive migrations insert `on-close: error` and the epic
+    // exemption into the span.
     let p = detect_beads_validation_problems(Some(LEGACY_SPAN));
-    assert_eq!(p.len(), 1, "{p:?}");
+    assert_eq!(p.len(), 2, "{p:?}");
     assert!(p[0].0.contains("on-close"), "{p:?}");
     assert_eq!(p[0].1, "ddl init --gates");
+    assert!(
+        p.iter()
+            .any(|(m, _)| m.contains("epic") && m.contains("lane")),
+        "{p:?}"
+    );
+    assert!(p.iter().all(|(_, f)| *f == "ddl init --gates"), "{p:?}");
 
     let (migrated, change) = ensure_beads_validation(Some(LEGACY_SPAN));
     assert_eq!(change, BeadsValidationChange::Migrated);
     assert!(detect_beads_validation_problems(Some(&migrated)).is_empty());
+}
+
+#[test]
+fn detect_reports_missing_epic_exempt_with_init_fix() {
+    // A span that already carries the close gate but predates the epic
+    // exemption → the exemption problem, with the init fix that really
+    // repairs it. Hand-armed validation without a ddl span is NOT
+    // flagged: the migration never touches a foreign block, so the
+    // manual case stays healthy (detect_healthy_when_fully_armed).
+    let p = detect_beads_validation_problems(Some(POST_ONCLOSE_SPAN));
+    assert_eq!(p.len(), 1, "{p:?}");
+    assert!(
+        p[0].0.contains("unless: epic") || p[0].0.contains("epic"),
+        "{p:?}"
+    );
+    assert_eq!(p[0].1, "ddl init --gates");
+
+    let (migrated, change) = ensure_beads_validation(Some(POST_ONCLOSE_SPAN));
+    assert_eq!(change, BeadsValidationChange::Migrated);
+    assert!(detect_beads_validation_problems(Some(&migrated)).is_empty());
+
+    // A fresh stamp already exempts epics → healthy.
+    let (fresh, _) = ensure_beads_validation(None);
+    assert!(detect_beads_validation_problems(Some(&fresh)).is_empty());
 }
 
 #[test]
@@ -472,6 +633,244 @@ fn wiring_leaves_a_foreign_validation_block_alone() {
     assert_eq!(report.beads_validation, BeadsValidationChange::ForeignBlock);
     let config = std::fs::read_to_string(dir.path().join(".beads/config.yaml")).unwrap();
     assert_eq!(config, foreign, "no duplicate validation: key appended");
+}
+
+// ---- real-bd probes (DDL-c0a9.20) -----------------------------------------
+//
+// The stamped exemption is only as real as bd's behavior, so these tests
+// invoke the actual `bd` binary — the same deviation from the hermetic
+// stub pattern as tests/beads_onclose_gate.rs (the integration twin of
+// this block): the invariant under test is bd's own schema validation.
+// Hosts without bd >= 1.3.0 report a skip instead of failing.
+
+/// Whether the host bd can arm the stamped schema (bd 1.3.0+).
+fn bd_available() -> bool {
+    let Ok(out) = std::process::Command::new("bd").arg("--version").output() else {
+        return false;
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let Some(rest) = text.strip_prefix("bd version ") else {
+        return false;
+    };
+    let core = rest.split([' ', '\n', '-']).next().unwrap_or("");
+    let mut digits = core.split('.');
+    let Some(major) = digits.next().and_then(|m| m.parse::<u64>().ok()) else {
+        return false;
+    };
+    let minor = digits
+        .next()
+        .and_then(|m| m.parse::<u64>().ok())
+        .unwrap_or(0);
+    major > 1 || (major == 1 && minor >= 3)
+}
+
+/// Seed a no-db beads repo whose `.beads/config.yaml` ends up carrying
+/// the fresh stamp — the exact end state `ddl init --gates` produces.
+fn bd_stamped_repo() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join(".beads")).unwrap();
+    std::fs::write(
+        dir.path().join(".beads/config.yaml"),
+        ensure_beads_nodb(None).0,
+    )
+    .unwrap();
+    let seeded = std::process::Command::new("bd")
+        .args(["init", "-q"])
+        .current_dir(dir.path())
+        .output()
+        .unwrap();
+    assert!(
+        seeded.status.success(),
+        "bd init failed: {}",
+        String::from_utf8_lossy(&seeded.stderr)
+    );
+    let config = std::fs::read_to_string(dir.path().join(".beads/config.yaml")).unwrap();
+    let (stamped, change) = ensure_beads_validation(Some(&config));
+    assert_eq!(change, BeadsValidationChange::Written);
+    std::fs::write(dir.path().join(".beads/config.yaml"), stamped).unwrap();
+    dir
+}
+
+/// Run bd with `args` in the fixture repo; returns raw output.
+fn run_bd(dir: &std::path::Path, args: &[&str]) -> std::process::Output {
+    std::process::Command::new("bd")
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .unwrap()
+}
+
+/// Run bd with `args`, asserting success, and parse its `--json` output.
+fn bd_json(dir: &std::path::Path, args: &[&str]) -> serde_json::Value {
+    let out = run_bd(dir, args);
+    assert!(
+        out.status.success(),
+        "bd {args:?} failed: {} {}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    serde_json::from_slice(&out.stdout).expect("bd --json output parses")
+}
+
+/// `bd create ... --json` in the fixture repo, returning the new id.
+fn bd_create(dir: &std::path::Path, args: &[&str]) -> String {
+    bd_json(dir, args)["id"]
+        .as_str()
+        .expect("bd create --json carries an id")
+        .to_string()
+}
+
+/// Placeholder metadata a legacy epic carries (the pre-DDL-c0a9.20
+/// schema-gaming values).
+const PLACEHOLDER_METADATA: &str = r#"{"lane":"design","estimate_minutes":5}"#;
+
+/// A stamped no-db repo, or None when the host lacks bd >= 1.3.0 (the
+/// caller reports a skip instead of failing).
+fn bd_repo_or_skip() -> Option<tempfile::TempDir> {
+    if !bd_available() {
+        eprintln!("skipping: bd >= 1.3.0 not found on PATH");
+        return None;
+    }
+    Some(bd_stamped_repo())
+}
+
+#[test]
+fn bd_epic_create_without_metadata_succeeds() {
+    let Some(dir) = bd_repo_or_skip() else { return };
+    // A bare epic create — no --metadata flag at all — must not be
+    // refused by the stamped schema (no placeholder values).
+    let out = run_bd(
+        dir.path(),
+        &["create", "-t", "epic", "epic exemption probe", "--json"],
+    );
+    assert!(
+        out.status.success(),
+        "bd must not refuse a bare epic create: {} {}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+/// `bd update --unset-metadata` of both placeholder keys on `id`.
+fn drop_epic_placeholders(dir: &std::path::Path, id: &str) {
+    let out = run_bd(
+        dir,
+        &[
+            "update",
+            id,
+            "--unset-metadata",
+            "lane",
+            "--unset-metadata",
+            "estimate_minutes",
+        ],
+    );
+    assert!(
+        out.status.success(),
+        "bd must let an epic drop the placeholders: {} {}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+#[test]
+fn bd_epic_drops_placeholder_metadata() {
+    let Some(dir) = bd_repo_or_skip() else { return };
+    // A legacy epic carrying the old placeholders can drop them.
+    let id = bd_create(
+        dir.path(),
+        &[
+            "create",
+            "-t",
+            "epic",
+            "placeholder-drop probe",
+            "--metadata",
+            PLACEHOLDER_METADATA,
+            "--json",
+        ],
+    );
+    drop_epic_placeholders(dir.path(), &id);
+    // And the dropped state survives re-validation (bd show re-reads).
+    let issues = bd_json(dir.path(), &["show", &id, "--json"]);
+    let metadata = &issues[0]["metadata"];
+    assert!(
+        metadata.is_null() || metadata == &serde_json::json!({}),
+        "epic metadata must be empty after the drop: {metadata}"
+    );
+}
+
+/// `bd create` args violating the stamped lane enum (the value is
+/// present, so check-when-present enforcement must refuse it).
+const ENUM_PROBE: &[&str] = &[
+    "create",
+    "-t",
+    "task",
+    "enum probe",
+    "--metadata",
+    r#"{"lane":"bogus","estimate_minutes":15}"#,
+];
+/// `bd create` args violating the stamped estimate floor.
+const RANGE_PROBE: &[&str] = &[
+    "create",
+    "-t",
+    "task",
+    "range probe",
+    "--metadata",
+    r#"{"lane":"review","estimate_minutes":1}"#,
+];
+
+/// Run bd with `args`, asserting refusal, and return the stderr text
+/// (bd's schema-violation message names the offending field).
+fn bd_refusal_stderr(dir: &std::path::Path, args: &[&str]) -> String {
+    let out = run_bd(dir, args);
+    assert!(
+        !out.status.success(),
+        "bd must refuse {args:?}: {} {}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
+#[test]
+fn bd_task_schema_still_refuses_violating_values() {
+    // Check-when-present: a lane outside the enum is refused, and so is
+    // an estimate below the stamped floor.
+    let Some(dir) = bd_repo_or_skip() else { return };
+    let stderr = bd_refusal_stderr(dir.path(), ENUM_PROBE);
+    assert!(
+        stderr.contains("metadata.lane"),
+        "must name the field: {stderr}"
+    );
+    let stderr = bd_refusal_stderr(dir.path(), RANGE_PROBE);
+    assert!(
+        stderr.contains("estimate_minutes"),
+        "must name the field: {stderr}"
+    );
+}
+
+#[test]
+fn bd_task_without_metadata_is_accepted_until_bd_learns_unless() {
+    // Documented capability boundary (DDL-c0a9.20): bd 1.3.0's metadata
+    // schema is type-blind — it cannot scope a requirement by issue
+    // type and silently ignores the `unless: epic` marker — so the
+    // stamped fields are check-when-present for EVERY type. A task
+    // without metadata is therefore accepted on today's bd; the
+    // actionable-ticket requirement lives in the agent convention, not
+    // the schema. TRIPWIRE: when a future bd honors `unless`, this
+    // create starts failing — flip the stamp's `required` back to true
+    // and delete this test (bd_epic_create_without_metadata_succeeds
+    // pins the exemption half that keeps working).
+    let Some(dir) = bd_repo_or_skip() else { return };
+    let out = run_bd(
+        dir.path(),
+        &["create", "-t", "task", "type-blind probe", "--json"],
+    );
+    assert!(
+        out.status.success(),
+        "bd 1.3.0 accepts a task without metadata (type-blind schema): {} {}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 #[test]

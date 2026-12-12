@@ -564,15 +564,21 @@ fn beads_validation_user_armed_passes() {
     assert_eq!(v["level"], json!("pass"), "{v}");
 }
 
-/// A ddl-stamped span predating the close gate (no `on-close` key) →
-/// WARN with the `ddl init --gates` fix: this is the one existing-block
-/// case the stamp can actually repair (the additive migration inserts
-/// the key inside the span, DDL-c0a9.21).
+/// A ddl-stamped span predating both migrations (no `on-close` key, no
+/// epic exemption) → WARN with the `ddl init --gates` fix: this is the
+/// existing-block case the stamp can actually repair (the additive
+/// migrations insert the key and the exemption inside the span,
+/// DDL-c0a9.21 + DDL-c0a9.20).
 #[test]
 fn beads_validation_legacy_span_warns_with_migration_fix() {
     let fixture = fixture();
     std::fs::create_dir_all(fixture.root().join(".beads")).unwrap();
-    let legacy = dulce_de_leche::gates::BEADS_VALIDATION_BLOCK.replace("  on-close: error\n", "");
+    let legacy = dulce_de_leche::gates::BEADS_VALIDATION_BLOCK
+        .replace("  on-close: error\n", "")
+        .replace(
+            "        required: false\n        unless: epic\n",
+            "        required: true\n",
+        );
     std::fs::write(fixture.root().join(".beads/config.yaml"), legacy).unwrap();
     let data = doctor_data(&mut fixture.doctor_cmd());
     let checks = repo_checks(&data);
@@ -582,6 +588,31 @@ fn beads_validation_legacy_span_warns_with_migration_fix() {
     assert!(
         detail.contains("on-close"),
         "detail must name the missing key: {detail}"
+    );
+    assert_eq!(v["fix"], json!("ddl init --gates"));
+}
+
+/// A ddl-stamped span that predates only the epic exemption (DDL-c0a9.20,
+/// post-DDL-c0a9.21 repo) → WARN naming the exemption, fix `ddl init
+/// --gates`: the migration flips the stamped fields to `required: false`
+/// + `unless: epic` so epics carry no placeholder metadata.
+#[test]
+fn beads_validation_span_without_epic_exempt_warns() {
+    let fixture = fixture();
+    std::fs::create_dir_all(fixture.root().join(".beads")).unwrap();
+    let legacy = dulce_de_leche::gates::BEADS_VALIDATION_BLOCK.replace(
+        "        required: false\n        unless: epic\n",
+        "        required: true\n",
+    );
+    std::fs::write(fixture.root().join(".beads/config.yaml"), legacy).unwrap();
+    let data = doctor_data(&mut fixture.doctor_cmd());
+    let checks = repo_checks(&data);
+    let v = find(&checks, "ddl.repo.beads-validation").expect("beads-validation runs");
+    assert_eq!(v["level"], json!("warn"), "{v}");
+    let detail = v["detail"].as_str().unwrap();
+    assert!(
+        detail.contains("epic"),
+        "detail must name the missing exemption: {detail}"
     );
     assert_eq!(v["fix"], json!("ddl init --gates"));
 }
