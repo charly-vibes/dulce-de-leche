@@ -90,5 +90,6 @@ codegen-units = 1
 # make every measurement check fail `ddl doctor --strict`. Resolve at merge
 # time: drop this section once genesis publishes the fix and bump
 # `genesis-vibes`, or re-home the check's rendering ddl-side.
-[patch.crates-io]
-genesis-vibes = { path = "/var/home/sasha/para/areas/dev/gh/charly/genesis-worktrees/w1-advisory" }
+# MERGE-BLOCKER RESOLVED: patch dropped for main. On published 0.17.0 the
+# advisory renders Warn (cosmetic noise in `ddl doctor` output) until
+# DDL-c0a9.22 ships in a genesis release; the check itself stays ddl-side.

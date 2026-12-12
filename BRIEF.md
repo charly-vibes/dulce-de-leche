@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- da9b0d4ed7937902276d3737044e2a98d1203b94 merge: DDL-c0a9.18 help-snapshot drift gate (canonical dump + CLI verb) (2026-12-12T01:53:41Z)
 - 82f978e28578a4acd448d28176c40be73198cd7a merge: DDL-c0a9.17 random-order runners vitest/bun/julia (SuiteInvoker seam) (2026-12-12T01:52:29Z)
 - 3a95b197037c9ef6ef388ee08e0c0fc6d053e3de merge: DDL-c0a9.16 fresh-clone container probe (executor + runtime + evidence) (2026-12-12T01:52:21Z)
 - b24c481059837296ce57ad0505f685a6df24b6b8 merge: DDL-8e1k doctor close-evidence advisory (repo check + classifier reuse) (2026-12-12T01:52:03Z)
 - cfc3feef0b0055fa9c933063a146a2fe2d9fe9be merge: DDL-c0a9.2 new-bug provenance check (bug_provenance family) (2026-12-12T01:51:49Z)
-- 1b7778afa08854cc552b0f3fe3942482e7d04af2 feat(gates): new-bug provenance check — found_by + escaped_from on created bugs (DDL-c0a9.2) (2026-12-12T01:50:31Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-12-12T01:51:49Z | fresh | none |
-| git | present | 2026-12-12T01:52:29Z | fresh | none |
+| git | present | 2026-12-12T01:53:41Z | fresh | none |
 | openspec | present | 2026-12-12T01:13:02Z | fresh | none |
 | whisper | present | 2026-12-12T01:16:02Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T01:52:37Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T01:56:04Z; per-source observed_at and staleness are listed above.

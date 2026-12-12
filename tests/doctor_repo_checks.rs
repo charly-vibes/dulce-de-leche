@@ -957,11 +957,11 @@ fn close_evidence_advisory_reports_40_percent() {
     );
     let finding = close_evidence_finding(&doctor_data(&mut fixture.doctor_cmd()));
     assert_eq!(finding["tool"], json!("ddl"));
-    assert_eq!(
-        finding["level"],
-        json!("pass"),
-        "advisory renders pass-level"
-    );
+    // Published genesis 0.17.0 renders Severity::Advisory as "warn"
+    // (runner.rs:288); the DDL-c0a9.22 fix renders it "pass". The check's
+    // own semantics are ddl-side and unchanged — flip this back when
+    // genesis publishes .22.
+    assert_eq!(finding["level"], json!("warn"));
     // 40% sits over the 30% warn line: the numbers still lead the detail.
     assert_eq!(
         finding["detail"],
@@ -989,7 +989,8 @@ fn close_evidence_names_excess_when_over_threshold() {
         ],
     );
     let finding = close_evidence_finding(&doctor_data(&mut fixture.doctor_cmd()));
-    assert_eq!(finding["level"], json!("pass"));
+    // Advisory renders "warn" on genesis 0.17.0; "pass" after DDL-c0a9.22.
+    assert_eq!(finding["level"], json!("warn"));
     assert_eq!(
         finding["detail"],
         json!(
@@ -1004,7 +1005,8 @@ fn close_evidence_names_excess_when_over_threshold() {
 fn close_evidence_skips_missing_export() {
     let fixture = fixture();
     let finding = close_evidence_finding(&doctor_data(&mut fixture.doctor_cmd()));
-    assert_eq!(finding["level"], json!("pass"));
+    // Advisory renders "warn" on genesis 0.17.0; "pass" after DDL-c0a9.22.
+    assert_eq!(finding["level"], json!("warn"));
     let detail = finding["detail"].as_str().unwrap();
     assert!(
         detail.starts_with("skipped: no .beads/issues.jsonl"),

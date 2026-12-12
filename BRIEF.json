@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T01:52:37.833971162Z",
+    "generated_at": "2026-12-12T01:56:04.100412660Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T01:52:29Z",
+        "observed_at": "2026-12-12T01:53:41Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -326,6 +326,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "da9b0d4ed7937902276d3737044e2a98d1203b94",
+        "committed_at": "2026-12-12T01:53:41Z",
+        "subject": "merge: DDL-c0a9.18 help-snapshot drift gate (canonical dump + CLI verb)",
+        "outcome": null
+      },
+      {
         "sha": "82f978e28578a4acd448d28176c40be73198cd7a",
         "committed_at": "2026-12-12T01:52:29Z",
         "subject": "merge: DDL-c0a9.17 random-order runners vitest/bun/julia (SuiteInvoker seam)",
@@ -347,12 +353,6 @@
         "sha": "cfc3feef0b0055fa9c933063a146a2fe2d9fe9be",
         "committed_at": "2026-12-12T01:51:49Z",
         "subject": "merge: DDL-c0a9.2 new-bug provenance check (bug_provenance family)",
-        "outcome": null
-      },
-      {
-        "sha": "1b7778afa08854cc552b0f3fe3942482e7d04af2",
-        "committed_at": "2026-12-12T01:50:31Z",
-        "subject": "feat(gates): new-bug provenance check — found_by + escaped_from on created bugs (DDL-c0a9.2)",
         "outcome": null
       }
     ],
@@ -381,8 +381,8 @@
         "recent": 195
       }
     },
-    "head_sha": "82f978e28578a4acd448d28176c40be73198cd7a",
-    "source_hash": "abc340ebe79dc5dd305f166b2b7b711c8a354bf08259682847ed7bc434c7de5a",
+    "head_sha": "da9b0d4ed7937902276d3737044e2a98d1203b94",
+    "source_hash": "b43e0d4c1421b440234868c252df83a81d8e1e4ddfe75d9410a6492800dd9c00",
     "warnings": []
   },
   "warnings": [],
