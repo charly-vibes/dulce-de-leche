@@ -13,6 +13,9 @@
 //! optional evidence fields are omitted, never null (D4).
 
 pub mod freshclone;
+pub(crate) mod freshclone_evidence;
+pub mod freshclone_run;
+pub mod freshclone_runtime;
 pub mod scale;
 pub mod surface;
 
@@ -21,6 +24,7 @@ mod random_order_cargo;
 #[cfg(test)]
 mod random_order_test;
 
+pub use freshclone_run::FreshCloneProbe;
 pub use random_order::RandomOrderProbe;
 pub use scale::ScaleProbe;
 

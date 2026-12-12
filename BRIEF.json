@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T01:52:02.324659409Z",
+    "generated_at": "2026-12-12T01:52:20.424626907Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T01:51:49Z",
+        "observed_at": "2026-12-12T01:52:03Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -326,6 +326,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "b24c481059837296ce57ad0505f685a6df24b6b8",
+        "committed_at": "2026-12-12T01:52:03Z",
+        "subject": "merge: DDL-8e1k doctor close-evidence advisory (repo check + classifier reuse)",
+        "outcome": null
+      },
+      {
         "sha": "cfc3feef0b0055fa9c933063a146a2fe2d9fe9be",
         "committed_at": "2026-12-12T01:51:49Z",
         "subject": "merge: DDL-c0a9.2 new-bug provenance check (bug_provenance family)",
@@ -338,21 +344,15 @@
         "outcome": null
       },
       {
+        "sha": "7b40ec113be930bffdb71d86fe79b881798e6c86",
+        "committed_at": "2026-12-12T01:35:02Z",
+        "subject": "feat(doctor): advisory ddl.repo.close-evidence — default/vague close rate (DDL-8e1k)",
+        "outcome": null
+      },
+      {
         "sha": "556d53a1ce31ed0e64b2d3b9b2d0fc8332437d22",
         "committed_at": "2026-12-12T01:13:10Z",
         "subject": "merge: origin/main scheduled record snapshot (docs/public, kaya ledger)",
-        "outcome": null
-      },
-      {
-        "sha": "0a80e97d4d7a76cb12bca21204b55599fc6e294f",
-        "committed_at": "2026-12-12T01:10:26Z",
-        "subject": "test(gates): fix stale assertions after hook/schema unions (DDL-c0a9)",
-        "outcome": null
-      },
-      {
-        "sha": "6975991a06d172d0d1eccfa189cc197355bf12e9",
-        "committed_at": "2026-12-12T01:07:40Z",
-        "subject": "dogfood: apply on-close + epic-exempt stamps to this repo's beads config (DDL-c0a9.21, DDL-c0a9.20)",
         "outcome": null
       }
     ],
@@ -381,8 +381,8 @@
         "recent": 195
       }
     },
-    "head_sha": "cfc3feef0b0055fa9c933063a146a2fe2d9fe9be",
-    "source_hash": "928ff5223fc57072481f8c130b9024f334ad53d8ef45f3e15caf1ccfe0490df3",
+    "head_sha": "b24c481059837296ce57ad0505f685a6df24b6b8",
+    "source_hash": "d93c005d0145da22ef682b85190e24a4370854acf08efa28fd3bbf128ed94f6b",
     "warnings": []
   },
   "warnings": [],
