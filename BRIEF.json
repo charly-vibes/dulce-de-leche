@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T14:31:53.191954444Z",
+    "generated_at": "2026-12-12T14:34:35.447438208Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-12T14:25:57Z",
+        "observed_at": "2026-12-12T14:34:34Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T14:31:26Z",
+        "observed_at": "2026-12-12T14:31:54Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -124,26 +124,6 @@
         "confirmed_at": null
       },
       {
-        "id": "DDL-c0a9",
-        "title": "epic: EGRP enforcement gates: closure evidence, traceability, provenance, canaries, e2e probes",
-        "status": "open",
-        "priority": 1,
-        "blocked_by": [],
-        "age_days": 1,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
-        "id": "DDL-c0a9.22",
-        "title": "genesis: DoctorRunner maps Severity::Advisory to Warn — informational doctor findings cannot pass with a message (blocks EGRP measurement checks)",
-        "status": "in_progress",
-        "priority": 1,
-        "blocked_by": [],
-        "age_days": 1,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
         "id": "DDL-c7xq",
         "title": "epic Fleet consistency: executable cross-artifact gates",
         "status": "open",
@@ -200,6 +180,26 @@
         "priority": 2,
         "blocked_by": [],
         "age_days": 57,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
+        "id": "DDL-0kff",
+        "title": "[bug] wai: ah-check RED on main (417 no-tests-declared) — blocks the DDL-44k adoption push",
+        "status": "open",
+        "priority": 2,
+        "blocked_by": [],
+        "age_days": 11,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
+        "id": "DDL-0m8n",
+        "title": "[bug] fleet: pin-move protocols update ci.yml/guard scripts but miss versions.ddl.toml — 2 incidents today (wai, specodelic)",
+        "status": "open",
+        "priority": 2,
+        "blocked_by": [],
+        "age_days": 11,
         "reason": null,
         "confirmed_at": null
       }
@@ -322,6 +322,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "c2a264030fbcc7f3f5e63a5c9f52aa578edb9f36",
+        "committed_at": "2026-12-12T14:31:54Z",
+        "subject": "beads: export DDL-c0a9.15 close + refresh brief render (DDL-c0a9.15)",
+        "outcome": null
+      },
+      {
         "sha": "e2bb42366bf1ea0c59b8271fb086aab6a0c9ec9f",
         "committed_at": "2026-12-12T14:31:26Z",
         "subject": "merge: DDL-c0a9.15 canary adapters for vitest, bun, julia, just",
@@ -343,12 +349,6 @@
         "sha": "00d45061426dd2c17f990e50164023757ef43733",
         "committed_at": "2026-12-12T14:10:23Z",
         "subject": "fix(doctor): exempt advisory measurement checks from strict counting; wire the strict fixture fully (DDL-c0a9.3, DDL-c0a9.14, DDL-c0a9.19)",
-        "outcome": null
-      },
-      {
-        "sha": "2c6104a760c37a4508b4cca5a5ddc2fad53757dc",
-        "committed_at": "2026-12-12T14:01:00Z",
-        "subject": "merge: DDL-c0a9.14 EGRP selftest fixtures + gate-fixture compliance + weekly cadence",
         "outcome": null
       }
     ],
@@ -372,13 +372,13 @@
       "applied": true,
       "omitted_counts": {
         "blocked": 5,
-        "in_flight": 79,
-        "next": 76,
+        "in_flight": 77,
+        "next": 75,
         "recent": 195
       }
     },
-    "head_sha": "e2bb42366bf1ea0c59b8271fb086aab6a0c9ec9f",
-    "source_hash": "23f33d8e0fa6eb3a340ade3ed4c5b75c334e7135ba2beccc615f64ce463827fa",
+    "head_sha": "c2a264030fbcc7f3f5e63a5c9f52aa578edb9f36",
+    "source_hash": "ed80ad134bbb94364b3e41f46418eba22735502a91968f3477ca8765e7b48173",
     "warnings": []
   },
   "warnings": [],

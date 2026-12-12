@@ -17,15 +17,15 @@ none
 - DDL-7a7 — Implement Hegel property tests (status: open; priority: 1; age: 26d; blocked by: DDL-3et)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 17d)
 - DDL-arb — vampiro main CI red: openspec validate --all exits 1 in dogfood smoke (status: open; priority: 1; age: 59d)
-- DDL-c0a9 — epic: EGRP enforcement gates: closure evidence, traceability, provenance, canaries, e2e probes (status: open; priority: 1; age: 1d)
-- DDL-c0a9.22 — genesis: DoctorRunner maps Severity::Advisory to Warn — informational doctor findings cannot pass with a message (blocks EGRP measurement checks) (status: in_progress; priority: 1; age: 1d)
 - DDL-c7xq — epic Fleet consistency: executable cross-artifact gates (status: open; priority: 1; age: 13d)
 - DDL-cfd — docs: apply README front-door standard v0.4 (§5.1) (status: open; priority: 1; age: 26d)
 - DDL-cfxh — [bug] gently: pre-commit specodelic/spk-lint gate is RED on a pre-existing spec Reference-Typing violation - it blocks EVERY commit, including the beads export (status: open; priority: 1; age: 17d)
 - DDL-lyj5 — DESIGN: facade v2 scope — extend the status-SSOT decision to coordination (dispatch verbs, single block writer, memory routing, gate budget, planning links) (status: open; priority: 1; age: 10d)
 - DDL-spmj — [bug] ah doctor version-drift: .espectacular/config.toml tool_version 0.12.3 vs binary 0.13.0 (status: open; priority: 1; age: 11d)
 - DDL-01q — Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation). (status: open; priority: 2; age: 57d)
-(79 more omitted)
+- DDL-0kff — [bug] wai: ah-check RED on main (417 no-tests-declared) — blocks the DDL-44k adoption push (status: open; priority: 2; age: 11d)
+- DDL-0m8n — [bug] fleet: pin-move protocols update ci.yml/guard scripts but miss versions.ddl.toml — 2 incidents today (wai, specodelic) (status: open; priority: 2; age: 11d)
+(77 more omitted)
 
 ## Blocked / waiting
 
@@ -43,7 +43,7 @@ none
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 15d)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 17d)
 - DDL-arb — vampiro main CI red: openspec validate --all exits 1 in dogfood smoke (status: open; priority: 1; age: 59d)
-(76 more omitted)
+(75 more omitted)
 
 ## Parked
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- c2a264030fbcc7f3f5e63a5c9f52aa578edb9f36 beads: export DDL-c0a9.15 close + refresh brief render (DDL-c0a9.15) (2026-12-12T14:31:54Z)
 - e2bb42366bf1ea0c59b8271fb086aab6a0c9ec9f merge: DDL-c0a9.15 canary adapters for vitest, bun, julia, just (2026-12-12T14:31:26Z)
 - 4ba92c84ab2881121b4726d86b67efaa98961fe6 chore(bd): close DDL-c0a9.15 with resolving SHA a899c08 (2026-12-12T14:26:18Z)
 - a899c08c9b6351faac07772c9e43dca55d4a79e1 feat(gates): canary adapters for bun/vitest, julia, just (DDL-c0a9.15) (2026-12-12T14:25:43Z)
 - 00d45061426dd2c17f990e50164023757ef43733 fix(doctor): exempt advisory measurement checks from strict counting; wire the strict fixture fully (DDL-c0a9.3, DDL-c0a9.14, DDL-c0a9.19) (2026-12-12T14:10:23Z)
-- 2c6104a760c37a4508b4cca5a5ddc2fad53757dc merge: DDL-c0a9.14 EGRP selftest fixtures + gate-fixture compliance + weekly cadence (2026-12-12T14:01:00Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-12T14:25:57Z | fresh | none |
-| git | present | 2026-12-12T14:31:26Z | fresh | none |
+| beads | present | 2026-12-12T14:34:34Z | fresh | none |
+| git | present | 2026-12-12T14:31:54Z | fresh | none |
 | openspec | present | 2026-12-12T01:13:02Z | fresh | none |
 | whisper | present | 2026-12-12T01:16:02Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T14:31:53Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T14:34:35Z; per-source observed_at and staleness are listed above.
