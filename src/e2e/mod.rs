@@ -17,6 +17,7 @@ pub(crate) mod freshclone_evidence;
 pub mod freshclone_run;
 pub mod freshclone_runtime;
 pub mod scale;
+pub mod service_env;
 pub mod surface;
 
 mod random_order;
@@ -30,6 +31,7 @@ mod random_order_test;
 pub use freshclone_run::FreshCloneProbe;
 pub use random_order::RandomOrderProbe;
 pub use scale::ScaleProbe;
+pub use service_env::ServiceEnvProbe;
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -215,9 +217,11 @@ impl ProbeResult {
 }
 
 /// Probe-specific evidence serialized into the envelope `probes[]` entry
-/// (D4). `runner`/`mechanism`/`seed`/`seed_reproduction_cmd` are set only
-/// by the random-order probe; `steps` only by fresh-clone. Unset fields
-/// are omitted from JSON, never null ("no nulls anywhere inside `data`").
+/// (D4). `runner`/`seed`/`seed_reproduction_cmd` are set only by the
+/// random-order probe; `steps` only by fresh-clone; `mechanism` by
+/// random-order and by the service-env probe
+/// ("service-env-scrubbed"). Unset fields are omitted from JSON, never
+/// null ("no nulls anywhere inside `data`").
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProbeEvidence {
     /// Per-step records (fresh-clone only).

@@ -222,6 +222,9 @@ pub(crate) fn register_repo_checks(runner: &mut genesis::doctor::DoctorRunner) {
     runner.register(Box::new(RepoHooksPathCheck));
     runner.register(Box::new(RepoJustCiCheck));
     runner.register(Box::new(RepoReadmeFrontdoorCheck));
+    // Env-signal declaration nudge (DDL-c0a9.19): advisory — used env
+    // signals no service-env probe declares.
+    runner.register(Box::new(RepoServiceEnvCheck));
     // Status-pipeline checks (DDL-852c task 2.2): the record contract and
     // the semantics statements around it.
     runner.register(Box::new(RepoStatusFreshCheck));
