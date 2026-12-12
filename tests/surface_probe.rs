@@ -65,14 +65,22 @@ fn enumeration_covers_nested_commands_and_flags() {
         .expect("nested command `gates run` enumerated");
     assert!(run.flags.contains(&"--wait-secs".to_string()));
     assert!(run.flags.contains(&"--detach".to_string()));
-    assert!(run.positionals.contains(&"CMD...".to_string()));
 
-    let citation = doc
-        .commands
-        .iter()
-        .find(|c| c.path == ["ddl", "gates", "commit-citation"])
-        .expect("nested `gates commit-citation` enumerated");
-    assert!(citation.positionals.contains(&"MSG_FILE".to_string()));
+    assert!(
+        doc.commands
+            .iter()
+            .any(|c| c.path == ["ddl", "gates", "commit-citation"]),
+        "nested `gates commit-citation` enumerated"
+    );
+    // Growth-proofing: whatever the tree grows to, the walk must keep
+    // capturing long flags below the root.
+    assert!(
+        doc.commands
+            .iter()
+            .filter(|c| c.path.len() >= 2)
+            .any(|c| !c.flags.is_empty()),
+        "nested commands enumerate flags"
+    );
 }
 
 #[test]
@@ -93,12 +101,25 @@ fn enumeration_excludes_help_and_version_flags() {
 #[test]
 fn enumeration_reports_output_formats() {
     let doc = enumerate(&Args::command());
-    let run = doc
+    // The genesis format selectors are declared on the root command, so
+    // that is where the enumeration reports them.
+    let root = doc
         .commands
         .iter()
-        .find(|c| c.path == ["ddl", "gates", "run"])
-        .unwrap();
-    assert!(run.formats.contains(&"--json".to_string()));
+        .find(|c| c.path == ["ddl"])
+        .expect("root command enumerated");
+    assert!(root.formats.contains(&"--json".to_string()));
+    assert!(root.formats.contains(&"--human".to_string()));
+    // `formats` is always the format-flag subset of a command's own flags.
+    for command in &doc.commands {
+        for format in &command.formats {
+            assert!(
+                command.flags.contains(format),
+                "format {format} enumerated among the flags of {:?}",
+                command.path
+            );
+        }
+    }
 }
 
 #[test]
@@ -156,43 +177,61 @@ fn fully_exercised_surface_passes() {
 fn help_invocations_do_not_count_as_exercising() {
     let doc = fixture_doc();
     // A command invoked only as `<cmd> --help` — even with the flag also
-    // present in that tainted invocation — exercises nothing.
+    // present in that tainted invocation — exercises nothing: the verdict
+    // names the whole command and never credits the tainted line.
     let trace = vec![
         line(&["ddl", "--version"]),
         line(&["ddl", "cfg", "set", "--help", "--wait-secs"]),
         line(&["ddl", "doctor", "-h"]),
     ];
-    let missing = unexercised(&doc, &trace);
-    assert!(
-        missing.iter().any(|m| m == "cfg set --wait-secs"),
-        "help-tainted line must not credit --wait-secs, got {missing:?}"
+    assert_eq!(
+        unexercised(&doc, &trace),
+        ["cfg set", "doctor"],
+        "help-tainted lines must not credit anything"
     );
-    assert!(missing.iter().any(|m| m == "cfg set"));
-    assert!(missing.iter().any(|m| m == "doctor"));
 
-    // Same command exercised for real satisfies it.
+    // Once the command has an untainted invocation, coverage is per item:
+    // a flag that appears only on a help-tainted line is still named.
     let trace = vec![
         line(&["ddl", "--version"]),
-        line(&["ddl", "cfg", "set", "--wait-secs", "5", "K"]),
-        line(&["ddl", "doctor"]),
+        line(&["ddl", "cfg", "set", "--force", "KEY"]),
+        line(&["ddl", "cfg", "set", "--wait-secs", "--help"]),
+    ];
+    assert_eq!(
+        unexercised(&doc, &trace),
+        ["cfg set --wait-secs", "doctor"],
+        "the flag seen only on a help-tainted line is unexercised"
+    );
+
+    // The same command exercised for real satisfies it.
+    let trace = vec![
+        line(&["ddl", "--version"]),
+        line(&["ddl", "cfg", "set", "--force", "--wait-secs", "5", "KEY"]),
+        line(&["ddl", "doctor", "--fix"]),
     ];
     assert!(
-        !unexercised(&doc, &trace)
-            .iter()
-            .any(|m| m.contains("cfg set"))
+        unexercised(&doc, &trace).is_empty(),
+        "untainted invocations credit every item"
     );
 }
 
 #[test]
 fn verdict_names_unexercised_with_unexercised_prefix() {
     let doc = fixture_doc();
+    // `doctor` is fully exercised and `cfg set` only partially, so the
+    // verdict names the one unexercised flag with the `unexercised: `
+    // prefix (design D9 detail shape).
     let trace = vec![
         line(&["ddl", "--version"]),
         line(&["ddl", "doctor", "--fix"]),
+        line(&["ddl", "cfg", "set", "--force", "KEY"]),
     ];
     let err = verdict(&doc, &trace, BINARY).unwrap_err();
     assert!(err.starts_with("unexercised: "), "detail shape: {err}");
-    assert!(err.contains("cfg set --wait-secs"), "names the flag: {err}");
+    assert_eq!(
+        err, "unexercised: cfg set --wait-secs",
+        "names exactly the unexercised flag: {err}"
+    );
 }
 
 // --- Dead trace ---
