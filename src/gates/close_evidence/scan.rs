@@ -7,6 +7,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use super::classify::{CLOSED, CloseEvidence, EvidenceGap, classify_reason};
+use super::provenance::{BugProvenanceReport, scan_new_bug_provenance};
 use crate::error::Result;
 
 /// The tracked beads export this gate diffs (HEAD vs index).
@@ -21,6 +22,9 @@ pub struct BeadRecord {
     pub issue_type: String,
     /// The `close_reason` value; `None` when the key is absent or null.
     pub close_reason: Option<String>,
+    /// The record's `metadata` object; `None` when the key is absent or
+    /// not an object — the provenance family reads inside it (DDL-c0a9.2).
+    pub metadata: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 /// Parse the JSONL export. Unparseable lines and records without an `id`
@@ -50,6 +54,7 @@ pub fn parse_issues(jsonl: &str) -> Vec<BeadRecord> {
                     .get("close_reason")
                     .and_then(|v| v.as_str())
                     .map(str::to_string),
+                metadata: record.get("metadata").and_then(|v| v.as_object()).cloned(),
             })
         })
         .collect()
@@ -74,6 +79,9 @@ pub struct CloseEvidenceReport {
     /// How many newly-closed tickets were inspected.
     pub checked: usize,
     pub offenders: Vec<CloseOffender>,
+    /// The new-bug provenance family (DDL-c0a9.2) — same staged diff,
+    /// additive to the close verdicts.
+    pub bug_provenance: BugProvenanceReport,
 }
 
 /// The reopen fix hint (identical shape for every offender).
@@ -82,12 +90,16 @@ pub fn reopen_hint(id: &str) -> String {
 }
 
 /// Classify every ticket that transitions to closed between `old` (HEAD)
-/// and `new` (the index). Closes already present before this commit are
+/// and `new` (the index), plus the new-bug provenance family over the
+/// same diff (DDL-c0a9.2). Closes already present before this commit are
 /// legacy and never re-checked; an empty `old` (first commit) checks
-/// every closed record in `new`.
+/// every closed record in `new` and makes every staged bug newly created.
 pub fn scan_close_transitions(old: &str, new: &str, repo_root: &Path) -> CloseEvidenceReport {
     let previous = previous_closes(old);
-    let mut report = CloseEvidenceReport::default();
+    let mut report = CloseEvidenceReport {
+        bug_provenance: scan_new_bug_provenance(old, new),
+        ..CloseEvidenceReport::default()
+    };
     for record in parse_issues(new) {
         if !is_newly_closed(&record, &previous) {
             continue;
