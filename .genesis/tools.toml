@@ -1,17 +1,3 @@
-[tools.espectacular]
-description = "Spec-test correspondence enforcer"
-
-[tools.espectacular.detector]
-type = "directory"
-path = ".espectacular"
-
-[tools.dont]
-description = "Epistemic discipline for autonomous LLM workflows — grounded-claim state machine"
-
-[tools.dont.detector]
-type = "directory"
-path = ".dont"
-
 [tools.vampiro]
 description = "A program analysis tool for verifying compliance with laws and policies"
 
@@ -25,6 +11,20 @@ description = "Multi-language structural code-quality checks"
 [tools.pretender.detector]
 type = "file"
 path = "pretender.toml"
+
+[tools.espectacular]
+description = "Spec-test correspondence enforcer"
+
+[tools.espectacular.detector]
+type = "directory"
+path = ".espectacular"
+
+[tools.dont]
+description = "Epistemic discipline for autonomous LLM workflows — grounded-claim state machine"
+
+[tools.dont.detector]
+type = "directory"
+path = ".dont"
 
 [tools.testaruda]
 description = "Language-agnostic test selection engine"
