@@ -342,10 +342,17 @@ pub fn cmd_gates_run(
 /// verdicts land in `.ddl/gates/selftest.json` for DDL-c0a9.14's
 /// freshness check.
 pub fn cmd_gates_selftest(args: &crate::cli::Args) -> Result<()> {
-    use crate::gates::{Verdict, builtin_fixtures, run_selftest, selftest_json_path};
+    use crate::gates::{
+        Verdict, builtin_canaries, builtin_fixtures, run_selftest, selftest_json_path,
+    };
 
     let repo_root = crate::installer::repo_root();
-    let report = run_selftest(&repo_root, &builtin_fixtures())?;
+    // Both fixture families in one report: the managed gates (DDL-c0a9.4)
+    // and the runner canaries (DDL-c0a9.5) share the harness, verdict
+    // rule, and cache schema.
+    let mut fixtures = builtin_fixtures();
+    fixtures.extend(builtin_canaries());
+    let report = run_selftest(&repo_root, &fixtures)?;
     let report_path = selftest_json_path(&repo_root);
     let unproven = report
         .results

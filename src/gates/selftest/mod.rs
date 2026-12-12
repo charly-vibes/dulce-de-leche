@@ -18,13 +18,21 @@
 //!   [`Verdict::Unproven`] — never a pass, never a failure of the run; the
 //!   missing tool is named in the output and the report
 //!
-//! Extension point (wave-2 DDL-c0a9.5 runner canaries, wave-4 DDL-c0a9.14
-//! doctor check): implement [`SelftestFixture`] and append an entry to
-//! [`builtin_fixtures`] — the harness (scratch dir, verdict rule, cache) is
-//! shared and needs no changes. Classify a completed gate run with
-//! [`gate_outcome`]; report harness-side failures (git plumbing, scratch
-//! dir) with [`harness_unproven`].
+//! Runner canaries (DDL-c0a9.5) are a second fixture family with the
+//! subject inverted: a minimal known-failing project faces the repo's
+//! test runner, and the runner proves itself by exiting non-zero
+//! ([`builtin_canaries`], names `canary-<runner>`). Same harness, same
+//! verdict rule, one report — see the [`canaries`] module docs.
+//!
+//! Extension point (wave-4 DDL-c0a9.14 doctor check is next): implement
+//! [`SelftestFixture`] and append an entry to [`builtin_fixtures`] (gate
+//! fixtures) or [`builtin_canaries`] (runner canaries) — the harness
+//! (scratch dir, verdict rule, cache) is shared and needs no changes.
+//! Classify a completed gate run with [`gate_outcome`]; report
+//! harness-side failures (git plumbing, scratch dir) with
+//! [`harness_unproven`].
 
+mod canaries;
 mod fixtures;
 
 use std::path::{Path, PathBuf};
@@ -36,6 +44,7 @@ use serde::Serialize;
 
 use crate::error::{DdlError, Result};
 
+pub use canaries::*;
 pub use fixtures::*;
 
 /// Verdict for one selftested gate.
@@ -75,7 +84,8 @@ impl std::fmt::Display for Verdict {
 /// Also one entry of the `.ddl/gates/selftest.json` `results` array.
 #[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct FixtureOutcome {
-    /// Gate name (`ah-check`, `pretender`, `spk-lint`, `brief-drift`).
+    /// Gate or canary name (`ah-check`, `pretender`, `spk-lint`,
+    /// `brief-drift`, `canary-cargo`, `canary-pytest`).
     pub gate: String,
     pub verdict: Verdict,
     /// One-line human explanation: what was caught, what passed, or which
@@ -249,32 +259,6 @@ fn first_line(out: &std::process::Output) -> String {
         bounded.push('…');
     }
     bounded
-}
-
-/// The built-in fixture list: one per managed pre-commit gate.
-///
-/// Extension point (DDL-c0a9.4): later tickets append entries here —
-/// wave-2 (DDL-c0a9.5) runner canaries and wave-4 (DDL-c0a9.14) doctor
-/// checks plug in without harness changes. Implement [`SelftestFixture`],
-/// add a `Box::new(...)` entry, done.
-///
-/// Every fixture invokes the sibling binary from PATH exactly as the
-/// managed lefthook block does (`DEFAULT_AH_CHECK`,
-/// `DEFAULT_PRETENDER_GATE`, `DEFAULT_SPK_LINT`, and the rendered
-/// brief-drift script).
-pub fn builtin_fixtures() -> Vec<Box<dyn SelftestFixture>> {
-    vec![
-        Box::new(AhCheckFixture),
-        Box::new(PretenderFixture),
-        Box::new(SpkLintFixture),
-        Box::new(BriefDriftFixture),
-    ]
-}
-
-/// One built-in fixture by gate name (`ah-check`, `pretender`, `spk-lint`,
-/// `brief-drift`); `None` for unknown names.
-pub fn builtin_fixture(name: &str) -> Option<Box<dyn SelftestFixture>> {
-    builtin_fixtures().into_iter().find(|f| f.name() == name)
 }
 
 /// Cache path: `.ddl/gates/selftest.json` — DDL-c0a9.14's doctor check
