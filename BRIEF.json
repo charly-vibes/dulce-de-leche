@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T14:25:39.191521466Z",
+    "generated_at": "2026-12-12T14:26:16.984574887Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-12T02:22:22Z",
+        "observed_at": "2026-12-12T14:25:57Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T14:10:23Z",
+        "observed_at": "2026-12-12T14:25:43Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -242,18 +242,6 @@
         "confirmed_at": null
       },
       {
-        "id": "DDL-c0a9.11",
-        "title": "HITL: fleet rollout of EGRP gates via `ddl init --gates` (EGRP Phase 4 / Q10)",
-        "status": "open",
-        "priority": 2,
-        "blocked_by": [
-          "DDL-c0a9.15"
-        ],
-        "age_days": 1,
-        "reason": null,
-        "confirmed_at": null
-      },
-      {
         "id": "DDL-fjam",
         "title": "feat(pretender): read the staged blob instead of the working-tree copy",
         "status": "open",
@@ -262,6 +250,18 @@
           "DDL-qxji"
         ],
         "age_days": 17,
+        "reason": null,
+        "confirmed_at": null
+      },
+      {
+        "id": "DDL-je4i",
+        "title": "retrofit requirement IDs to remaining 4 specs (bootstrap, cli-core, dot-ddl, version-management)",
+        "status": "open",
+        "priority": 2,
+        "blocked_by": [
+          "DDL-oc8n"
+        ],
+        "age_days": 11,
         "reason": null,
         "confirmed_at": null
       }
@@ -322,6 +322,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "a899c08c9b6351faac07772c9e43dca55d4a79e1",
+        "committed_at": "2026-12-12T14:25:43Z",
+        "subject": "feat(gates): canary adapters for bun/vitest, julia, just (DDL-c0a9.15)",
+        "outcome": null
+      },
+      {
         "sha": "00d45061426dd2c17f990e50164023757ef43733",
         "committed_at": "2026-12-12T14:10:23Z",
         "subject": "fix(doctor): exempt advisory measurement checks from strict counting; wire the strict fixture fully (DDL-c0a9.3, DDL-c0a9.14, DDL-c0a9.19)",
@@ -344,12 +350,6 @@
         "committed_at": "2026-12-12T13:58:32Z",
         "subject": "merge: DDL-c0a9.3 citation + provenance doctor advisories",
         "outcome": null
-      },
-      {
-        "sha": "8de8f70d6e67fc4ca2b5d590a948f7118561bab6",
-        "committed_at": "2026-12-12T02:22:24Z",
-        "subject": "beads: export closed DDL-c0a9.14 with landing evidence (DDL-c0a9.14)",
-        "outcome": null
       }
     ],
     "health": {
@@ -371,14 +371,14 @@
     "truncation": {
       "applied": true,
       "omitted_counts": {
-        "blocked": 6,
-        "in_flight": 80,
+        "blocked": 5,
+        "in_flight": 79,
         "next": 76,
         "recent": 195
       }
     },
-    "head_sha": "00d45061426dd2c17f990e50164023757ef43733",
-    "source_hash": "6dc9c2423c4dcac28f6ba4466387a31e9650a2453ea0109854c255706b777da2",
+    "head_sha": "a899c08c9b6351faac07772c9e43dca55d4a79e1",
+    "source_hash": "b4fc366cf6b1bcaf176bf22966295ead99cfb6277d7d7de171b985b979296d4e",
     "warnings": []
   },
   "warnings": [],

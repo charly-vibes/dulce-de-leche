@@ -25,16 +25,16 @@ none
 - DDL-lyj5 — DESIGN: facade v2 scope — extend the status-SSOT decision to coordination (dispatch verbs, single block writer, memory routing, gate budget, planning links) (status: open; priority: 1; age: 10d)
 - DDL-spmj — [bug] ah doctor version-drift: .espectacular/config.toml tool_version 0.12.3 vs binary 0.13.0 (status: open; priority: 1; age: 11d)
 - DDL-01q — Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation). (status: open; priority: 2; age: 57d)
-(80 more omitted)
+(79 more omitted)
 
 ## Blocked / waiting
 
 - DDL-7a7 — Implement Hegel property tests (status: open; priority: 1; age: 26d; blocked by: DDL-3et)
 - DDL-4p4u — [design] fleet-owned token/config source for release publishing (status: open; priority: 2; age: 11d; blocked by: DDL-ahr5)
 - DDL-8i5q — [task] ddl: self-upgrade path for ddl itself ('ddl upgrade ddl') (status: open; priority: 2; age: 11d; blocked by: DDL-fkmt)
-- DDL-c0a9.11 — HITL: fleet rollout of EGRP gates via `ddl init --gates` (EGRP Phase 4 / Q10) (status: open; priority: 2; age: 1d; blocked by: DDL-c0a9.15)
 - DDL-fjam — feat(pretender): read the staged blob instead of the working-tree copy (status: open; priority: 2; age: 17d; blocked by: DDL-qxji)
-(6 more omitted)
+- DDL-je4i — retrofit requirement IDs to remaining 4 specs (bootstrap, cli-core, dot-ddl, version-management) (status: open; priority: 2; age: 11d; blocked by: DDL-oc8n)
+(5 more omitted)
 
 ## Next / ready
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- a899c08c9b6351faac07772c9e43dca55d4a79e1 feat(gates): canary adapters for bun/vitest, julia, just (DDL-c0a9.15) (2026-12-12T14:25:43Z)
 - 00d45061426dd2c17f990e50164023757ef43733 fix(doctor): exempt advisory measurement checks from strict counting; wire the strict fixture fully (DDL-c0a9.3, DDL-c0a9.14, DDL-c0a9.19) (2026-12-12T14:10:23Z)
 - 2c6104a760c37a4508b4cca5a5ddc2fad53757dc merge: DDL-c0a9.14 EGRP selftest fixtures + gate-fixture compliance + weekly cadence (2026-12-12T14:01:00Z)
 - e8f2238b2fbe3e87678a8f0074dfc716eecc0ae6 merge: DDL-c0a9.19 service-env probe + doctor nudge (2026-12-12T14:00:07Z)
 - b0f47b330045b4b5056d5eb23504b6e24253bcb3 merge: DDL-c0a9.3 citation + provenance doctor advisories (2026-12-12T13:58:32Z)
-- 8de8f70d6e67fc4ca2b5d590a948f7118561bab6 beads: export closed DDL-c0a9.14 with landing evidence (DDL-c0a9.14) (2026-12-12T02:22:24Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-12T02:22:22Z | fresh | none |
-| git | present | 2026-12-12T14:10:23Z | fresh | none |
+| beads | present | 2026-12-12T14:25:57Z | fresh | none |
+| git | present | 2026-12-12T14:25:43Z | fresh | none |
 | openspec | present | 2026-12-12T14:12:05Z | fresh | none |
 | whisper | present | 2026-12-02T13:58:27Z | fresh | none |
 | curation | present | 2026-12-12T14:12:05Z | fresh | none |
 
 Curation: updated_at 2026-12-12T14:12:05Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T14:25:39Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T14:26:16Z; per-source observed_at and staleness are listed above.
