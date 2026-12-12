@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T02:17:44.742692298Z",
+    "generated_at": "2026-12-12T02:18:38.370506434Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-12T02:10:11Z",
+        "observed_at": "2026-12-12T02:18:28Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T01:56:24Z",
+        "observed_at": "2026-12-12T02:17:50Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -325,6 +325,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "dc597b3326e5a94149b5033a2125d9cff58f921f",
+        "committed_at": "2026-12-12T02:17:50Z",
+        "subject": "feat(e2e): declared service-env probe — scrubbed env + doctor nudge (DDL-c0a9.19)",
+        "outcome": null
+      },
+      {
         "sha": "67f6cc00effc4093532c3273e7baf56c055adadd",
         "committed_at": "2026-12-12T01:56:24Z",
         "subject": "beads: wave-3 export + brief refresh",
@@ -346,12 +352,6 @@
         "sha": "82f978e28578a4acd448d28176c40be73198cd7a",
         "committed_at": "2026-12-12T01:52:29Z",
         "subject": "merge: DDL-c0a9.17 random-order runners vitest/bun/julia (SuiteInvoker seam)",
-        "outcome": null
-      },
-      {
-        "sha": "3a95b197037c9ef6ef388ee08e0c0fc6d053e3de",
-        "committed_at": "2026-12-12T01:52:21Z",
-        "subject": "merge: DDL-c0a9.16 fresh-clone container probe (executor + runtime + evidence)",
         "outcome": null
       }
     ],
@@ -375,13 +375,13 @@
       "applied": true,
       "omitted_counts": {
         "blocked": 7,
-        "in_flight": 82,
-        "next": 77,
+        "in_flight": 81,
+        "next": 76,
         "recent": 195
       }
     },
-    "head_sha": "67f6cc00effc4093532c3273e7baf56c055adadd",
-    "source_hash": "f0290c41ef005f36651a1793b2fea1d4312a74bba7a62cd84f2878cdd5c738e6",
+    "head_sha": "dc597b3326e5a94149b5033a2125d9cff58f921f",
+    "source_hash": "3b065a1e9aafd9ec357bc5e800391e4f9c0fb11c9ab70bbf9bd4385ca1ebff96",
     "warnings": []
   },
   "warnings": [],
