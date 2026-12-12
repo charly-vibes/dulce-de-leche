@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T01:52:20.424626907Z",
+    "generated_at": "2026-12-12T01:52:28.270304359Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T01:52:03Z",
+        "observed_at": "2026-12-12T01:52:21Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -326,6 +326,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "3a95b197037c9ef6ef388ee08e0c0fc6d053e3de",
+        "committed_at": "2026-12-12T01:52:21Z",
+        "subject": "merge: DDL-c0a9.16 fresh-clone container probe (executor + runtime + evidence)",
+        "outcome": null
+      },
+      {
         "sha": "b24c481059837296ce57ad0505f685a6df24b6b8",
         "committed_at": "2026-12-12T01:52:03Z",
         "subject": "merge: DDL-8e1k doctor close-evidence advisory (repo check + classifier reuse)",
@@ -344,15 +350,9 @@
         "outcome": null
       },
       {
-        "sha": "7b40ec113be930bffdb71d86fe79b881798e6c86",
-        "committed_at": "2026-12-12T01:35:02Z",
-        "subject": "feat(doctor): advisory ddl.repo.close-evidence — default/vague close rate (DDL-8e1k)",
-        "outcome": null
-      },
-      {
-        "sha": "556d53a1ce31ed0e64b2d3b9b2d0fc8332437d22",
-        "committed_at": "2026-12-12T01:13:10Z",
-        "subject": "merge: origin/main scheduled record snapshot (docs/public, kaya ledger)",
+        "sha": "ea64961672ea22aae32472b1fda944a0355394bd",
+        "committed_at": "2026-12-12T01:39:18Z",
+        "subject": "feat(e2e): fresh-clone probe container executor with per-step report (DDL-c0a9.16)",
         "outcome": null
       }
     ],
@@ -381,8 +381,8 @@
         "recent": 195
       }
     },
-    "head_sha": "b24c481059837296ce57ad0505f685a6df24b6b8",
-    "source_hash": "d93c005d0145da22ef682b85190e24a4370854acf08efa28fd3bbf128ed94f6b",
+    "head_sha": "3a95b197037c9ef6ef388ee08e0c0fc6d053e3de",
+    "source_hash": "8ebfa5de5c66835eab674f8494ac54203b1c586c46a35b848577b10747e2c763",
     "warnings": []
   },
   "warnings": [],

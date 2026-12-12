@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- 3a95b197037c9ef6ef388ee08e0c0fc6d053e3de merge: DDL-c0a9.16 fresh-clone container probe (executor + runtime + evidence) (2026-12-12T01:52:21Z)
 - b24c481059837296ce57ad0505f685a6df24b6b8 merge: DDL-8e1k doctor close-evidence advisory (repo check + classifier reuse) (2026-12-12T01:52:03Z)
 - cfc3feef0b0055fa9c933063a146a2fe2d9fe9be merge: DDL-c0a9.2 new-bug provenance check (bug_provenance family) (2026-12-12T01:51:49Z)
 - 1b7778afa08854cc552b0f3fe3942482e7d04af2 feat(gates): new-bug provenance check — found_by + escaped_from on created bugs (DDL-c0a9.2) (2026-12-12T01:50:31Z)
-- 7b40ec113be930bffdb71d86fe79b881798e6c86 feat(doctor): advisory ddl.repo.close-evidence — default/vague close rate (DDL-8e1k) (2026-12-12T01:35:02Z)
-- 556d53a1ce31ed0e64b2d3b9b2d0fc8332437d22 merge: origin/main scheduled record snapshot (docs/public, kaya ledger) (2026-12-12T01:13:10Z)
+- ea64961672ea22aae32472b1fda944a0355394bd feat(e2e): fresh-clone probe container executor with per-step report (DDL-c0a9.16) (2026-12-12T01:39:18Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-12-12T01:51:49Z | fresh | none |
-| git | present | 2026-12-12T01:52:03Z | fresh | none |
+| git | present | 2026-12-12T01:52:21Z | fresh | none |
 | openspec | present | 2026-12-12T01:13:02Z | fresh | none |
 | whisper | present | 2026-12-12T01:16:02Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T01:52:20Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T01:52:28Z; per-source observed_at and staleness are listed above.

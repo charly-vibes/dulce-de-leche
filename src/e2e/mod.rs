@@ -21,6 +21,9 @@ pub mod surface;
 
 mod random_order;
 mod random_order_cargo;
+mod random_order_runners;
+#[cfg(all(test, unix))]
+mod random_order_runners_test;
 #[cfg(test)]
 mod random_order_test;
 
