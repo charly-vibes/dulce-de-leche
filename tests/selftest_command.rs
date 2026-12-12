@@ -1,13 +1,14 @@
-//! Integration tests for `ddl gates selftest` (DDL-c0a9.4/DDL-c0a9.5).
+//! Integration tests for `ddl gates selftest` (DDL-c0a9.4/DDL-c0a9.5/
+//! DDL-c0a9.15).
 //!
 //! Acceptance: every registered fixture is failed by its gate (or is
 //! UNPROVEN when the backing tool is absent — the verdict string is
 //! asserted, never tool presence), a deliberately neutered fixture (one
 //! the gate passes) reports an Error finding, and the verdicts land in
-//! `.ddl/gates/selftest.json` with an RFC3339 `ran_at`. The DDL-c0a9.5
-//! runner canaries share the report: each canary's runner must fail its
-//! known-failing project (or be UNPROVEN), and a runner wrapped to
-//! swallow failures is reported as an Error finding.
+//! `.ddl/gates/selftest.json` with an RFC3339 `ran_at`. The runner
+//! canaries share the report: each canary's runner must fail its
+//! known-failing project (or be UNPROVEN); a swallowed failure is an
+//! Error finding.
 
 mod common;
 
@@ -19,16 +20,19 @@ use dulce_de_leche::gates::{
 use std::path::Path;
 use std::time::Duration;
 
-/// Timeout for each test — the selftest runs real gate commands (podras
-/// render, pretender scan, ah check, spk lint) plus the cargo/pytest
-/// canary runs.
+/// Timeout for each test — the selftest runs real gate commands and canaries.
 const CMD_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// The managed gates registered by DDL-c0a9.4 that are asserted by name.
 const BUILTIN_GATES: &[&str] = &["spk-lint"];
 
-/// The runner canaries registered by DDL-c0a9.5.
+/// All registered runner canaries (DDL-c0a9.5 + DDL-c0a9.15 slices).
 const CANARY_GATES: &[&str] = &["canary-cargo", "canary-pytest"];
+const CANARY_GATES_15: &[&str] = &["canary-vitest", "canary-bun", "canary-julia", "canary-just"];
+
+fn all_canary_gates() -> impl Iterator<Item = &'static str> {
+    CANARY_GATES.iter().chain(CANARY_GATES_15.iter()).copied()
+}
 
 fn ddl_cmd() -> (Command, tempfile::TempDir) {
     let temp = tempfile::tempdir().unwrap_or_else(|e| panic!("tempdir: {e}"));
@@ -47,8 +51,7 @@ fn must_parse<T: serde::de::DeserializeOwned>(bytes: &[u8], what: &str) -> T {
     serde_json::from_slice(bytes).unwrap_or_else(|e| panic!("{what} must parse: {e}"))
 }
 
-/// Run one built-in fixture or canary alone through the harness in a
-/// scratch repo — either registry resolves the name.
+/// Run one built-in fixture or canary alone through the harness.
 fn run_sole(name: &str) -> (SelftestReport, tempfile::TempDir) {
     let repo = temp_repo();
     let fixture = builtin_fixture(name)
@@ -90,18 +93,15 @@ impl SelftestFixture for NeuteredGate {
     }
 }
 
-/// The cargo canary's swallowed-failure variant (DDL-c0a9.5 acceptance):
-/// the same known-failing minimal project, but the runner runs under a
-/// wrapper that turns the failure exit code into 0 — the finanzas-r9n
-/// failure mode (green suite, failing assertions). The canary must report
-/// an Error finding, never a proof. Name, backing tool, and tool probe
-/// delegate to the real canary: the same runner sits underneath the
-/// wrapper.
+/// The cargo swallowed-failure variant (DDL-c0a9.5 acceptance): the same
+/// known-failing minimal project under a wrapper that turns the failure
+/// exit code into 0 — the finanzas-r9n failure mode. Name, backing tool,
+/// and tool probe delegate to the real canary: the same runner sits
+/// underneath the wrapper.
 struct SwallowedCargoCanary;
 
-/// Mirrors the production canary fixture (`CargoCanary`) — the wrapper
-/// variant needs any always-failing cargo project, so the copies stay
-/// independent on purpose (the NeuteredGate trick).
+/// Any always-failing cargo project serves the wrapper variant; the copy
+/// stays independent on purpose (the NeuteredGate trick).
 const SWALLOWED_CARGO_TOML: &str = r#"[package]
 name = "ddl-canary"
 version = "0.0.0"
@@ -218,22 +218,14 @@ fn selftest_reports_every_builtin_gate_and_writes_the_cache() {
         .as_array()
         .unwrap_or_else(|| panic!("envelope carries a results array"));
     let names: Vec<&str> = results.iter().filter_map(|r| r["gate"].as_str()).collect();
-    for gate in BUILTIN_GATES.iter().chain(CANARY_GATES.iter()) {
+    for gate in all_canary_gates().chain(BUILTIN_GATES.iter().copied()) {
         assert!(
-            names.contains(gate),
+            names.contains(&gate),
             "selftest must report `{gate}`, got {names:?}"
         );
     }
     for r in results {
-        let verdict = r["verdict"]
-            .as_str()
-            .unwrap_or_else(|| panic!("verdict string"));
-        assert!(
-            verdict == "fail-as-expected" || verdict == "unproven",
-            "gate `{}` must fail its fixture or be unproven, got {verdict} ({})",
-            r["gate"].as_str().unwrap_or("?"),
-            r["detail"].as_str().unwrap_or("")
-        );
+        assert_gate_or_unproven(r);
     }
     let errors = results.iter().filter(|r| r["verdict"] == "error").count();
     assert_eq!(
@@ -253,6 +245,19 @@ fn selftest_reports_every_builtin_gate_and_writes_the_cache() {
     assert_eq!(
         cache["results"], envelope["data"]["results"],
         "cache mirrors the envelope"
+    );
+}
+
+/// One reported result must prove its gate or be unproven, never Error.
+fn assert_gate_or_unproven(r: &serde_json::Value) {
+    let verdict = r["verdict"]
+        .as_str()
+        .unwrap_or_else(|| panic!("verdict string"));
+    assert!(
+        verdict == "fail-as-expected" || verdict == "unproven",
+        "gate `{}` must fail its fixture or be unproven, got {verdict} ({})",
+        r["gate"].as_str().unwrap_or("?"),
+        r["detail"].as_str().unwrap_or("")
     );
 }
 
@@ -293,14 +298,12 @@ fn neutered_fixture_is_reported_as_error() {
     );
 }
 
-/// Every registered runner canary must be failed by its runner.
-///
-/// Same rule as the gate fixtures: fail-as-expected proves the runner
-/// catches failures, UNPROVEN is the only acceptable alternative (backing
-/// tool absent) — the verdict string is asserted, never tool presence.
+/// Every registered runner canary must be failed by its runner, or be
+/// UNPROVEN (backing tool absent) — the verdict string is asserted,
+/// never tool presence.
 #[test]
 fn runner_canaries_fail_as_expected_or_are_unproven() {
-    for name in CANARY_GATES {
+    for name in all_canary_gates() {
         let (report, _repo) = run_sole(name);
         let r = &report.results[0];
         assert_eq!(r.gate, *name, "verdict must carry the canary name");
@@ -317,15 +320,9 @@ fn runner_canaries_fail_as_expected_or_are_unproven() {
     }
 }
 
-/// The swallowed-failure case (DDL-c0a9.5 acceptance, finanzas-r9n): a
-/// runner wrapped to turn the failure exit code into 0 must be reported
-/// as an Error finding — never a proof.
-#[test]
-fn runner_canary_detects_swallowed_failure_cargo() {
-    let repo = temp_repo();
-    let report = run_selftest(repo.path(), &[Box::new(SwallowedCargoCanary)])
-        .unwrap_or_else(|e| panic!("run_selftest: {e}"));
-    assert_eq!(report.results.len(), 1, "exactly one canary verdict");
+/// Swallowed-failure classification (finanzas-r9n): an Error finding
+/// naming the swallowed pass-through; UNPROVEN never fails the run.
+fn assert_swallowed_failure(report: &SelftestReport) {
     match report.results[0].verdict {
         Verdict::Unproven => {
             assert!(!report.has_errors(), "unproven never fails the run");
@@ -344,4 +341,60 @@ fn runner_canary_detects_swallowed_failure_cargo() {
             assert!(report.has_errors(), "the swallowed-failure run must fail");
         }
     }
+}
+
+/// The DDL-c0a9.15 cargo swallowed-failure red test: the known-failing
+/// minimal project under a wrapper that turns the failure exit code into
+/// 0 — the finanzas-r9n failure mode. Never a proof.
+#[test]
+fn runner_canary_detects_swallowed_failure_cargo() {
+    let repo = temp_repo();
+    let report = run_selftest(repo.path(), &[Box::new(SwallowedCargoCanary)])
+        .unwrap_or_else(|e| panic!("run_selftest: {e}"));
+    assert_eq!(report.results.len(), 1, "exactly one canary verdict");
+    assert_swallowed_failure(&report);
+}
+
+/// The DDL-c0a9.15 swallowed-failure case, in `just`'s idiom: a recipe
+/// whose line ends in an `|| true` swallow exits 0 on a failing recipe —
+/// an Error finding, never a proof; UNPROVEN never fails the run.
+#[test]
+fn runner_canary_detects_swallowed_failure_just() {
+    use dulce_de_leche::gates::JustCanary;
+
+    struct SwallowedJustCanary;
+
+    const SWALLOWED_JUSTFILE: &str = "default:\n    @sh -c 'exit 1' || true\n";
+
+    impl SelftestFixture for SwallowedJustCanary {
+        fn name(&self) -> &'static str {
+            JustCanary.name()
+        }
+        fn backing_tool(&self) -> &'static str {
+            JustCanary.backing_tool()
+        }
+        fn tool_present(&self) -> bool {
+            JustCanary.tool_present()
+        }
+        fn run(&self, tmp: &Path) -> FixtureOutcome {
+            std::fs::write(tmp.join("justfile"), SWALLOWED_JUSTFILE)
+                .expect("stage swallowed-just fixture");
+            let res = std::process::Command::new("just")
+                .args(["--justfile", "justfile", "default"])
+                .current_dir(tmp)
+                .output();
+            let caught = res.as_ref().is_ok_and(|o| !o.status.success());
+            gate_outcome(
+                JustCanary.name(),
+                "the failure-swallowing `just default` recipe",
+                res,
+                caught,
+            )
+        }
+    }
+    let repo = temp_repo();
+    let report = run_selftest(repo.path(), &[Box::new(SwallowedJustCanary)])
+        .unwrap_or_else(|e| panic!("run_selftest: {e}"));
+    assert_eq!(report.results.len(), 1, "exactly one canary verdict");
+    assert_swallowed_failure(&report);
 }

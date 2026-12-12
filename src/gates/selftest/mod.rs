@@ -36,6 +36,7 @@
 mod canaries;
 mod egrp;
 mod fixtures;
+mod runner_canaries;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -49,6 +50,7 @@ use crate::error::{DdlError, Result};
 pub use canaries::*;
 pub use egrp::*;
 pub use fixtures::*;
+pub use runner_canaries::{BunCanary, JuliaCanary, JustCanary, VitestCanary, runner_canaries};
 
 /// Verdict for one selftested gate.
 ///

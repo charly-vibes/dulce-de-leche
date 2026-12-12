@@ -177,16 +177,20 @@ fn stage_failing_pytest_file(tmp: &Path) -> Option<String> {
     None
 }
 
-/// The built-in canary list (DDL-c0a9.5): one runner canary per supported
-/// test runner.
+/// The built-in canary list (DDL-c0a9.5 + DDL-c0a9.15): one runner canary
+/// per supported test runner.
 ///
 /// Runner canaries invert the fixture: a minimal known-failing project
 /// faces the runner, and the runner proves itself by exiting non-zero
-/// (`canary-cargo`, `canary-pytest`). Same harness and verdict rule as the
-/// gate fixtures; the `ddl gates selftest` command runs both families into
-/// one report. New runner adapters (DDL-c0a9.15) append entries here.
+/// (`canary-cargo`, `canary-pytest` from DDL-c0a9.5; `canary-vitest`,
+/// `canary-bun`, `canary-julia`, `canary-just` from DDL-c0a9.15). Same
+/// harness and verdict rule as the gate fixtures; the `ddl gates
+/// selftest` command runs both families into one report.
 pub fn builtin_canaries() -> Vec<Box<dyn SelftestFixture>> {
-    vec![Box::new(CargoCanary), Box::new(PytestCanary)]
+    let mut canaries: Vec<Box<dyn SelftestFixture>> =
+        vec![Box::new(CargoCanary), Box::new(PytestCanary)];
+    canaries.extend(super::runner_canaries());
+    canaries
 }
 
 /// One built-in canary by name (`canary-cargo`, `canary-pytest`); `None`
