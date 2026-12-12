@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T17:45:00.923025872Z",
+    "generated_at": "2026-12-12T21:36:15.759422414Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-12T14:43:12Z",
+        "observed_at": "2026-12-12T21:36:08Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T14:43:27Z",
+        "observed_at": "2026-12-12T17:45:35Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -322,6 +322,18 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "e1c55104ea5b9e1cc12011fd6dec7fe2d6cf3422",
+        "committed_at": "2026-12-12T17:45:35Z",
+        "subject": "beads: note DDL-c0a9.22 genesis-vibes 0.17.1 published + adopted (DDL-c0a9.22)",
+        "outcome": null
+      },
+      {
+        "sha": "dfcb89941050232fe342d13e385c04cef867c9e8",
+        "committed_at": "2026-12-12T17:45:02Z",
+        "subject": "feat(doctor): adopt genesis-vibes 0.17.1 — advisory measurements render pass-level (DDL-c0a9.22)",
+        "outcome": null
+      },
+      {
         "sha": "7ac4ef1544ff0510f5d915532586b9a6fcc51803",
         "committed_at": "2026-12-12T14:43:27Z",
         "subject": "beads: close DDL-44k with resolving rollout SHAs + refreshed brief (DDL-44k)",
@@ -337,18 +349,6 @@
         "sha": "7b6c06ed647066be30675e20d9ccc008afdcf812",
         "committed_at": "2026-12-12T14:34:36Z",
         "subject": "beads: close EGRP epic DDL-c0a9 — all 26 children delivered (DDL-c0a9)",
-        "outcome": null
-      },
-      {
-        "sha": "c2a264030fbcc7f3f5e63a5c9f52aa578edb9f36",
-        "committed_at": "2026-12-12T14:31:54Z",
-        "subject": "beads: export DDL-c0a9.15 close + refresh brief render (DDL-c0a9.15)",
-        "outcome": null
-      },
-      {
-        "sha": "e2bb42366bf1ea0c59b8271fb086aab6a0c9ec9f",
-        "committed_at": "2026-12-12T14:31:26Z",
-        "subject": "merge: DDL-c0a9.15 canary adapters for vitest, bun, julia, just",
         "outcome": null
       }
     ],
@@ -372,13 +372,13 @@
       "applied": true,
       "omitted_counts": {
         "blocked": 5,
-        "in_flight": 76,
-        "next": 75,
+        "in_flight": 75,
+        "next": 74,
         "recent": 195
       }
     },
-    "head_sha": "7ac4ef1544ff0510f5d915532586b9a6fcc51803",
-    "source_hash": "85ce9fd2574b0b8cb5af5346a424f402f57a4cc719b640675041a9633675c819",
+    "head_sha": "e1c55104ea5b9e1cc12011fd6dec7fe2d6cf3422",
+    "source_hash": "9da1359bbf8787004aa938578ef32d92a6c2812d0dbd7cc768188df40dd550b1",
     "warnings": []
   },
   "warnings": [],

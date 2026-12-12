@@ -25,7 +25,7 @@ none
 - DDL-0kff — [bug] wai: ah-check RED on main (417 no-tests-declared) — blocks the DDL-44k adoption push (status: open; priority: 2; age: 11d)
 - DDL-0m8n — [bug] fleet: pin-move protocols update ci.yml/guard scripts but miss versions.ddl.toml — 2 incidents today (wai, specodelic) (status: open; priority: 2; age: 11d)
 - DDL-12ar — gates: guard against silent lefthook skip — commit can land gate-free when the pre-commit chain silently does not run (status: open; priority: 2; age: 0d)
-(76 more omitted)
+(75 more omitted)
 
 ## Blocked / waiting
 
@@ -43,7 +43,7 @@ none
 - DDL-76lm — Epic: make repo-status SSOT self-maintaining (session-mined frictions) (status: open; priority: 1; age: 15d)
 - DDL-9kz — Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective) (status: open; priority: 1; age: 17d)
 - DDL-arb — vampiro main CI red: openspec validate --all exits 1 in dogfood smoke (status: open; priority: 1; age: 59d)
-(75 more omitted)
+(74 more omitted)
 
 ## Parked
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- e1c55104ea5b9e1cc12011fd6dec7fe2d6cf3422 beads: note DDL-c0a9.22 genesis-vibes 0.17.1 published + adopted (DDL-c0a9.22) (2026-12-12T17:45:35Z)
+- dfcb89941050232fe342d13e385c04cef867c9e8 feat(doctor): adopt genesis-vibes 0.17.1 — advisory measurements render pass-level (DDL-c0a9.22) (2026-12-12T17:45:02Z)
 - 7ac4ef1544ff0510f5d915532586b9a6fcc51803 beads: close DDL-44k with resolving rollout SHAs + refreshed brief (DDL-44k) (2026-12-12T14:43:27Z)
 - f248ca4d699f10c46628c9dc3c1d3b4d12e7d1ab chore(pretender): adopt shifted findings from s7 test restructure (DDL-c0a9) (2026-12-12T14:41:27Z)
 - 7b6c06ed647066be30675e20d9ccc008afdcf812 beads: close EGRP epic DDL-c0a9 — all 26 children delivered (DDL-c0a9) (2026-12-12T14:34:36Z)
-- c2a264030fbcc7f3f5e63a5c9f52aa578edb9f36 beads: export DDL-c0a9.15 close + refresh brief render (DDL-c0a9.15) (2026-12-12T14:31:54Z)
-- e2bb42366bf1ea0c59b8271fb086aab6a0c9ec9f merge: DDL-c0a9.15 canary adapters for vitest, bun, julia, just (2026-12-12T14:31:26Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-12T14:43:12Z | fresh | none |
-| git | present | 2026-12-12T14:43:27Z | fresh | none |
+| beads | present | 2026-12-12T21:36:08Z | fresh | none |
+| git | present | 2026-12-12T17:45:35Z | fresh | none |
 | openspec | present | 2026-12-12T01:13:02Z | fresh | none |
 | whisper | present | 2026-12-12T14:42:20Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T17:45:00Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T21:36:15Z; per-source observed_at and staleness are listed above.

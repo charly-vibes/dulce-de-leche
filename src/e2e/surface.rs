@@ -72,8 +72,13 @@ pub struct TraceLine {
 
 /// Enumerate the CLI surface from the clap `Command` tree.
 pub fn enumerate(root: &Command) -> SurfaceDoc {
+    // Build the tree first: an unbuilt Command reports no positional
+    // indices (`get_index()` is None), so positionals never made it into
+    // the surface (DDL-lgdo). Cloning keeps the caller's tree untouched.
+    let mut built = root.clone();
+    built.build();
     let mut commands = Vec::new();
-    walk(root, Vec::new(), &mut commands);
+    walk(&built, Vec::new(), &mut commands);
     SurfaceDoc {
         version: SURFACE_VERSION,
         commands,
@@ -268,27 +273,37 @@ fn is_tainted(argv: &[String]) -> bool {
     argv.iter().any(|t| TAINT_TOKENS.contains(&t.as_str()))
 }
 
-/// Whether the argv invokes this command path: the tokens appear
-/// consecutively after argv[0] (the binary).
+/// Whether the argv invokes this command path. The enumerated path is
+/// root-prefixed (`["ddl", "gates", "run"]`) while a real trace spends
+/// `argv[0]` on the binary — so matching compares the path TAIL (every
+/// token past the root) against `argv[1..]`. The root-level command
+/// (tail empty) matches any invocation, crediting its root-level flags.
 fn matches_command(argv: &[String], path: &[String]) -> bool {
-    if path.is_empty() {
+    let tail = path_tail(path);
+    if tail.is_empty() {
         return true;
     }
     let rest = &argv[argv.len().min(1)..];
-    rest.windows(path.len()).any(|w| w == path)
+    rest.windows(tail.len()).any(|w| w == tail)
+}
+
+/// The command path minus its root token.
+fn path_tail(path: &[String]) -> &[String] {
+    path.get(1..).unwrap_or(&[])
 }
 
 /// Operand tokens after the command-path position (flag values included —
 /// the trace cannot distinguish them, so a flag with a value credits the
 /// command's positional only if a bare non-flag operand follows).
 fn operands_after_path<'a>(argv: &'a [String], path: &[String]) -> &'a [String] {
-    if path.is_empty() {
-        return &argv[argv.len().min(1)..];
-    }
+    let tail = path_tail(path);
     let rest = &argv[argv.len().min(1)..];
-    for (i, w) in rest.windows(path.len()).enumerate() {
-        if w == path {
-            return &rest[i + path.len()..];
+    if tail.is_empty() {
+        return rest;
+    }
+    for (i, w) in rest.windows(tail.len()).enumerate() {
+        if w == tail {
+            return &rest[i + tail.len()..];
         }
     }
     &[]

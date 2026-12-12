@@ -38,13 +38,13 @@ fn fixture_doc() -> SurfaceDoc {
         version: 1,
         commands: vec![
             SurfaceCommand {
-                path: ["cfg".to_string(), "set".to_string()].into(),
+                path: ["ddl".to_string(), "cfg".to_string(), "set".to_string()].into(),
                 flags: ["--force".to_string(), "--wait-secs".to_string()].into(),
                 positionals: vec!["KEY".to_string()],
                 formats: vec![],
             },
             SurfaceCommand {
-                path: vec!["doctor".to_string()],
+                path: vec!["ddl".to_string(), "doctor".to_string()],
                 flags: vec!["--fix".to_string()],
                 positionals: vec![],
                 formats: vec![],
@@ -65,6 +65,13 @@ fn enumeration_covers_nested_commands_and_flags() {
         .expect("nested command `gates run` enumerated");
     assert!(run.flags.contains(&"--wait-secs".to_string()));
     assert!(run.flags.contains(&"--detach".to_string()));
+    // Built-tree enumeration: positionals (CMD...) surface too —
+    // an unbuilt Command reports no positional indices (DDL-lgdo).
+    assert!(
+        run.positionals.iter().any(|p| p.starts_with("CMD")),
+        "gates run positionals enumerated: {:?}",
+        run.positionals
+    );
 
     assert!(
         doc.commands
@@ -146,17 +153,48 @@ fn dump_surface_json_shape_matches_design() {
 
 // --- Coverage verdict ---
 
+/// DDL-lgdo regression: REAL argv traces (binary token in argv[0]) must
+/// credit the real surface. The pre-fix matcher searched argv[1..] for the
+/// root-prefixed path, so the root token could never align — every trace
+/// left the whole surface unexercised. With tail matching, a handful of
+/// real invocations credits a strict subset, and a covered command's
+/// flags drop out of the verdict.
+#[test]
+fn real_surface_coverage_credits_real_traces() {
+    let doc = enumerate(&Args::command());
+    let trace = vec![
+        line(&["ddl", "doctor", "--json"]),
+        line(&["ddl", "cfg", "set", "--force", "k", "--wait-secs", "5"]),
+        line(&["ddl", "gates", "close-evidence"]),
+    ];
+    let missing = unexercised(&doc, &trace);
+
+    let total: usize = doc
+        .commands
+        .iter()
+        .map(|c| 1 + c.flags.len() + c.positionals.len())
+        .sum();
+    assert!(
+        missing.len() < total,
+        "real traces must credit part of the real surface (pre-fix: nothing ever matched)"
+    );
+    assert!(
+        !missing.iter().any(|m| m == "ddl doctor"),
+        "covered command path leaves the verdict: {missing:?}"
+    );
+}
+
 #[test]
 fn unexercised_flag_is_named() {
     let doc = fixture_doc();
     let trace = vec![line(&["ddl", "cfg", "set", "--force", "some-key"])];
     let missing = unexercised(&doc, &trace);
     assert!(
-        missing.iter().any(|m| m == "cfg set --wait-secs"),
+        missing.iter().any(|m| m == "ddl cfg set --wait-secs"),
         "must name the unexercised flag, got {missing:?}"
     );
     assert!(
-        missing.iter().any(|m| m == "doctor"),
+        missing.iter().any(|m| m == "ddl doctor"),
         "unvisited command named"
     );
 }
@@ -186,7 +224,7 @@ fn help_invocations_do_not_count_as_exercising() {
     ];
     assert_eq!(
         unexercised(&doc, &trace),
-        ["cfg set", "doctor"],
+        ["ddl cfg set", "ddl doctor"],
         "help-tainted lines must not credit anything"
     );
 
@@ -199,7 +237,7 @@ fn help_invocations_do_not_count_as_exercising() {
     ];
     assert_eq!(
         unexercised(&doc, &trace),
-        ["cfg set --wait-secs", "doctor"],
+        ["ddl cfg set --wait-secs", "ddl doctor"],
         "the flag seen only on a help-tainted line is unexercised"
     );
 
@@ -229,7 +267,7 @@ fn verdict_names_unexercised_with_unexercised_prefix() {
     let err = verdict(&doc, &trace, BINARY).unwrap_err();
     assert!(err.starts_with("unexercised: "), "detail shape: {err}");
     assert_eq!(
-        err, "unexercised: cfg set --wait-secs",
+        err, "unexercised: ddl cfg set --wait-secs",
         "names exactly the unexercised flag: {err}"
     );
 }
