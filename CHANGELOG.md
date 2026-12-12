@@ -5,6 +5,45 @@ All notable changes to dulce-de-leche (ddl) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.0] - 2026-12-12
+
+### Added
+
+- **EGRP enforcement gates** (DDL-c0a9 epic, 26 tickets): close-evidence
+  gate (staged beads closes must carry evidence — resolving SHA,
+  `command` → `result`, disposition, or typed substantive reason; new
+  bugs must declare `found_by`/`escaped_from` provenance),
+  commit-citation gate (commit-msg must cite a ticket that exists in the
+  tracked store), help-snapshot drift gate, selftest framework with
+  runner canaries (cargo, pytest, vitest, bun, julia, just; swallowed
+  failures detected), `ddl gates help-snapshot --update`.
+- **beads ticket-schema stamping** (DDL-c0a9.21/.20): `ddl init --gates`
+  stamps an on-close validation span into `.beads/config.yaml` with
+  additive migrations; epics exempt from lane/estimate requirements.
+- **E2E probe family** (DDL-c0a9.6): fresh-clone (README step extraction
+  + container executor with per-step evidence), random-order suite probe
+  (cargo nightly-shuffle, pytest-randomly fail-closed, vitest/bun seeds,
+  julia offline; recorded seed + repro command), CLI surface-contract
+  probe (built-tree enumeration, env-gated dump/trace hooks, verdict),
+  declared scale probe, service-env probe with scrubbed-env detection.
+- **Doctor repo checks** (DDL-8e1k, DDL-c0a9.3/.14/.19): close-evidence,
+  commit-citation, bug-provenance, service-env, gate-fixtures measurement
+  advisories (numbers-first details, skip-with-reason semantics) plus the
+  wired-repo strict fixture.
+- **Fleet rollout**: `ddl init --gates` arms the managed hook blocks,
+  beads validation span, and status records across the fleet (10 repos
+  armed 2026-12-12).
+
+### Changed
+
+- **genesis-vibes 0.17.1** (DDL-c0a9.22): advisory doctor measurements
+  render pass-level entries carrying the measurement; doctor `--strict`
+  counts plain warn/fail again. clap-tree surface enumeration builds the
+  tree before walking (positionals surface) and matches trace tails
+  against `argv[1..]` so real traces credit coverage (DDL-lgdo).
+- clippy `-D warnings` debt cleared (DDL-9gso); stale post-union gate
+  assertions fixed.
+
 ## [0.12.0] - 2026-12-01
 
 ### Added

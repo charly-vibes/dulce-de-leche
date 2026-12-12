@@ -1,8 +1,5 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-12T21:36:14Z",
-  "finding_ids": [
-    "src/e2e/surface.rs::::mut_ratio",
-    "tests/surface_probe.rs::::unwraps"
-  ]
+  "adopted_at": "2026-12-12T21:41:23Z",
+  "finding_ids": []
 }

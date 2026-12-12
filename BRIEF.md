@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- 36a023a2c532aae16981c6c07e07d66735aeff69 fix(e2e): surface probe enumerates the built tree and matches trace tails (DDL-lgdo) (2026-12-12T21:36:46Z)
 - e1c55104ea5b9e1cc12011fd6dec7fe2d6cf3422 beads: note DDL-c0a9.22 genesis-vibes 0.17.1 published + adopted (DDL-c0a9.22) (2026-12-12T17:45:35Z)
 - dfcb89941050232fe342d13e385c04cef867c9e8 feat(doctor): adopt genesis-vibes 0.17.1 — advisory measurements render pass-level (DDL-c0a9.22) (2026-12-12T17:45:02Z)
 - 7ac4ef1544ff0510f5d915532586b9a6fcc51803 beads: close DDL-44k with resolving rollout SHAs + refreshed brief (DDL-44k) (2026-12-12T14:43:27Z)
 - f248ca4d699f10c46628c9dc3c1d3b4d12e7d1ab chore(pretender): adopt shifted findings from s7 test restructure (DDL-c0a9) (2026-12-12T14:41:27Z)
-- 7b6c06ed647066be30675e20d9ccc008afdcf812 beads: close EGRP epic DDL-c0a9 — all 26 children delivered (DDL-c0a9) (2026-12-12T14:34:36Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-12T21:36:08Z | fresh | none |
-| git | present | 2026-12-12T17:45:35Z | fresh | none |
+| beads | present | 2026-12-12T21:36:46Z | fresh | none |
+| git | present | 2026-12-12T21:36:46Z | fresh | none |
 | openspec | present | 2026-12-12T01:13:02Z | fresh | none |
 | whisper | present | 2026-12-12T14:42:20Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T21:36:15Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T21:41:22Z; per-source observed_at and staleness are listed above.

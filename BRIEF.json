@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T21:36:15.759422414Z",
+    "generated_at": "2026-12-12T21:41:22.474179233Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-12T21:36:08Z",
+        "observed_at": "2026-12-12T21:36:46Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T17:45:35Z",
+        "observed_at": "2026-12-12T21:36:46Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -322,6 +322,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "36a023a2c532aae16981c6c07e07d66735aeff69",
+        "committed_at": "2026-12-12T21:36:46Z",
+        "subject": "fix(e2e): surface probe enumerates the built tree and matches trace tails (DDL-lgdo)",
+        "outcome": null
+      },
+      {
         "sha": "e1c55104ea5b9e1cc12011fd6dec7fe2d6cf3422",
         "committed_at": "2026-12-12T17:45:35Z",
         "subject": "beads: note DDL-c0a9.22 genesis-vibes 0.17.1 published + adopted (DDL-c0a9.22)",
@@ -343,12 +349,6 @@
         "sha": "f248ca4d699f10c46628c9dc3c1d3b4d12e7d1ab",
         "committed_at": "2026-12-12T14:41:27Z",
         "subject": "chore(pretender): adopt shifted findings from s7 test restructure (DDL-c0a9)",
-        "outcome": null
-      },
-      {
-        "sha": "7b6c06ed647066be30675e20d9ccc008afdcf812",
-        "committed_at": "2026-12-12T14:34:36Z",
-        "subject": "beads: close EGRP epic DDL-c0a9 — all 26 children delivered (DDL-c0a9)",
         "outcome": null
       }
     ],
@@ -377,8 +377,8 @@
         "recent": 195
       }
     },
-    "head_sha": "e1c55104ea5b9e1cc12011fd6dec7fe2d6cf3422",
-    "source_hash": "9da1359bbf8787004aa938578ef32d92a6c2812d0dbd7cc768188df40dd550b1",
+    "head_sha": "36a023a2c532aae16981c6c07e07d66735aeff69",
+    "source_hash": "a1c6ba518f0a9f97593dbd25ea10aec19b2516cc6f7eef10f1c378172b9ac8c0",
     "warnings": []
   },
   "warnings": [],
