@@ -348,7 +348,12 @@ fn test_doctor_repo_checks_found_from_subdirectory() {
             .any(|i| i["check"] == serde_json::json!("ddl.repo.gates")),
         "gates check must fire from a subdirectory of a git repo"
     );
-    for item in &repo {
+    // The DDL-8e1k close-evidence measurement is advisory and renders
+    // "warn" on published genesis 0.17.0 (even its skip line); "pass"
+    // after DDL-c0a9.22. Its level is pinned in doctor_repo_checks.rs —
+    // skipped here, never re-pinned.
+    let advisory = serde_json::json!("ddl.repo.close-evidence");
+    for item in repo.iter().filter(|item| item["check"] != advisory) {
         assert_eq!(
             item["level"],
             serde_json::json!("pass"),
@@ -400,7 +405,12 @@ fn test_doctor_repo_checks_pass_in_fully_wired_repo() {
             "missing repo check '{expected}' in {checks:?}"
         );
     }
-    for item in &repo {
+    // The DDL-8e1k close-evidence measurement is advisory and renders
+    // "warn" on published genesis 0.17.0 (even its skip line); "pass"
+    // after DDL-c0a9.22. Its level is pinned in doctor_repo_checks.rs —
+    // skipped here, never re-pinned.
+    let advisory = serde_json::json!("ddl.repo.close-evidence");
+    for item in repo.iter().filter(|item| item["check"] != advisory) {
         assert_eq!(
             item["tool"],
             serde_json::json!("ddl"),

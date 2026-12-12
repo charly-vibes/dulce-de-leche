@@ -340,8 +340,9 @@ pub fn cmd_gates_run(
 /// fixture in a scratch repo outside the working tree and report per-gate
 /// verdicts. Exit non-zero when any non-skipped gate passes its known-bad
 /// fixture; unproven gates (backing tool absent) never fail the run. The
-/// verdicts land in `.ddl/gates/selftest.json` for DDL-c0a9.14's
-/// freshness check.
+/// verdicts land in `.ddl/gates/selftest.json` as a cache for harnesses;
+/// the doctor's `ddl.repo.gate-fixtures` compliance check (DDL-c0a9.14)
+/// reads the fixture registry, never this file.
 pub fn cmd_gates_selftest(args: &crate::cli::Args) -> Result<()> {
     use crate::gates::{
         Verdict, builtin_canaries, builtin_fixtures, run_selftest, selftest_json_path,

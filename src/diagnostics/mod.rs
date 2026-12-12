@@ -16,11 +16,13 @@ use crate::error::Result;
 use crate::platform::Tool;
 
 mod checks;
+mod gate_fixtures;
 mod repo_checks;
 mod report;
 mod status;
 
 pub use checks::*;
+pub use gate_fixtures::*;
 pub use repo_checks::*;
 pub(crate) use report::register_repo_checks;
 pub use report::*;

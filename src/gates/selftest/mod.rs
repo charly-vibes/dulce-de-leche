@@ -6,8 +6,8 @@
 //! (process id + sequence — never inside the real working tree), runs the
 //! gate's real command against it exactly as the managed lefthook block
 //! does, and records the verdicts in `.ddl/gates/selftest.json` (RFC3339
-//! `ran_at` + per-gate `results`; DDL-c0a9.14's doctor check reads the
-//! file's age later).
+//! `ran_at` + per-gate `results`; a cache for harnesses — ddl's doctor
+//! never reads the clock on it, DDL-c0a9.14).
 //!
 //! Verdict semantics:
 //! - a gate that FAILS its known-bad fixture proves itself →
@@ -24,15 +24,17 @@
 //! ([`builtin_canaries`], names `canary-<runner>`). Same harness, same
 //! verdict rule, one report — see the [`canaries`] module docs.
 //!
-//! Extension point (wave-4 DDL-c0a9.14 doctor check is next): implement
-//! [`SelftestFixture`] and append an entry to [`builtin_fixtures`] (gate
-//! fixtures) or [`builtin_canaries`] (runner canaries) — the harness
-//! (scratch dir, verdict rule, cache) is shared and needs no changes.
+//! Extension point (the DDL-c0a9.14 EGRP gate families in [`egrp`] are
+//! the pattern): implement [`SelftestFixture`] and append an entry to
+//! [`builtin_fixtures`] (gate fixtures) or [`builtin_canaries`] (runner
+//! canaries) — the harness (scratch dir, verdict rule, cache) is shared
+//! and needs no changes.
 //! Classify a completed gate run with [`gate_outcome`]; report
 //! harness-side failures (git plumbing, scratch dir) with
 //! [`harness_unproven`].
 
 mod canaries;
+mod egrp;
 mod fixtures;
 
 use std::path::{Path, PathBuf};
@@ -45,6 +47,7 @@ use serde::Serialize;
 use crate::error::{DdlError, Result};
 
 pub use canaries::*;
+pub use egrp::*;
 pub use fixtures::*;
 
 /// Verdict for one selftested gate.
@@ -117,7 +120,8 @@ pub trait SelftestFixture {
 /// Exactly the `.ddl/gates/selftest.json` schema (`ran_at` + `results`).
 #[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct SelftestReport {
-    /// RFC3339 timestamp of the run (DDL-c0a9.14 reads the file's age).
+    /// RFC3339 timestamp of the run (informational — ddl never reads the
+    /// clock on this file, DDL-c0a9.14).
     pub ran_at: String,
     pub results: Vec<FixtureOutcome>,
 }
@@ -261,8 +265,9 @@ fn first_line(out: &std::process::Output) -> String {
     bounded
 }
 
-/// Cache path: `.ddl/gates/selftest.json` — DDL-c0a9.14's doctor check
-/// reads this file's age.
+/// Cache path: `.ddl/gates/selftest.json` — a verdict cache for
+/// harnesses; ddl's own doctor checks the fixture registry, not this
+/// file (no scheduler, DDL-c0a9.14).
 pub fn selftest_json_path(repo_root: &Path) -> PathBuf {
     repo_root.join(".ddl/gates/selftest.json")
 }
