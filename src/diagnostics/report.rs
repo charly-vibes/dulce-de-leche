@@ -214,6 +214,10 @@ pub(crate) fn register_repo_checks(runner: &mut genesis::doctor::DoctorRunner) {
     // EGRP G10 measurement (DDL-8e1k): advisory, rides on the export
     // invariant the two beads checks above enforce.
     runner.register(Box::new(RepoCloseEvidenceCheck));
+    // EGRP G10 citation/provenance baselines (DDL-c0a9.3): advisory,
+    // riding on the same export invariant as close-evidence.
+    runner.register(Box::new(RepoCommitCitationCheck));
+    runner.register(Box::new(RepoBugProvenanceCheck));
     runner.register(Box::new(RepoPinsCheck));
     runner.register(Box::new(RepoLicenseCheck));
     runner.register(Box::new(RepoFmtCheck));
