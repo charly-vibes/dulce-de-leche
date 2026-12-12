@@ -25,7 +25,7 @@ none
 - DDL-cfxh — [bug] gently: pre-commit specodelic/spk-lint gate is RED on a pre-existing spec Reference-Typing violation - it blocks EVERY commit, including the beads export (status: open; priority: 1; age: 17d)
 - DDL-lyj5 — DESIGN: facade v2 scope — extend the status-SSOT decision to coordination (dispatch verbs, single block writer, memory routing, gate budget, planning links) (status: open; priority: 1; age: 10d)
 - DDL-spmj — [bug] ah doctor version-drift: .espectacular/config.toml tool_version 0.12.3 vs binary 0.13.0 (status: open; priority: 1; age: 11d)
-(83 more omitted)
+(82 more omitted)
 
 ## Blocked / waiting
 
@@ -33,8 +33,8 @@ none
 - DDL-c0a9.14 — gates: selftest fixtures for EGRP gates (close-evidence, citation, provenance) + "every managed gate has a fixture" compliance + weekly doctor (slice 2) (status: open; priority: 1; age: 1d; blocked by: DDL-c0a9.22)
 - DDL-4p4u — [design] fleet-owned token/config source for release publishing (status: open; priority: 2; age: 11d; blocked by: DDL-ahr5)
 - DDL-8i5q — [task] ddl: self-upgrade path for ddl itself ('ddl upgrade ddl') (status: open; priority: 2; age: 11d; blocked by: DDL-fkmt)
-- DDL-c0a9.11 — HITL: fleet rollout of EGRP gates via `ddl init --gates` (EGRP Phase 4 / Q10) (status: open; priority: 2; age: 1d; blocked by: DDL-c0a9.14, DDL-c0a9.15, DDL-c0a9.3)
-(8 more omitted)
+- DDL-c0a9.11 — HITL: fleet rollout of EGRP gates via `ddl init --gates` (EGRP Phase 4 / Q10) (status: open; priority: 2; age: 1d; blocked by: DDL-c0a9.14, DDL-c0a9.15)
+(7 more omitted)
 
 ## Next / ready
 
@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- b7ba5b84f4fb769b494e78509f724648a9cc96c6 feat(doctor): citation and provenance advisory measurements (DDL-c0a9.3) (2026-12-12T02:09:17Z)
 - 67f6cc00effc4093532c3273e7baf56c055adadd beads: wave-3 export + brief refresh (2026-12-12T01:56:24Z)
 - a3918a45c181233782e8e1efae01c145030dae99 fix(deps): drop machine-local genesis patch — advisory renders warn on published 0.17.0 (DDL-8e1k) (2026-12-12T01:56:17Z)
 - da9b0d4ed7937902276d3737044e2a98d1203b94 merge: DDL-c0a9.18 help-snapshot drift gate (canonical dump + CLI verb) (2026-12-12T01:53:41Z)
 - 82f978e28578a4acd448d28176c40be73198cd7a merge: DDL-c0a9.17 random-order runners vitest/bun/julia (SuiteInvoker seam) (2026-12-12T01:52:29Z)
-- 3a95b197037c9ef6ef388ee08e0c0fc6d053e3de merge: DDL-c0a9.16 fresh-clone container probe (executor + runtime + evidence) (2026-12-12T01:52:21Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -72,12 +72,12 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
-| beads | present | 2026-12-12T01:51:49Z | fresh | none |
-| git | present | 2026-12-12T01:56:24Z | fresh | none |
+| beads | present | 2026-12-12T02:10:11Z | fresh | none |
+| git | present | 2026-12-12T02:09:17Z | fresh | none |
 | openspec | present | 2026-12-12T02:01:11Z | fresh | none |
 | whisper | present | 2026-12-02T13:58:27Z | fresh | none |
 | curation | present | 2026-12-12T02:01:11Z | fresh | none |
 
 Curation: updated_at 2026-12-12T02:01:11Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T02:06:39Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T02:10:16Z; per-source observed_at and staleness are listed above.

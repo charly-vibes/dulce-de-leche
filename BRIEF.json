@@ -6,19 +6,19 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T02:06:39.047584137Z",
+    "generated_at": "2026-12-12T02:10:16.614330488Z",
     "sources": [
       {
         "name": "beads",
         "status": "present",
-        "observed_at": "2026-12-12T01:51:49Z",
+        "observed_at": "2026-12-12T02:10:11Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T01:56:24Z",
+        "observed_at": "2026-12-12T02:09:17Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -262,8 +262,7 @@
         "priority": 2,
         "blocked_by": [
           "DDL-c0a9.14",
-          "DDL-c0a9.15",
-          "DDL-c0a9.3"
+          "DDL-c0a9.15"
         ],
         "age_days": 1,
         "reason": null,
@@ -326,6 +325,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "b7ba5b84f4fb769b494e78509f724648a9cc96c6",
+        "committed_at": "2026-12-12T02:09:17Z",
+        "subject": "feat(doctor): citation and provenance advisory measurements (DDL-c0a9.3)",
+        "outcome": null
+      },
+      {
         "sha": "67f6cc00effc4093532c3273e7baf56c055adadd",
         "committed_at": "2026-12-12T01:56:24Z",
         "subject": "beads: wave-3 export + brief refresh",
@@ -348,12 +353,6 @@
         "committed_at": "2026-12-12T01:52:29Z",
         "subject": "merge: DDL-c0a9.17 random-order runners vitest/bun/julia (SuiteInvoker seam)",
         "outcome": null
-      },
-      {
-        "sha": "3a95b197037c9ef6ef388ee08e0c0fc6d053e3de",
-        "committed_at": "2026-12-12T01:52:21Z",
-        "subject": "merge: DDL-c0a9.16 fresh-clone container probe (executor + runtime + evidence)",
-        "outcome": null
       }
     ],
     "health": {
@@ -375,14 +374,14 @@
     "truncation": {
       "applied": true,
       "omitted_counts": {
-        "blocked": 8,
-        "in_flight": 83,
+        "blocked": 7,
+        "in_flight": 82,
         "next": 77,
         "recent": 195
       }
     },
-    "head_sha": "67f6cc00effc4093532c3273e7baf56c055adadd",
-    "source_hash": "be2a959cb272946ff43777542d65805c7c4371a1d624d80208ab99cb7422ccbe",
+    "head_sha": "b7ba5b84f4fb769b494e78509f724648a9cc96c6",
+    "source_hash": "eb4c37944b3e9394ecdf662185e14ba819b9777a2f96ea7ec1d50b1bd58b5957",
     "warnings": []
   },
   "warnings": [],
