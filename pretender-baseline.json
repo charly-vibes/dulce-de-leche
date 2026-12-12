@@ -1,5 +1,9 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-12T21:41:23Z",
-  "finding_ids": []
+  "adopted_at": "2026-12-12T21:51:32Z",
+  "finding_ids": [
+    "src/installer/tests.rs::::unwraps",
+    "src/installer/tests.rs::test_upgrade_decision_policy_covers_up_to_date_and_rejections::function_lines_max",
+    "src/installer/tests.rs::write_roots_reject_out_of_scope_paths::function_lines_max"
+  ]
 }

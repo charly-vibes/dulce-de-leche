@@ -235,18 +235,25 @@ fn test_binary_dest_dir_pure() {
 #[test]
 fn test_resolve_version_falls_back_to_dest_when_not_on_path() {
     use std::os::unix::fs::PermissionsExt;
-    let temp = tempfile::tempdir().unwrap();
-    let dest_dir = temp.path().join(".ddl").join("bin");
+    // Executable-space guarantee: /tmp may be mounted noexec on CI
+    // runners (v0.13.0 release run), but the deps dir next to this test
+    // binary always allows exec — the harness itself runs from there.
+    let base = std::env::current_exe()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("resolve-dest-fixture");
+    let _ = std::fs::remove_dir_all(&base);
+    let dest_dir = base.join(".ddl").join("bin");
     std::fs::create_dir_all(&dest_dir).unwrap();
     let script = dest_dir.join("faketool");
     std::fs::write(&script, "#!/bin/sh\necho \"faketool version 1.2.3\"\n").unwrap();
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
 
     // The binary is not on PATH — the dest fallback must still find it.
-    assert_eq!(
-        resolve_with_dest("faketool", Some(&dest_dir)),
-        Some("1.2.3".to_string())
-    );
+    let resolved = resolve_with_dest("faketool", Some(&dest_dir));
+    let _ = std::fs::remove_dir_all(&base);
+    assert_eq!(resolved, Some("1.2.3".to_string()));
 }
 
 #[test]
