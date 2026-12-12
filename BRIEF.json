@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T00:33:26.061594214Z",
+    "generated_at": "2026-12-12T00:33:44.476859714Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T00:33:00Z",
+        "observed_at": "2026-12-12T00:33:26Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -333,6 +333,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "020dc56f25f4c0e0c3ee209cdbd3742addf8c9b6",
+        "committed_at": "2026-12-12T00:33:26Z",
+        "subject": "merge: DDL-c0a9.5 runner canary framework + cargo/pytest adapters",
+        "outcome": null
+      },
+      {
         "sha": "6d85598f08990b908c04e90e38564b956db1ba7c",
         "committed_at": "2026-12-12T00:33:00Z",
         "subject": "merge: DDL-c0a9.20 epic exemption in beads validation span",
@@ -345,21 +351,15 @@
         "outcome": null
       },
       {
+        "sha": "95196f030b717f9548f6c33a2ac37d95bc27b455",
+        "committed_at": "2026-12-11T22:09:06Z",
+        "subject": "feat(gates): runner canary framework + cargo and pytest adapters (DDL-c0a9.5)",
+        "outcome": null
+      },
+      {
         "sha": "486291c3b06903c5f47123022159445e113e9cf2",
         "committed_at": "2026-12-11T21:30:35Z",
         "subject": "test(gates): pin detect semantics to post-DDL-c0a9.21 on-close invariant (DDL-c0a9.21)",
-        "outcome": null
-      },
-      {
-        "sha": "4f7ee38524e5eaa440079a199f79533191a678e5",
-        "committed_at": "2026-12-11T21:28:49Z",
-        "subject": "merge: DDL-c0a9.6 just e2e probe contract (openspec change)",
-        "outcome": null
-      },
-      {
-        "sha": "f32f456b420544859016c0c7aae251ac502955e8",
-        "committed_at": "2026-12-11T21:28:39Z",
-        "subject": "merge: DDL-c0a9.4 gates selftest framework + canary fixtures",
         "outcome": null
       }
     ],
@@ -388,8 +388,8 @@
         "recent": 195
       }
     },
-    "head_sha": "6d85598f08990b908c04e90e38564b956db1ba7c",
-    "source_hash": "d24257164ae33d7f3f206983d81adde4f0641c765ca532a4e8e2bb0291b79df2",
+    "head_sha": "020dc56f25f4c0e0c3ee209cdbd3742addf8c9b6",
+    "source_hash": "612a74d5a76f3058a0c5f6f186b410f133b1175f2de9cb79d27199be5c1e5a38",
     "warnings": []
   },
   "warnings": [],

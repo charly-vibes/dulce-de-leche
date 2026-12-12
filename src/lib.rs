@@ -10,6 +10,7 @@ pub mod compat;
 pub mod contract_bundle;
 pub mod diagnostics;
 pub mod dot_ddl;
+pub mod e2e;
 pub mod error;
 pub mod gates;
 pub mod installer;
@@ -27,16 +28,10 @@ use std::path::PathBuf;
 
 /// Find the nearest `.ddl/` directory by walking up from CWD.
 pub fn find_ddl_dir() -> Option<PathBuf> {
-    let mut cwd = std::env::current_dir().ok()?;
-    loop {
-        let candidate = cwd.join(".ddl");
-        if candidate.is_dir() {
-            return Some(candidate);
-        }
-        if !cwd.pop() {
-            return None;
-        }
-    }
+    let cwd = std::env::current_dir().ok()?;
+    cwd.ancestors()
+        .map(|dir| dir.join(".ddl"))
+        .find(|candidate| candidate.is_dir())
 }
 
 /// The version of ddl embedded at build time.
