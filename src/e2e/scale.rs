@@ -43,7 +43,7 @@ impl Probe for ScaleProbe {
     }
 
     fn applies(&self, _ctx: &RepoCtx) -> Applicability {
-        Applicability::NotApplicable("declared only — never mandatory".to_string())
+        Applicability::Skips("declared only — never mandatory".to_string())
     }
 
     fn run(&self, ctx: &RepoCtx, _budget: Duration) -> ProbeResult {

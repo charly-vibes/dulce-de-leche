@@ -11,6 +11,7 @@ use dulce_de_leche::e2e::{Probe, ProbeStatus, RepoCtx, ScaleProbe};
 fn ctx(repo_root: PathBuf, probes: Vec<DeclaredProbe>) -> RepoCtx {
     RepoCtx {
         repo_root,
+        seed: None,
         e2e: E2eConfig {
             probes,
             ..Default::default()
