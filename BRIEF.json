@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T00:35:52.088735192Z",
+    "generated_at": "2026-12-12T00:36:07.369353981Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T00:34:11Z",
+        "observed_at": "2026-12-12T00:35:52Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -333,6 +333,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "63c07a1a404e7bd2970e7a99d2f26d48059fada1",
+        "committed_at": "2026-12-12T00:35:52Z",
+        "subject": "merge: DDL-c0a9.8 random-order suite probe (cargo+pytest, recorded seed)",
+        "outcome": null
+      },
+      {
         "sha": "b067e2e4e705b118ffe02dcebc3cb8a6c3a92dca",
         "committed_at": "2026-12-12T00:34:11Z",
         "subject": "merge: DDL-c0a9.10 declared scale probe + e2e config schema",
@@ -354,12 +360,6 @@
         "sha": "6d85598f08990b908c04e90e38564b956db1ba7c",
         "committed_at": "2026-12-12T00:33:00Z",
         "subject": "merge: DDL-c0a9.20 epic exemption in beads validation span",
-        "outcome": null
-      },
-      {
-        "sha": "fc3eaa6dd889a339d35221e6ec43fca486548a74",
-        "committed_at": "2026-12-11T22:21:33Z",
-        "subject": "feat(gates): exempt epics from lane/estimate_minutes requirements in the beads validation span (DDL-c0a9.20)",
         "outcome": null
       }
     ],
@@ -388,8 +388,8 @@
         "recent": 195
       }
     },
-    "head_sha": "b067e2e4e705b118ffe02dcebc3cb8a6c3a92dca",
-    "source_hash": "b68130bf92ad416fd391d4c51a7534de7c52cf41dcd1ab5f200ffc4cab62b502",
+    "head_sha": "63c07a1a404e7bd2970e7a99d2f26d48059fada1",
+    "source_hash": "7ee56fe4ddf16c90dccc3c76f5a23a6a3cc61a4001cda10921663aa4612375c2",
     "warnings": []
   },
   "warnings": [],

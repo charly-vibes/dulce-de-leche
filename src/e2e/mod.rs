@@ -14,6 +14,7 @@
 
 pub mod freshclone;
 pub mod scale;
+pub mod surface;
 
 mod random_order;
 mod random_order_cargo;

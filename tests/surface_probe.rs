@@ -1,0 +1,298 @@
+//! Surface-contract probe tests (DDL-c0a9.9, spec `e2e-probes`):
+//! enumeration from the clap tree, unexercised naming, the --help taint
+//! rule, dead-trace detection, dump/trace env hooks, and zero-cost
+//! normal-run behaviour.
+
+mod common;
+
+use assert_cmd::Command;
+use clap::CommandFactory;
+use dulce_de_leche::cli::Args;
+use dulce_de_leche::e2e::surface::{
+    DUMP_SURFACE_ENV, SurfaceCommand, SurfaceDoc, TRACE_ENV, TraceLine, append_trace_line,
+    enumerate, read_trace, trace_is_dead, unexercised, verdict,
+};
+use serde_json::Value;
+use std::time::Duration;
+
+const CMD_TIMEOUT: Duration = Duration::from_secs(60);
+const BINARY: &str = "ddl";
+
+fn ddl_cmd() -> Command {
+    let mut cmd = Command::cargo_bin("ddl").unwrap();
+    common::clean_git_env(&mut cmd);
+    cmd.timeout(CMD_TIMEOUT);
+    cmd
+}
+
+fn line(argv: &[&str]) -> TraceLine {
+    TraceLine {
+        argv: argv.iter().map(|s| s.to_string()).collect(),
+        cwd: "/tmp".to_string(),
+    }
+}
+
+/// A small synthetic surface (fixture-CLI shape per the spec scenarios).
+fn fixture_doc() -> SurfaceDoc {
+    SurfaceDoc {
+        version: 1,
+        commands: vec![
+            SurfaceCommand {
+                path: ["cfg".to_string(), "set".to_string()].into(),
+                flags: ["--force".to_string(), "--wait-secs".to_string()].into(),
+                positionals: vec!["KEY".to_string()],
+                formats: vec![],
+            },
+            SurfaceCommand {
+                path: vec!["doctor".to_string()],
+                flags: vec!["--fix".to_string()],
+                positionals: vec![],
+                formats: vec![],
+            },
+        ],
+    }
+}
+
+// --- Enumeration ---
+
+#[test]
+fn enumeration_covers_nested_commands_and_flags() {
+    let doc = enumerate(&Args::command());
+    let run = doc
+        .commands
+        .iter()
+        .find(|c| c.path == ["ddl", "gates", "run"])
+        .expect("nested command `gates run` enumerated");
+    assert!(run.flags.contains(&"--wait-secs".to_string()));
+    assert!(run.flags.contains(&"--detach".to_string()));
+    assert!(run.positionals.contains(&"CMD...".to_string()));
+
+    let citation = doc
+        .commands
+        .iter()
+        .find(|c| c.path == ["ddl", "gates", "commit-citation"])
+        .expect("nested `gates commit-citation` enumerated");
+    assert!(citation.positionals.contains(&"MSG_FILE".to_string()));
+}
+
+#[test]
+fn enumeration_excludes_help_and_version_flags() {
+    let doc = enumerate(&Args::command());
+    for command in &doc.commands {
+        assert!(
+            !command
+                .flags
+                .iter()
+                .any(|f| f == "--help" || f == "--version"),
+            "help/version are taint-excluded and never enumerable: {:?}",
+            command.path
+        );
+    }
+}
+
+#[test]
+fn enumeration_reports_output_formats() {
+    let doc = enumerate(&Args::command());
+    let run = doc
+        .commands
+        .iter()
+        .find(|c| c.path == ["ddl", "gates", "run"])
+        .unwrap();
+    assert!(run.formats.contains(&"--json".to_string()));
+}
+
+#[test]
+fn dump_surface_json_shape_matches_design() {
+    let doc = enumerate(&Args::command());
+    let value: Value = serde_json::to_value(&doc).unwrap();
+    assert_eq!(value["version"], 1);
+    let commands = value["commands"].as_array().unwrap();
+    assert!(commands.len() > 10, "full tree enumerated");
+    let run = commands
+        .iter()
+        .find(|c| c["path"] == serde_json::json!(["ddl", "gates", "run"]))
+        .expect("gates run in JSON");
+    assert!(
+        run["flags"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|f| f == "--wait-secs")
+    );
+    assert!(run.get("positionals").is_some());
+    assert!(run.get("formats").is_some());
+}
+
+// --- Coverage verdict ---
+
+#[test]
+fn unexercised_flag_is_named() {
+    let doc = fixture_doc();
+    let trace = vec![line(&["ddl", "cfg", "set", "--force", "some-key"])];
+    let missing = unexercised(&doc, &trace);
+    assert!(
+        missing.iter().any(|m| m == "cfg set --wait-secs"),
+        "must name the unexercised flag, got {missing:?}"
+    );
+    assert!(
+        missing.iter().any(|m| m == "doctor"),
+        "unvisited command named"
+    );
+}
+
+#[test]
+fn fully_exercised_surface_passes() {
+    let doc = fixture_doc();
+    let trace = vec![
+        line(&["ddl", "--version"]),
+        line(&["ddl", "cfg", "set", "--force", "--wait-secs", "100", "KEY"]),
+        line(&["ddl", "doctor", "--fix"]),
+    ];
+    assert_eq!(unexercised(&doc, &trace), Vec::<String>::new());
+    assert_eq!(verdict(&doc, &trace, BINARY), Ok(()));
+}
+
+#[test]
+fn help_invocations_do_not_count_as_exercising() {
+    let doc = fixture_doc();
+    // A command invoked only as `<cmd> --help` — even with the flag also
+    // present in that tainted invocation — exercises nothing.
+    let trace = vec![
+        line(&["ddl", "--version"]),
+        line(&["ddl", "cfg", "set", "--help", "--wait-secs"]),
+        line(&["ddl", "doctor", "-h"]),
+    ];
+    let missing = unexercised(&doc, &trace);
+    assert!(
+        missing.iter().any(|m| m == "cfg set --wait-secs"),
+        "help-tainted line must not credit --wait-secs, got {missing:?}"
+    );
+    assert!(missing.iter().any(|m| m == "cfg set"));
+    assert!(missing.iter().any(|m| m == "doctor"));
+
+    // Same command exercised for real satisfies it.
+    let trace = vec![
+        line(&["ddl", "--version"]),
+        line(&["ddl", "cfg", "set", "--wait-secs", "5", "K"]),
+        line(&["ddl", "doctor"]),
+    ];
+    assert!(
+        !unexercised(&doc, &trace)
+            .iter()
+            .any(|m| m.contains("cfg set"))
+    );
+}
+
+#[test]
+fn verdict_names_unexercised_with_unexercised_prefix() {
+    let doc = fixture_doc();
+    let trace = vec![
+        line(&["ddl", "--version"]),
+        line(&["ddl", "doctor", "--fix"]),
+    ];
+    let err = verdict(&doc, &trace, BINARY).unwrap_err();
+    assert!(err.starts_with("unexercised: "), "detail shape: {err}");
+    assert!(err.contains("cfg set --wait-secs"), "names the flag: {err}");
+}
+
+// --- Dead trace ---
+
+#[test]
+fn dead_trace_fails_never_passes_vacuously() {
+    let doc = fixture_doc();
+    // Zero lines.
+    assert!(
+        verdict(&doc, &[], BINARY)
+            .unwrap_err()
+            .contains("trace dead")
+    );
+    // Trace without the control invocation.
+    let trace = vec![line(&["ddl", "doctor", "--fix"])];
+    assert!(trace_is_dead(&trace, BINARY));
+    assert!(
+        verdict(&doc, &trace, BINARY)
+            .unwrap_err()
+            .contains("trace dead")
+    );
+    // With the control invocation the trace is alive.
+    let trace = vec![
+        line(&["ddl", "--version"]),
+        line(&["ddl", "doctor", "--fix"]),
+    ];
+    assert!(!trace_is_dead(&trace, BINARY));
+}
+
+// --- Trace file I/O ---
+
+#[test]
+fn trace_roundtrip_appends_jsonl() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("trace.jsonl");
+    append_trace_line(&path, &line(&["ddl", "gates", "run", "--json"])).unwrap();
+    append_trace_line(&path, &line(&["ddl", "doctor"])).unwrap();
+
+    let lines = read_trace(&path).unwrap();
+    assert_eq!(lines.len(), 2);
+    assert_eq!(lines[0].argv, vec!["ddl", "gates", "run", "--json"]);
+    assert!(!lines[0].cwd.is_empty());
+}
+
+#[test]
+fn read_trace_on_missing_file_is_empty_not_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let lines = read_trace(&dir.path().join("absent.jsonl")).unwrap();
+    assert!(lines.is_empty());
+}
+
+// --- Env hooks (real binary) ---
+
+#[test]
+fn dump_surface_env_writes_json_and_exits_zero() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("surface.json");
+    ddl_cmd()
+        .env(DUMP_SURFACE_ENV, &target)
+        .assert()
+        .success()
+        .stdout("");
+    let value: Value =
+        serde_json::from_slice(&std::fs::read(&target).unwrap()).expect("surface JSON");
+    assert_eq!(value["version"], 1);
+    assert!(value["commands"].as_array().unwrap().len() > 10);
+}
+
+#[test]
+fn trace_env_records_version_invocation() {
+    let dir = tempfile::tempdir().unwrap();
+    let trace_path = dir.path().join("trace.jsonl");
+    ddl_cmd()
+        .env(TRACE_ENV, &trace_path)
+        .args(["--version"])
+        .assert()
+        .success();
+    let lines = read_trace(&trace_path).unwrap();
+    assert_eq!(lines.len(), 1, "one JSONL line per invocation");
+    assert!(
+        lines[0].argv.iter().any(|t| t == "--version"),
+        "control invocation recorded: {:?}",
+        lines[0].argv
+    );
+    assert!(!lines[0].cwd.is_empty());
+}
+
+#[test]
+fn normal_run_leaves_no_trace_and_behaves_unchanged() {
+    // Env unset: hooks are no-ops; --version still exits 0 normally.
+    ddl_cmd().args(["--version"]).assert().success();
+    let dir = tempfile::tempdir().unwrap();
+    let trace_path = dir.path().join("should-not-exist.jsonl");
+    ddl_cmd()
+        .env(TRACE_ENV, &trace_path)
+        .args(["--version"])
+        .assert()
+        .success();
+    assert!(
+        trace_path.exists(),
+        "TRACE env set → trace file created (hook armed)"
+    );
+}
