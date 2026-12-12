@@ -901,3 +901,163 @@ fn error_identity_parity_between_human_and_json() {
         }
     }
 }
+
+// ===================== close-evidence (DDL-8e1k) =====================
+
+/// One `.beads/issues.jsonl` record line: `spec` is `status type` with an
+/// optional `| close reason` suffix (no reason field when absent).
+fn bead(id: &str, spec: &str) -> String {
+    let (meta, reason) = spec.split_once('|').unwrap_or((spec, ""));
+    let (status, issue_type) = meta.split_once(' ').unwrap_or((meta, "task"));
+    let close_reason = if reason.is_empty() {
+        String::new()
+    } else {
+        format!(r#""close_reason":"{reason}","#)
+    };
+    format!(
+        r#"{{"id":"{id}","title":"t","status":"{status}","issue_type":"{issue_type}",{close_reason}"labels":[]}}"#
+    )
+}
+
+/// Write the measurement fixture export into the repo.
+fn write_export(fixture: &Fixture, lines: &[String]) {
+    std::fs::create_dir_all(fixture.root().join(".beads")).unwrap();
+    std::fs::write(
+        fixture.root().join(".beads/issues.jsonl"),
+        lines.join("\n") + "\n",
+    )
+    .unwrap();
+}
+
+fn close_evidence_finding(data: &Value) -> Value {
+    let checks = repo_checks(data);
+    find(&checks, "ddl.repo.close-evidence")
+        .cloned()
+        .unwrap_or_else(|| panic!("ddl.repo.close-evidence must run in a repo: {checks:?}"))
+}
+
+/// The ticket's red gate: 5 closed tasks with 2 default/vague reasons →
+/// 40%, rendered as a PASS-level item whose detail carries the numbers
+/// (advisory measurements never warn, so --strict stays green).
+#[test]
+fn close_evidence_advisory_reports_40_percent() {
+    let fixture = fixture();
+    write_export(
+        &fixture,
+        &[
+            bead("t1", "closed task|Closed"),
+            bead("t2", "closed task|done"),
+            bead("t3", "closed bug|rolled back the flag after the smoke run"),
+            bead("t4", "closed bug|superseded-by:DDL-t9"),
+            bead(
+                "t5",
+                "closed task|fixed by trimming the buffer before decode",
+            ),
+        ],
+    );
+    let finding = close_evidence_finding(&doctor_data(&mut fixture.doctor_cmd()));
+    assert_eq!(finding["tool"], json!("ddl"));
+    assert_eq!(
+        finding["level"],
+        json!("pass"),
+        "advisory renders pass-level"
+    );
+    // 40% sits over the 30% warn line: the numbers still lead the detail.
+    assert_eq!(
+        finding["detail"],
+        json!(
+            "close evidence: 3/5 closes carry a reason (40% default/vague) — over the 30% warn line"
+        )
+    );
+    assert!(
+        finding.get("fix").is_none(),
+        "a measurement carries no fix command: {finding}"
+    );
+}
+
+/// Over the 30% warn line the wording names the excess — but the item
+/// stays pass-level: the measurement is advisory, never blocking.
+#[test]
+fn close_evidence_names_excess_when_over_threshold() {
+    let fixture = fixture();
+    write_export(
+        &fixture,
+        &[
+            bead("t1", "closed task|Closed"),
+            bead("t2", "closed task|done"),
+            bead("t3", "closed bug|rolled back the flag after the smoke run"),
+        ],
+    );
+    let finding = close_evidence_finding(&doctor_data(&mut fixture.doctor_cmd()));
+    assert_eq!(finding["level"], json!("pass"));
+    assert_eq!(
+        finding["detail"],
+        json!(
+            "close evidence: 1/3 closes carry a reason (67% default/vague) — over the 30% warn line"
+        )
+    );
+}
+
+/// Missing export → skip with a reason, not a warning (the tracked-export
+/// invariant is `ddl.repo.beads-export`'s job).
+#[test]
+fn close_evidence_skips_missing_export() {
+    let fixture = fixture();
+    let finding = close_evidence_finding(&doctor_data(&mut fixture.doctor_cmd()));
+    assert_eq!(finding["level"], json!("pass"));
+    let detail = finding["detail"].as_str().unwrap();
+    assert!(
+        detail.starts_with("skipped: no .beads/issues.jsonl"),
+        "skip must say why: {detail}"
+    );
+}
+
+/// Epics, other types, and open tickets are outside the G10 denominator —
+/// default-closed epics/features do not move the rate.
+#[test]
+fn close_evidence_denominator_is_closed_bugs_and_tasks() {
+    let fixture = fixture();
+    write_export(
+        &fixture,
+        &[
+            bead("t1", "closed task|Closed"),
+            bead("t2", "closed task|done"),
+            bead("t3", "closed bug|rolled back the flag after the smoke run"),
+            bead("t4", "closed bug|superseded-by:DDL-t9"),
+            bead(
+                "t5",
+                "closed task|fixed by trimming the buffer before decode",
+            ),
+            bead("e1", "closed epic|Closed"),
+            bead("f1", "closed feature|Closed"),
+            bead("o1", "open task|Closed"),
+        ],
+    );
+    let finding = close_evidence_finding(&doctor_data(&mut fixture.doctor_cmd()));
+    assert_eq!(
+        finding["detail"],
+        json!(
+            "close evidence: 3/5 closes carry a reason (40% default/vague) — over the 30% warn line"
+        )
+    );
+}
+
+/// A repo whose only closes are outside the denominator skips rather than
+/// reporting a 0/0 line.
+#[test]
+fn close_evidence_skips_without_closes_in_scope() {
+    let fixture = fixture();
+    write_export(
+        &fixture,
+        &[
+            bead("o1", "open task"),
+            bead("e1", "closed epic|shipped the whole epic"),
+        ],
+    );
+    let finding = close_evidence_finding(&doctor_data(&mut fixture.doctor_cmd()));
+    let detail = finding["detail"].as_str().unwrap();
+    assert!(
+        detail.starts_with("skipped: no closed bug/task closes"),
+        "empty denominator is a skip: {detail}"
+    );
+}

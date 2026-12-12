@@ -26,8 +26,8 @@ mod classify;
 mod scan;
 
 pub use classify::{
-    CloseEvidence, EvidenceGap, EvidenceVia, VAGUE_WORDS, classify_reason, classify_with,
-    sha_candidates, sha_resolves_in_repo,
+    CLOSED, CloseEvidence, EvidenceGap, EvidenceVia, VAGUE_WORDS, classify_reason, classify_with,
+    is_default_or_vague, sha_candidates, sha_resolves_in_repo,
 };
 pub use scan::{
     BeadRecord, CloseEvidenceReport, CloseOffender, ISSUES_JSONL, parse_issues, reopen_hint,
