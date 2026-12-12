@@ -55,11 +55,11 @@ none
 
 ## Recent
 
+- 6975991a06d172d0d1eccfa189cc197355bf12e9 dogfood: apply on-close + epic-exempt stamps to this repo's beads config (DDL-c0a9.21, DDL-c0a9.20) (2026-12-12T01:07:40Z)
 - 7d71e95866884afb633e393a3f2c529755926955 merge: harden close-evidence fixtures against host hook chain (2026-12-12T01:06:20Z)
 - 1399059702f19fa034bb5e05c1b3017f7ba961e5 test(gates): harden close-evidence fixtures against host hook chain (DDL-c0a9.12) (2026-12-12T01:06:05Z)
 - 505a2fb0f094d3c3122b6822330bbaf00935f3c0 merge: align surface probe tests with merged CLI surface semantics (2026-12-12T00:55:26Z)
 - 428732e46dda2d410b1c660536a5056b19d7efc8 merge: fix wave-2 close-evidence test fixtures + restore untracked e2e_validation module (2026-12-12T00:55:17Z)
-- d27b454275f1a904feda925164af668ee0cd045f test(gates): align surface probe with merged CLI surface semantics (DDL-c0a9.9) (2026-12-12T00:54:09Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -73,11 +73,11 @@ Health: **amber** — basis: signals — owner: charly — reason: orphan_commit
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | present | 2026-12-12T01:07:31Z | fresh | none |
-| git | present | 2026-12-12T01:06:20Z | fresh | none |
+| git | present | 2026-12-12T01:07:40Z | fresh | none |
 | openspec | present | 2026-12-11T21:28:40Z | fresh | none |
 | whisper | present | 2026-12-11T20:12:43Z | fresh | none |
 | curation | present | 2026-11-18T21:37:03Z | stale | none |
 
 Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-12T01:07:39Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-12T01:10:24Z; per-source observed_at and staleness are listed above.

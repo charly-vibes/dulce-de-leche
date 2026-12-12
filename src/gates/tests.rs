@@ -95,7 +95,7 @@ fn rerun_is_idempotent_no_duplicates() {
     let (twice, change) = ensure_lefthook_gates(Some(&once), &default_gates()).unwrap();
     assert_eq!(change, Change::Unchanged);
     assert_eq!(once, twice);
-    assert_eq!(twice.matches(MARKER_START_PREFIX).count(), 2); // one per hook
+    assert_eq!(twice.matches(MARKER_START_PREFIX).count(), 3); // pre-commit, pre-push, commit-msg
 }
 
 #[test]
@@ -248,8 +248,14 @@ fn fresh_stamp_exempts_epics_from_required_metadata() {
     // check-when-present for every type); enums and bounds survive.
     let (out, change) = ensure_beads_validation(None);
     assert_eq!(change, BeadsValidationChange::Written);
-    assert_eq!(out.matches("unless: epic").count(), 2, "{out}");
-    assert_eq!(out.matches("required: false").count(), 2, "{out}");
+    // Count field-level markers only (own line, field indent): the span's
+    // comment prose also mentions `unless: epic` and `required: false`.
+    assert_eq!(out.matches("\n        unless: epic\n").count(), 2, "{out}");
+    assert_eq!(
+        out.matches("\n        required: false\n").count(),
+        2,
+        "{out}"
+    );
     assert!(out.contains(
         "      lane:\n        type: enum\n        required: false\n        unless: epic\n        values: [afk, hitl, design, review]\n"
     ), "{out}");

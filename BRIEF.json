@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-12",
-    "generated_at": "2026-12-12T01:07:39.605143119Z",
+    "generated_at": "2026-12-12T01:10:24.856830329Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-12T01:06:20Z",
+        "observed_at": "2026-12-12T01:07:40Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -326,6 +326,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "6975991a06d172d0d1eccfa189cc197355bf12e9",
+        "committed_at": "2026-12-12T01:07:40Z",
+        "subject": "dogfood: apply on-close + epic-exempt stamps to this repo's beads config (DDL-c0a9.21, DDL-c0a9.20)",
+        "outcome": null
+      },
+      {
         "sha": "7d71e95866884afb633e393a3f2c529755926955",
         "committed_at": "2026-12-12T01:06:20Z",
         "subject": "merge: harden close-evidence fixtures against host hook chain",
@@ -347,12 +353,6 @@
         "sha": "428732e46dda2d410b1c660536a5056b19d7efc8",
         "committed_at": "2026-12-12T00:55:17Z",
         "subject": "merge: fix wave-2 close-evidence test fixtures + restore untracked e2e_validation module",
-        "outcome": null
-      },
-      {
-        "sha": "d27b454275f1a904feda925164af668ee0cd045f",
-        "committed_at": "2026-12-12T00:54:09Z",
-        "subject": "test(gates): align surface probe with merged CLI surface semantics (DDL-c0a9.9)",
         "outcome": null
       }
     ],
@@ -381,8 +381,8 @@
         "recent": 195
       }
     },
-    "head_sha": "7d71e95866884afb633e393a3f2c529755926955",
-    "source_hash": "dfbb98bef44e0dba2f5eb58a086156dedcb73b9d8f766214e210f7791e3a3e1c",
+    "head_sha": "6975991a06d172d0d1eccfa189cc197355bf12e9",
+    "source_hash": "32008c89f4025e306b49d3e2290a2b83b7ea0b0bdaff8216fa4c08bed19918aa",
     "warnings": []
   },
   "warnings": [],
