@@ -63,12 +63,19 @@ jobs:
         run: cargo build --release --bin ddl
       - name: Verify locked environment (§4, from .ddl/tools.lock)
         run: target/release/ddl sync --locked
-      - name: Provision release-download tools via ddl install (§4, checksum-verified)
+      - name: Provision bd via ddl install (§4, checksum-verified release channel)
         run: |
-          for tool in bd kaya sad podras; do
-            target/release/ddl install "$tool"
-          done
+          target/release/ddl install bd
           echo "$HOME/.ddl/shims" >> "$GITHUB_PATH"
+      - name: Install kaya (research record compiler, pinned §4 — DDL-csx.5; release carries no checksums.txt, so ddl install correctly refuses it — DDL-kgrl)
+        run: |
+          tmp=$(mktemp -d)
+          curl -fsSL https://github.com/charly-vibes/kaya/releases/download/v0.4.1/kaya_0.4.1_linux_amd64.tar.gz -o "$tmp/kaya.tgz"
+          # SEC-06: verify the archive against a pinned SHA-256 digest BEFORE
+          # extracting or executing anything from it.
+          echo "f2d286a8e035a3713a1f2fb6965ffe426e26b5e0c1a28e36ee15d273bf69a565  $tmp/kaya.tgz" | sha256sum -c -
+          tar -xzf "$tmp/kaya.tgz" -C "$tmp" kaya
+          sudo mv "$tmp/kaya" /usr/local/bin/kaya
       - name: Install crates.io tools (pinned — cargo channel, not release-downloadable)
         run: cargo install --locked pretender@0.12.0 wai-cli@2026.11.17 dont-cli@0.2.2 testaruda@0.5.11
       - name: Install openspec (pinned — npm channel)

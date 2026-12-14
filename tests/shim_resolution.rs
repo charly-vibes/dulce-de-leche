@@ -620,7 +620,10 @@ fn env_inject_env_only_tool_through_the_shim() {
     let out = run_shim(&shim, &repo, &fx, &["ready"]);
     let text = out_text(&out);
     assert_eq!(out.status.code(), Some(6), "text: {text}");
-    let expected = repo.join(".ddl/beads");
+    // Join by component: `join(".ddl/beads")` embeds the literal slash and
+    // renders mixed separators on Windows, which never matches the shim's
+    // normalized injection (caught on Windows CI).
+    let expected = repo.join(".ddl").join("beads");
     assert!(
         text.contains(&format!("BEADS_DIR={}", expected.display())),
         "the shim must inject the absolute .ddl/beads path, got: {text}"
