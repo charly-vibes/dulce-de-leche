@@ -75,7 +75,13 @@ fn fixture(global_ignore_rule: Option<&str>) -> (tempfile::TempDir, tempfile::Te
 fn ddl_doctor(root: &Path, global_dir: &Path) -> Command {
     let mut cmd = Command::cargo_bin("ddl").unwrap();
     common::clean_git_env(&mut cmd);
+    // Isolated machine home: repo-scope doctor must not see the running
+    // machine's real ~/.ddl — a CI runner that just provisioned tools has
+    // a different store/shims/lock state than a dev machine, and those
+    // findings leaked into repo-scope assertions (caught on CI). The
+    // fixture-owned `global_dir` tempdir outlives the command.
     cmd.current_dir(root)
+        .env("DDL_HOME", global_dir.join("ddl-home"))
         .env("GIT_CONFIG_GLOBAL", global_dir.join("config"))
         .env("GIT_CONFIG_SYSTEM", "/dev/null")
         .args(["doctor", "--json"])

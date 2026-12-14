@@ -1,10 +1,9 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-14T21:04:25Z",
+  "adopted_at": "2026-12-14T21:15:46Z",
   "finding_ids": [
-    "tests/cli_conventions.rs::::unwraps",
-    "tests/cli_conventions.rs::test_cli_unknown_command_fails_with_did_you_mean::min_assertions",
-    "tests/cli_conventions.rs::test_cli_unknown_command_without_close_match_still_fails::min_assertions",
-    "tests/surface_probe.rs::::unwraps"
+    "tests/doctor_root.rs::::file_lines",
+    "tests/doctor_root.rs::::unwraps",
+    "tests/doctor_root.rs::tracked_dir::params_max"
   ]
 }
