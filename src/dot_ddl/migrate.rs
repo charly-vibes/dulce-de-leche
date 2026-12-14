@@ -759,6 +759,13 @@ struct Rollback {
     /// Destination dirs the run touched; removed on rollback when the
     /// reversed moves left them empty (`remove_dir` never deletes content).
     dest_dirs: Vec<std::path::PathBuf>,
+    /// The relocation flips `bd_relocated`, so the refreshed brief render
+    /// pair was staged into the commit; restored on rollback.
+    briefs_refreshed: bool,
+    /// Whether the pair was tracked when the run found it: tracked pair is
+    /// checked out on rollback, an untracked (refresh-created) pair is
+    /// removed.
+    briefs_were_tracked: bool,
 }
 
 impl Rollback {
@@ -770,6 +777,8 @@ impl Rollback {
             pins_old: None,
             hooks_old: None,
             dest_dirs: Vec::new(),
+            briefs_refreshed: false,
+            briefs_were_tracked: false,
         }
     }
 }
@@ -796,6 +805,14 @@ fn rollback(root: &Path, rb: Rollback) -> Result<()> {
     // Unstage everything the run staged (mixed reset: index to HEAD; the
     // working tree — already restored above — stays).
     let _ = git_lenient(root, &["reset", "--mixed", "--quiet"]);
+    if rb.briefs_refreshed {
+        if rb.briefs_were_tracked {
+            let _ = git_lenient(root, &["checkout", "HEAD", "--", "BRIEF.md", "BRIEF.json"]);
+        } else {
+            let _ = std::fs::remove_file(root.join("BRIEF.md"));
+            let _ = std::fs::remove_file(root.join("BRIEF.json"));
+        }
+    }
     if let Some(old) = rb.root_gitignore_old {
         std::fs::write(root.join(".gitignore"), old).map_err(DdlError::Io)?;
     }
@@ -982,6 +999,31 @@ pub(crate) fn relocate(root: &Path) -> Result<RelocationOutcome> {
     }
 
     outcome.references = reference_hits(root, &legacies_moved(&rb.moves));
+
+    // The relocation flips `bd_relocated`, so podras's fresh render
+    // switches to the relocated ritual (no `git add -f`): refresh the
+    // committed render pair from the moved state and stage it into the
+    // same commit, or the brief-drift gate rejects the relocation commit
+    // (found in dogfood, DDL-5e98.3.7). Best effort — podras missing or
+    // failing is an advisory skip, matching the gate's own semantics; the
+    // commit then carries the renders the run found. `BEADS_DIR` points
+    // the render's bd reads at the moved state.
+    let briefs_were_tracked = !tracked_paths(root, &["BRIEF.md", "BRIEF.json"]).is_empty();
+    let podras = std::env::var_os("PODRAS_BIN").unwrap_or_else(|| "podras".into());
+    let rendered = std::process::Command::new(&podras)
+        .args(["brief", "--write"])
+        .current_dir(root)
+        .env("BEADS_DIR", root.join(".ddl").join("beads"))
+        .output();
+    if let Ok(out) = rendered
+        && out.status.success()
+        && root.join("BRIEF.md").exists()
+        && root.join("BRIEF.json").exists()
+    {
+        git_lenient(root, &["add", "BRIEF.md", "BRIEF.json"])?;
+        rb.briefs_refreshed = true;
+        rb.briefs_were_tracked = briefs_were_tracked;
+    }
 
     // Stage the run's own file edits; the `git mv`s staged themselves.
     let _ = git_lenient(root, &["add", ".ddl/.gitignore"]);

@@ -845,6 +845,101 @@ fn porcelain(root: &Path) -> String {
     git_out(root, &["status", "--porcelain"])
 }
 
+/// A stub `podras` that writes a fixed relocated render pair into the
+/// process working directory, plus the directory holding it.
+fn podras_stub() -> (tempfile::TempDir, std::path::PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    let bin = dir.path().join("podras");
+    std::fs::write(
+        &bin,
+        "#!/bin/sh\nprintf '# brief\\n\\nfresh relocated render\\n' > BRIEF.md\nprintf '{\"fresh\":true}\\n' > BRIEF.json\n",
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    (dir, bin)
+}
+
+/// Relocation defect found in dogfood (DDL-5e98.3.7): the relocation flips
+/// `bd_relocated`, so podras's fresh render switches to the relocated
+/// ritual — a relocation commit carrying the stale render pair is rejected
+/// by the brief-drift gate. migrate refreshes the committed render pair
+/// from the moved state and stages it into the same commit.
+#[test]
+fn relocation_commit_carries_refreshed_brief_render() {
+    let temp = repo_fixture(&[("bd", "1.3.4")]);
+    let root = temp.path();
+    tracked_legacy(root, ".beads", "issues.jsonl", "issues\n");
+    std::fs::write(
+        root.join("BRIEF.md"),
+        "# brief\n\nlegacy render with `git add -f`\n",
+    )
+    .unwrap();
+    std::fs::write(root.join("BRIEF.json"), r#"{"fresh":false}"#).unwrap();
+    commit_all(root, "fixture: brief renders");
+
+    let (stub_dir, _bin) = podras_stub();
+    let widened_path = format!(
+        "{}:{}",
+        stub_dir.path().display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let out = ddl_cmd(root)
+        .env("PATH", &widened_path)
+        .args(["migrate"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "migrate must succeed: {}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let committed = git_out(root, &["show", "HEAD:BRIEF.md"]);
+    assert!(
+        committed.contains("fresh relocated render"),
+        "the relocation commit must carry the refreshed render: {committed:?}"
+    );
+    assert_eq!(
+        porcelain(root),
+        "",
+        "the relocation commit must leave the tree clean"
+    );
+}
+
+/// Without podras the refresh is an advisory skip, matching the gate: the
+/// relocation commit still lands (with the stale renders it found).
+#[test]
+fn brief_refresh_is_advisory_without_podras() {
+    let temp = repo_fixture(&[("bd", "1.3.4")]);
+    let root = temp.path();
+    tracked_legacy(root, ".beads", "issues.jsonl", "issues\n");
+    std::fs::write(root.join("BRIEF.md"), "# brief\n\nlegacy render\n").unwrap();
+    std::fs::write(root.join("BRIEF.json"), r#"{"fresh":false}"#).unwrap();
+    commit_all(root, "fixture: brief renders");
+
+    let out = ddl_cmd(root)
+        .env("PODRAS_BIN", "/nonexistent/podras")
+        .args(["migrate"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "migrate must succeed without podras: {}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let committed = git_out(root, &["show", "HEAD:BRIEF.md"]);
+    assert!(
+        committed.contains("legacy render"),
+        "the advisory skip must keep the found renders: {committed:?}"
+    );
+    assert_eq!(porcelain(root), "", "the tree must stay clean");
+}
+
 /// Git output at `root` as a lossy string.
 fn git_out(root: &Path, args: &[&str]) -> String {
     let out = StdCommand::new("git")
