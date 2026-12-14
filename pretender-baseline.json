@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-14T22:14:22Z",
+  "adopted_at": "2026-12-14T22:27:34Z",
   "finding_ids": [
-    "tests/init_canonical.rs::::file_lines",
-    "tests/init_canonical.rs::::unwraps",
-    "tests/init_canonical.rs::stub_tools_on_path::params_max",
-    "tests/init_canonical.rs::test_init_gates_leaves_doctor_repo_checks_clean::abc_max",
-    "tests/init_canonical.rs::test_init_gates_leaves_doctor_repo_checks_clean::cyclomatic_max",
-    "tests/init_canonical.rs::test_init_gates_leaves_doctor_repo_checks_clean::function_lines_max"
+    "tests/init_cascade.rs::::file_lines",
+    "tests/init_cascade.rs::::unwraps",
+    "tests/init_cascade.rs::cascade_never_invokes_openspec_update::abc_max",
+    "tests/init_cascade.rs::init_reaches_tool_only_at_ddl_bin_destination::abc_max",
+    "tests/init_cascade.rs::stub_all_tools::params_max",
+    "tests/init_cascade.rs::stub_tools::params_max"
   ]
 }

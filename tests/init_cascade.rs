@@ -119,6 +119,10 @@ fn init_help_lists_every_registry_tool() {
     let mut cmd = Command::cargo_bin("ddl").unwrap();
     common::clean_git_env(&mut cmd);
     common::clean_git_env(&mut cmd);
+    // Neutral cwd: in the repo checkout the checked-in .ddl state re-runs
+    // HEAD through the dev override (a cargo rebuild), blowing the timeout.
+    let temp = tempfile::tempdir().unwrap();
+    cmd.current_dir(temp.path());
     cmd.arg("init").arg("--help");
     cmd.timeout(CMD_TIMEOUT);
     let output = cmd.assert().success().get_output().stdout.clone();
@@ -168,6 +172,27 @@ fn stub_tools(cmd: &mut Command, temp: &tempfile::TempDir, stubs: &[(&str, &str)
     let mut paths = vec![bin_dir];
     paths.extend(std::env::split_paths(&inherited));
     cmd.env("PATH", std::env::join_paths(paths).unwrap());
+}
+
+/// Stub EVERY registered tool with a trivial `exit 0` body, then apply
+/// `overrides` on top. Full-cascade tests (`init --yes` without `--tools`)
+/// resolve every managed tool from PATH; on fresh CI runners the PATH shims
+/// are foreign binaries whose version probes miss the locked pin (bd exits
+/// 127 from the tool store), so a green cascade must not depend on what is
+/// installed on the machine.
+fn stub_all_tools(cmd: &mut Command, temp: &tempfile::TempDir, overrides: &[(&str, &str)]) {
+    let mut stubs: Vec<(&str, &str)> = dulce_de_leche::platform::MANAGED_TOOLS
+        .iter()
+        .map(|tool| (tool.name, "exit 0"))
+        .collect();
+    for (name, body) in overrides {
+        if let Some(slot) = stubs.iter_mut().find(|(n, _)| n == name) {
+            slot.1 = body;
+        } else {
+            stubs.push((name, body));
+        }
+    }
+    stub_tools(cmd, temp, &stubs);
 }
 
 fn ddl_cmd() -> (Command, tempfile::TempDir) {
@@ -242,7 +267,7 @@ fn unauthorized_global_skill_scope_is_rejected_with_policy_diagnostic() {
     // attempts the global skill install.
     cmd.env("HOME", temp.path().join("home"));
     cmd.env_remove("DDL_ALLOW_GLOBAL_SKILL");
-    stub_tools(&mut cmd, &temp, &[]); // hermetic incitaciones stub
+    stub_all_tools(&mut cmd, &temp, &[]); // hermetic incitaciones stub
     cmd.args(["init", "--yes", "--no-install", "--human"]);
     cmd.timeout(CMD_TIMEOUT);
     let output = cmd.assert().success().get_output().clone();
@@ -389,7 +414,7 @@ fn failing_tool_init_json_mode_puts_summary_on_stderr() {
 #[test]
 fn green_cascade_exits_zero() {
     let (mut cmd, temp) = ddl_cmd();
-    stub_tools(&mut cmd, &temp, &[("dont", "exit 0")]);
+    stub_all_tools(&mut cmd, &temp, &[]);
     cmd.args(["init", "--yes", "--no-install"]);
     cmd.timeout(CMD_TIMEOUT);
     let cmd_asserted = cmd.assert().success();
@@ -404,7 +429,7 @@ fn ah_init_runs_after_openspec_init() {
     // ah exits 1 when openspec/ does not exist (real ah behavior).
     // Ordering fix: openspec (creates openspec/) must run first.
     let (mut cmd, temp) = ddl_cmd();
-    stub_tools(
+    stub_all_tools(
         &mut cmd,
         &temp,
         &[
@@ -601,7 +626,7 @@ fn init_reaches_tool_only_at_ddl_bin_destination() {
 fn gates_flag_still_works_alongside_cascade() {
     // The .2 acceptance must keep passing with the .3 cascade semantics.
     let (mut cmd, temp) = ddl_cmd();
-    stub_tools(&mut cmd, &temp, &[]);
+    stub_all_tools(&mut cmd, &temp, &[]);
     cmd.args(["init", "--yes", "--no-install", "--gates"]);
     cmd.timeout(CMD_TIMEOUT);
     cmd.assert().success();
