@@ -400,7 +400,7 @@ The ddl concept was reviewed using Steve Yegge's Rule of 5 methodology (via the 
 
 ### High (should fix before proceeding)
 
-- **Scope boundary: orchestrator vs package manager.** ddl invokes brew/cargo/scoop — it does NOT reimplement package resolution. This is a hard boundary.
+- **Scope boundary: orchestrator vs package manager.** Version selection plus store ARE in scope: ddl pins exact versions (`.ddl/tools.toml` / `.ddl/tools.lock`), stages release artifacts into the shared store under `.ddl/store/`, and shims run the locked version. Resolution is NOT: ddl invokes brew/cargo/scoop/npm — it does NOT reimplement package dependency resolution. This is a hard boundary.
 - **Migration model must be decided first.** Phase 1 = symlink farm. Phase 2 = native config proxy. Implement Phase 1 first.
 - **Version coupling.** ddl ships with a compatible-version matrix. It refuses to install incompatible versions.
 - **Offline/sans-toolchain scenario.** `ddl doctor` checks prerequisites before `ddl install`. Binary downloads as fallback.

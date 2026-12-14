@@ -1,0 +1,9 @@
+id = "tool-not-used-by-this-repository"
+description = "a repo with neither the tool's directory nor a pin emits no finding for that tool; .ddl/<tool>/ and a .ddl/tools.toml pin count as used"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "instrumentation_tool_not_used_emits_no_finding", timeout_seconds = 120 }]

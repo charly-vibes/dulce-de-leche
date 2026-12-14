@@ -49,44 +49,51 @@ jobs:
       - name: Install just
         uses: extractions/setup-just@dd310ad5a97d8e7b41793f8ef055398d51ad4de6 # v2.0.0
 
-      - name: Install ecosystem tools (§4 dogfood matrix, pinned)
+      # §4 dogfood matrix (DDL-5e98.1.12): the committed .ddl/tools.lock is
+      # the install source. Build ddl from source; `ddl sync --locked`
+      # verifies the environment applies without drift, then the locked
+      # release-download tools are provisioned through `ddl install`
+      # (checksum-verified into the shared store) and the shims dir leads
+      # PATH for the job. crates.io / npm / cargo-channel tools keep their
+      # native pinned installs — they are not release-downloadable; mdbook
+      # is not a managed tool and stays a direct pin. (The first CI run on
+      # this conversion caught that `sync --locked` verifies but does not
+      # provision — the fresh runner had no bd.)
+      - name: Build ddl (the syncer)
+        run: cargo build --release --bin ddl
+      - name: Verify locked environment (§4, from .ddl/tools.lock)
+        run: target/release/ddl sync --locked
+      - name: Provision bd via ddl install (§4, checksum-verified release channel)
         run: |
-          cargo install --locked pretender@0.12.0 wai-cli@2026.11.17 dont-cli@0.2.2 testaruda@0.5.11
-          npm install -g @fission-ai/openspec@2.1.0
-      - name: Install pytest (pinned — python adapter of the DDL-85p test runner)
-        run: pip install pytest==9.0.3
-      - name: Install kaya (research record compiler, pinned §4 — DDL-csx.5)
+          target/release/ddl install bd
+          echo "$HOME/.ddl/shims" >> "$GITHUB_PATH"
+      - name: Install kaya (research record compiler, pinned §4 — DDL-csx.5; release carries no checksums.txt, so ddl install correctly refuses it — DDL-kgrl)
         run: |
           tmp=$(mktemp -d)
           curl -fsSL https://github.com/charly-vibes/kaya/releases/download/v0.4.1/kaya_0.4.1_linux_amd64.tar.gz -o "$tmp/kaya.tgz"
           # SEC-06: verify the archive against a pinned SHA-256 digest BEFORE
-          # extracting or executing anything from it. Not on crates.io — the
-          # fleet-standard GitHub release channel is the pinned mechanism;
-          # the pin lives in versions.ddl.toml (§4 SSOT, DDL-csx.7).
+          # extracting or executing anything from it.
           echo "f2d286a8e035a3713a1f2fb6965ffe426e26b5e0c1a28e36ee15d273bf69a565  $tmp/kaya.tgz" | sha256sum -c -
           tar -xzf "$tmp/kaya.tgz" -C "$tmp" kaya
           sudo mv "$tmp/kaya" /usr/local/bin/kaya
+      - name: Install crates.io tools (pinned — cargo channel, not release-downloadable)
+        run: cargo install --locked pretender@0.12.0 wai-cli@2026.11.17 dont-cli@0.2.2 testaruda@0.5.11
+      - name: Install openspec (pinned — npm channel)
+        run: npm install -g @fission-ai/openspec@2.1.0
+      - name: Install pytest (pinned — python adapter of the DDL-85p test runner)
+        run: pip install pytest==9.0.3
       - name: Install mdbook (pinned — docs build runs in the record gates, DDL-csx.6)
         run: cargo install --locked mdbook@0.5.2
-      - name: Install bd (beads, pinned §4, checksum-verified)
-        run: |
-          tmp=$(mktemp -d)
-          curl -fsSL https://github.com/gastownhall/beads/releases/download/v1.3.4/beads_1.3.4_linux_amd64.tar.gz -o "$tmp/bd.tgz"
-          # SEC-06: verify the archive against a pinned SHA-256 digest BEFORE
-          # extracting or executing anything from it. A tampered or truncated
-          # download must fail here, not run.
-          echo "175c26904bde3ff9168d2282ff6b56f17b17f60c22fa5acb3dacc9fb3465303a  $tmp/bd.tgz" | sha256sum -c -
-          # extract only the binary — the tarball also ships README/LICENSE/CHANGELOG
-          # which must not clobber the repo checkout
-          tar -xzf "$tmp/bd.tgz" -C "$tmp" bd
-          sudo mv "$tmp/bd" /usr/local/bin/bd
       # §4 dogfood: installed tools must run, not just install
       - name: Smoke dogfooded tools
         env:
           DO_NOT_TRACK: "1"
         run: |
           bd --version >/dev/null
-          wai status >/dev/null
+          # No `wai status`: this branch relocated .wai/ into .ddl/wai/, and
+          # released wai (2026.11.17) has no native .ddl/<tool>/ lookup —
+          # that ships with the owned-tool releases (DDL-5e98.3.8) and is
+          # verified by the in-repo dogfood until then.
           testaruda --version >/dev/null
           openspec validate --all >/dev/null
           pretender check --mode guidance >/dev/null
@@ -107,8 +114,36 @@ jobs:
       - name: Run CI pipeline
         run: just ci
 
+      - name: Print doctor-clean findings dump (failure diagnostics)
+        if: failure()
+        run: cat target/doctor-clean-dump.txt 2>/dev/null || true
+
       - name: Upload binary
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ddl-linux-amd64
           path: target/release/ddl
+
+  # DDL-5e98.1.5 (tasks 3.7, design D2/Risks): shims and the tool store
+  # must work on Windows — `.exe` hardlinks with copy fallback, the store
+  # under %LOCALAPPDATA%\ddl. The two suites carry the Windows-facing
+  # coverage; the full pipeline stays on the ubuntu job.
+  windows:
+    name: Windows shim & store suites
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+
+      - name: Run the shim and store suites
+        run: cargo test --test shim_resolution --test tool_store

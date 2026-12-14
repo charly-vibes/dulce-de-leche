@@ -1,0 +1,9 @@
+id = "unique-prose-protected"
+description = "CLAUDE.md holds a hand-written section absent from AGENTS.md; ddl agents sync leaves the file unchanged and reports the differing section heading"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "claude_unique_prose_protected", timeout_seconds = 120 }]

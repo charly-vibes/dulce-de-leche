@@ -1,0 +1,9 @@
+id = "non-relocatable-tool-reported"
+description = "a repository with lefthook.yml gets lefthook reported as non-relocatable with its registry reason, and the file is not moved"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "skip_non_relocatable_reported_with_reason", timeout_seconds = 120 }]

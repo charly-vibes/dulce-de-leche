@@ -1,0 +1,13 @@
+id = "root-rule-hides-committed-state"
+description = "doctor fails when a root or global ignore rule matches committed .ddl/ state, naming the rule, its file, and the fix."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+  { flags = "ignore_root_rule_hiding_committed_ddl_state_fails", timeout_seconds = 120 },
+  { flags = "ignore_global_rule_hiding_committed_ddl_state_fails", timeout_seconds = 120 },
+  { flags = "ignore_no_rule_leaves_committed_ddl_state_clean", timeout_seconds = 120 },
+]

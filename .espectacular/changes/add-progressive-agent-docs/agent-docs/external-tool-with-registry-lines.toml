@@ -1,0 +1,9 @@
+id = "external-tool-with-registry-lines"
+description = "a bd block is re-homed to .ddl/agents/bd.md and the root block carries ddl's registry-owned bd lines"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "sources_external_tool_with_registry_lines", timeout_seconds = 120 }]

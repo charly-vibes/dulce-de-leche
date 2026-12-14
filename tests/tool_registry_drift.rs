@@ -1,10 +1,15 @@
 //! Drift detection between the tool registry and the documentation.
 //!
 //! Fails when `MANAGED_TOOLS`, `EMBEDDED_COMPATIBILITY`, the legacy config
-//! mappings, or README.md's managed-tools block disagree.
+//! mappings, or README.md's managed-tools block disagree — and, since
+//! DDL-5e98.3.2, when the registry's relocation data does not state every
+//! tool's status (design D3) or `LEGACY_CONFIGS` stops matching the data
+//! derived from it.
 //!
 //! Added after vampiro v0.4.0 shipped without being added to the registry —
 //! the registry, docs, and ecosystem had drifted apart silently.
+//!
+//! Meter filters: `relocation_`.
 
 use dulce_de_leche::dot_ddl::legacy_configs;
 use dulce_de_leche::manifest::EMBEDDED_COMPATIBILITY;
@@ -334,4 +339,205 @@ fn docs_document_binary_crate_alias_pairs() {
             "{doc_name} must state ddl's canonical repository"
         );
     }
+}
+
+// ── Guide trigger defaults (DDL-5e98.2.2) ─────────────────────────────
+
+/// Every registry tool needs a default read-when trigger for its guide
+/// index line: captured guides (tools without `agents-doc`) fall back to
+/// it (spec § Guide Index / Trigger source). An empty trigger would emit a
+/// blank index line that no drift test noticed.
+#[test]
+fn every_tool_has_default_guide_trigger() {
+    for tool in MANAGED_TOOLS {
+        assert!(
+            !tool.trigger.trim().is_empty(),
+            "tool `{}` lacks a default guide trigger — captured guides need \
+             a registry-owned read-when line",
+            tool.name
+        );
+        assert!(
+            tool.trigger.starts_with("Read "),
+            "tool `{}` default trigger should be a read-when line: `{}`",
+            tool.name,
+            tool.trigger
+        );
+    }
+}
+
+// ── Relocation registry data (DDL-5e98.3.2, design D3) ───────────────
+
+/// Every registry tool states its relocation status (DDL-5e98.3.2): bd
+/// and dont are env-only through their env vars; openspec is marked
+/// non-relocatable in the registry (its root directory is human-read
+/// content), and lefthook — a gates tool without a registry row — in the
+/// const beside it. Floors are semver.
+#[test]
+fn relocation_registry_states_every_tool() {
+    use dulce_de_leche::platform::{NON_RELOCATABLE_TOOLS, Relocation};
+
+    let bd = MANAGED_TOOLS.iter().find(|t| t.name == "bd").unwrap();
+    assert_eq!(
+        bd.relocation,
+        Relocation::EnvOnly {
+            dir: "beads",
+            env_var: "BEADS_DIR",
+            legacy: None
+        },
+        "bd relocates only through the shim-injected BEADS_DIR; its tracked \
+         .beads/ store is phase-2 state, not a phase-1 config"
+    );
+    let dont = MANAGED_TOOLS.iter().find(|t| t.name == "dont").unwrap();
+    assert_eq!(
+        dont.relocation,
+        Relocation::EnvOnly {
+            dir: "dont",
+            env_var: "DONT_DIR",
+            legacy: Some(".dont")
+        },
+        "dont relocates only through the shim-injected DONT_DIR"
+    );
+    let openspec = MANAGED_TOOLS.iter().find(|t| t.name == "openspec").unwrap();
+    assert!(
+        matches!(openspec.relocation, Relocation::NonRelocatable(_)),
+        "openspec/ is human-read content — the registry marks it non-relocatable"
+    );
+    assert!(
+        NON_RELOCATABLE_TOOLS.iter().any(|(n, _)| *n == "lefthook"),
+        "lefthook.yml is searched at a fixed root location — the registry \
+         marks lefthook non-relocatable with a reason"
+    );
+    for tool in MANAGED_TOOLS {
+        if let Relocation::At { floor, .. } = tool.relocation {
+            semver::Version::parse(floor).unwrap_or_else(|e| {
+                panic!("tool `{}` floor `{floor}` is not semver: {e}", tool.name)
+            });
+        }
+    }
+}
+
+/// The phase-1 migration list is DERIVED from the registry's relocation
+/// data (design D3) — one source of truth, unchanged mapping: the 8
+/// tools phase-1 always handled. bd's tracked `.beads/` store stays out
+/// (phase-2 relocation state, not a phase-1 config).
+#[test]
+fn legacy_configs_derived_from_relocation_data() {
+    let expected: &[(&str, &str)] = &[
+        ("wai", ".wai"),
+        ("dont", ".dont"),
+        ("ah", ".espectacular"),
+        ("pretender", ".pretender.toml"),
+        ("testaruda", ".testaruda"),
+        ("vampiro", ".vampiro"),
+        ("specodelic", ".specs"),
+        ("funkalization", ".funkalization"),
+    ];
+    let derived = legacy_configs();
+    assert_eq!(
+        derived, expected,
+        "LEGACY_CONFIGS must stay the derived phase-1 mapping"
+    );
+    for (name, path) in &derived {
+        let tool = MANAGED_TOOLS.iter().find(|t| t.name == *name).unwrap();
+        assert_eq!(
+            tool.relocation.legacy(),
+            Some(*path),
+            "tool `{name}` derived legacy path must come from its relocation data"
+        );
+    }
+}
+
+/// Spec dot-ddl § Directory Layout / Per-tool subdirectory.
+#[test]
+fn relocation_per_tool_subdirectory() {
+    use dulce_de_leche::platform::Relocation;
+
+    // WHEN a tool is installed via `ddl install <tool>` and its locked
+    // version meets the tool's relocation floor, THEN the system creates
+    // the corresponding real directory `.ddl/<tool>/` — env-only tools
+    // meet any floor through the shim, even at an ancient locked version.
+    for (name, dir, env_var) in [("bd", "beads", "BEADS_DIR"), ("dont", "dont", "DONT_DIR")] {
+        let tool = MANAGED_TOOLS.iter().find(|t| t.name == name).unwrap();
+        let Relocation::EnvOnly {
+            dir: declared,
+            env_var: var,
+            ..
+        } = tool.relocation
+        else {
+            panic!("`{name}` must be env-only");
+        };
+        assert_eq!((declared, var), (dir, env_var));
+        assert_eq!(
+            tool.relocation_dir("0.0.1"),
+            Some(dir),
+            "`{name}` relocates at any locked version through the shim"
+        );
+    }
+
+    // Floored tools relocate exactly at their floor — the first release
+    // that resolves `.ddl/<dir>/` natively — into a real directory named
+    // after the tool, never a dot-prefixed legacy path or a symlink.
+    for tool in MANAGED_TOOLS {
+        if let Relocation::At { dir, floor, .. } = tool.relocation {
+            assert_eq!(
+                tool.relocation_dir(floor),
+                Some(dir),
+                "tool `{}` relocates at its own floor `{floor}`",
+                tool.name
+            );
+            assert!(
+                !dir.starts_with('.'),
+                "`.ddl/{dir}/` must be named after the tool without a dot (design D2)"
+            );
+        }
+    }
+
+    // AND the registry directs creation at the `.ddl/` path only: for
+    // every floored tool the decision is the `.ddl/<dir>/` name, never
+    // the tool's legacy root path — legacy paths are migration-detection
+    // data, never a creation target.
+    for tool in MANAGED_TOOLS {
+        if let Relocation::At { dir, .. } = tool.relocation {
+            assert_ne!(
+                Some(dir),
+                tool.relocation.legacy(),
+                "tool `{}`: the .ddl directory is never the legacy root path",
+                tool.name
+            );
+        }
+    }
+}
+
+/// Spec dot-ddl § Directory Layout / Tool below its relocation floor.
+#[test]
+fn relocation_tool_below_floor() {
+    use dulce_de_leche::platform::Relocation;
+
+    // WHEN a tool is installed whose locked version is below its
+    // relocation floor, THEN the tool keeps using its legacy root path
+    // AND no `.ddl/<tool>/` directory is created for it. No managed
+    // release resolves `.ddl/<dir>/` natively yet, so every floored tool
+    // is below its floor today.
+    for tool in MANAGED_TOOLS {
+        if let Relocation::At { floor, .. } = tool.relocation {
+            assert_eq!(
+                tool.relocation_dir("0.0.1"),
+                None,
+                "tool `{}` below its floor `{floor}` must keep its legacy root path",
+                tool.name
+            );
+            assert!(
+                tool.relocation.legacy().is_some(),
+                "tool `{}` keeps a legacy root path while below its floor",
+                tool.name
+            );
+        }
+    }
+
+    // Non-relocatable tools never relocate, at any version.
+    let openspec = MANAGED_TOOLS.iter().find(|t| t.name == "openspec").unwrap();
+    assert_eq!(openspec.relocation_dir("999.0.0"), None);
+    // Env-only tools have no floor to fall below.
+    let bd = MANAGED_TOOLS.iter().find(|t| t.name == "bd").unwrap();
+    assert_eq!(bd.relocation_dir("0.0.1"), Some("beads"));
 }

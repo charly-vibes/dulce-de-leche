@@ -1,9 +1,11 @@
 //! Platform detection — OS, architecture, and available package managers.
 
+mod path;
 mod resolve;
 mod tool;
 mod types;
 
+pub use path::*;
 pub use resolve::*;
 pub use tool::*;
 pub use types::*;

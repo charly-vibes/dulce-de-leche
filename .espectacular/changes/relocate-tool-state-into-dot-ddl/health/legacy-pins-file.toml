@@ -1,0 +1,9 @@
+id = "legacy-pins-file"
+description = "doctor warns naming versions.ddl.toml and ddl migrate when the legacy pins file remains beside .ddl/tools.toml"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "clean_legacy_pins_file_warns", timeout_seconds = 120 }]

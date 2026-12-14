@@ -1,0 +1,9 @@
+id = "legacy-root-entries-removed"
+description = "ddl migrate removes ddl-written root .gitignore .ddl/ entries and the beads negation block, reporting each removal."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "legacy_ignore_entries_removed_by_migrate", timeout_seconds = 120 }]

@@ -1,4 +1,23 @@
 //! Tool registry types (Tool, ToolCategory, Maturity) and MANAGED_TOOLS catalog.
+//!
+//! Purpose: one catalog of every managed tool in the charly-vibes
+//! ecosystem — identity, distribution, guide defaults, adoption tier,
+//! maturity — and, since DDL-5e98.2.3, each tool's always-on
+//! instruction lines and, since DDL-5e98.3.2, its relocation data.
+//!
+//! Rationale: DDL-5e98.2.3 puts the always-on lines here because for
+//! external tools ddl cannot change (bd, openspec) the registry is the
+//! only writer (spec § Always-On Sources of add-progressive-agent-docs).
+//! DDL-5e98.3.2 puts relocation here (design D3 of
+//! relocate-tool-state-into-dot-ddl): the floor is checked against the
+//! environment's locked version, and the phase-1 `LEGACY_CONFIGS` list is
+//! derived from the same data, so the registry stays the one source of
+//! relocation truth. DDL-5e98.1.4 puts the environment floor beside it —
+//! the same floor-checking vocabulary, one registry, so the declaration
+//! check in `commands::sync` and the shim read the same constant.
+//! DDL-5e98.3.3 makes the shim read `Relocation::EnvOnly` from here: the
+//! registry stays the one source of relocation truth, so the injected
+//! `<TOOL>_DIR` names can never drift from what `ddl migrate` moves.
 
 use serde::{Deserialize, Serialize};
 
@@ -62,6 +81,103 @@ impl std::fmt::Display for Maturity {
     }
 }
 
+/// How a managed tool's repository state relocates into `.ddl/`
+/// (DDL-5e98.3.2, design D3 of relocate-tool-state-into-dot-ddl).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Relocation {
+    /// ddl never moves this tool's root artifact (spec Root Artifact
+    /// Policy): it is human-read content, a file the tool searches at a
+    /// fixed location, or state outside the repository. The reason is
+    /// what `ddl migrate` reports for a skip.
+    NonRelocatable(&'static str),
+    /// Relocatable at ANY locked version through the shim: the tool
+    /// honours `env_var` for its state directory and ddl's shim injects
+    /// it, so no native `.ddl/<dir>/` lookup must exist yet.
+    EnvOnly {
+        /// Directory under `.ddl/` (design D2: named after the tool,
+        /// without the dot).
+        dir: &'static str,
+        /// Env var the tool honours; the shim injects it.
+        env_var: &'static str,
+        /// The tool's phase-1 legacy config path, when it has one. bd's
+        /// tracked `.beads/` store is deliberately `None`: it is phase-2
+        /// relocation state, not a phase-1 config.
+        legacy: Option<&'static str>,
+    },
+    /// Relocatable once the environment's locked version meets `floor` —
+    /// the first release that resolves `.ddl/<dir>/` natively. Checked
+    /// against the locked version, never PATH (design D3).
+    At {
+        /// Directory under `.ddl/` (design D2: named after the tool,
+        /// without the dot).
+        dir: &'static str,
+        /// Env var the tool also honours, when it has one.
+        env_var: Option<&'static str>,
+        /// First supporting release, semver.
+        floor: &'static str,
+        /// The tool's phase-1 legacy config path.
+        legacy: Option<&'static str>,
+    },
+}
+
+/// No managed release resolves `.ddl/<dir>/` natively yet — the upstream
+/// lookup tickets (relocate-tool-state-into-dot-ddl § Migration Plan
+/// step 2) have not landed. Each tool's floor drops to its first
+/// supporting release when that ships; until then no locked version
+/// meets the floor and every tool keeps its legacy root path.
+const FLOOR_UNRELEASED: &str = "999.0.0";
+
+/// The lowest `ddl` version an environment may pin (spec tool-environments
+/// § Environment Commands Run on the Resolver): the first release that
+/// implements the environment capability — the `.ddl/tools.toml`
+/// declaration, the `tools.lock` schema, the shared store and the
+/// resolver-owned `sync`/`install`/`upgrade`/`gc` commands — so ordinary
+/// ddl commands always understand the lock they read (design D5).
+pub const ENVIRONMENT_FLOOR: &str = "0.13.0";
+
+/// Is `version` below [`ENVIRONMENT_FLOOR`]? A version semver cannot
+/// parse counts as below: an unparseable pin proves nothing about the
+/// binary's capability.
+pub fn below_environment_floor(version: &str) -> bool {
+    match (
+        semver::Version::parse(version),
+        semver::Version::parse(ENVIRONMENT_FLOOR),
+    ) {
+        (Ok(version), Ok(floor)) => version < floor,
+        _ => true,
+    }
+}
+
+/// Tools that are not registry rows and are never relocated, with the
+/// reason `ddl migrate` reports (spec Root Artifact Policy). lefthook is
+/// a gates tool — its config is searched at a fixed repository-root
+/// location — so it has no registry row; its marking lives here so the
+/// registry stays the one source of relocation truth.
+pub const NON_RELOCATABLE_TOOLS: &[(&str, &str)] = &[(
+    "lefthook",
+    "lefthook.yml is searched at its fixed repository-root location",
+)];
+
+impl Relocation {
+    /// The tool's phase-1 legacy config path, when it has one — the data
+    /// the derived `LEGACY_CONFIGS` list (dot_ddl) is built from.
+    pub fn legacy(self) -> Option<&'static str> {
+        match self {
+            Self::NonRelocatable(_) => None,
+            Self::EnvOnly { legacy, .. } | Self::At { legacy, .. } => legacy,
+        }
+    }
+
+    /// The `.ddl/` directory name the tool relocates to, when relocatable
+    /// at all.
+    pub fn dir(self) -> Option<&'static str> {
+        match self {
+            Self::NonRelocatable(_) => None,
+            Self::EnvOnly { dir, .. } | Self::At { dir, .. } => Some(dir),
+        }
+    }
+}
+
 /// A managed tool in the charly-vibes ecosystem.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Tool {
@@ -83,6 +199,23 @@ pub struct Tool {
     /// descriptor here — its obtainer is standalone.
     #[serde(default)]
     pub status_feed: Option<&'static str>,
+    /// Default read-when trigger for the tool's guide index line
+    /// (DDL-5e98.2.2, spec § Guide Index / Trigger source): used when a
+    /// guide is captured (the tool does not implement `agents-doc` and so
+    /// declares no trigger of its own). A tool's declared `trigger:` line
+    /// in its `agents-doc` output takes precedence.
+    pub trigger: &'static str,
+    /// Registry-owned always-on lines (DDL-5e98.2.3, spec § Always-On
+    /// Sources): for tools ddl cannot change, the lines ddl's registry
+    /// owns, rendered verbatim under the tool's name in the root block
+    /// (design D1 of add-progressive-agent-docs). Empty for tools that
+    /// declare their own lines in `agents-doc` or have no always-on
+    /// source at all — a tool with neither keeps its block in the root.
+    pub always: &'static str,
+    /// How the tool's repository state relocates into `.ddl/`
+    /// (DDL-5e98.3.2, design D3): directory name, env var, version floor
+    /// or `env-only`, non-relocatable with a reason.
+    pub relocation: Relocation,
     /// Adoption tier (core/recommended/extension) from the usage census.
     pub category: ToolCategory,
     /// Development maturity (stable/beta/experimental/sunset, §5).
@@ -108,6 +241,24 @@ impl Tool {
     pub fn cargo_installable(&self) -> bool {
         !self.crate_name.is_empty()
     }
+
+    /// The `.ddl/` directory to relocate this tool's state into at
+    /// `locked_version`, or `None` when the tool keeps its legacy root
+    /// path: non-relocatable tools never relocate, floored tools only at
+    /// or above their floor. `locked_version` is the environment's LOCKED
+    /// version (`.ddl/tools.lock`) — never whatever happens to be on PATH
+    /// (design D3); a version semver cannot parse never meets a floor.
+    pub fn relocation_dir(&self, locked_version: &str) -> Option<&'static str> {
+        match self.relocation {
+            Relocation::NonRelocatable(_) => None,
+            Relocation::EnvOnly { dir, .. } => Some(dir),
+            Relocation::At { dir, floor, .. } => {
+                let floor = semver::Version::parse(floor).ok()?;
+                let locked = semver::Version::parse(locked_version).ok()?;
+                (locked >= floor).then_some(dir)
+            }
+        }
+    }
 }
 
 /// All managed tools.
@@ -120,6 +271,14 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/wai",
         npm_package: None,
         status_feed: None,
+        trigger: "Read when picking the next task, parking, or writing a session plan.",
+        always: "",
+        relocation: Relocation::At {
+            dir: "wai",
+            env_var: None,
+            floor: FLOOR_UNRELEASED,
+            legacy: Some(".wai"),
+        },
         category: ToolCategory::Core,
         maturity: Maturity::Stable,
     },
@@ -131,6 +290,13 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/dont",
         npm_package: None,
         status_feed: None,
+        trigger: "Read before claiming a task is done or skipping verification.",
+        always: "",
+        relocation: Relocation::EnvOnly {
+            dir: "dont",
+            env_var: "DONT_DIR",
+            legacy: Some(".dont"),
+        },
         category: ToolCategory::Recommended,
         maturity: Maturity::Beta,
     },
@@ -142,6 +308,14 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/espectacular",
         npm_package: None,
         status_feed: None,
+        trigger: "Read when writing or validating behavioral scenarios and change bindings.",
+        always: "",
+        relocation: Relocation::At {
+            dir: "ah",
+            env_var: None,
+            floor: FLOOR_UNRELEASED,
+            legacy: Some(".espectacular"),
+        },
         category: ToolCategory::Recommended,
         maturity: Maturity::Beta,
     },
@@ -153,6 +327,14 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/pretender",
         npm_package: None,
         status_feed: None,
+        trigger: "Read before running quality gates or fixing lint failures.",
+        always: "",
+        relocation: Relocation::At {
+            dir: "pretender.toml",
+            env_var: None,
+            floor: FLOOR_UNRELEASED,
+            legacy: Some(".pretender.toml"),
+        },
         category: ToolCategory::Extension,
         maturity: Maturity::Beta,
     },
@@ -166,6 +348,11 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/sad",
         npm_package: None,
         status_feed: None,
+        trigger: "Read before writing documentation prose or naming a file *.md.",
+        always: "",
+        relocation: Relocation::NonRelocatable(
+            "sad reads repo-local sad.toml directly; there is no state directory to relocate",
+        ),
         category: ToolCategory::Extension,
         maturity: Maturity::Experimental,
     },
@@ -177,6 +364,14 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/testaruda",
         npm_package: None,
         status_feed: None,
+        trigger: "Read when choosing which tests to run for a change.",
+        always: "",
+        relocation: Relocation::At {
+            dir: "testaruda",
+            env_var: None,
+            floor: FLOOR_UNRELEASED,
+            legacy: Some(".testaruda"),
+        },
         category: ToolCategory::Core,
         maturity: Maturity::Stable,
     },
@@ -188,6 +383,14 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/vampiro",
         npm_package: None,
         status_feed: None,
+        trigger: "Read when crossing a composition boundary between languages.",
+        always: "",
+        relocation: Relocation::At {
+            dir: "vampiro",
+            env_var: None,
+            floor: FLOOR_UNRELEASED,
+            legacy: Some(".vampiro"),
+        },
         category: ToolCategory::Extension,
         maturity: Maturity::Beta,
     },
@@ -199,6 +402,17 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "gastownhall/beads",
         status_feed: Some("issues"),
         npm_package: None,
+        trigger: "Read before any tracker work: creating, updating, or exporting issues.",
+        always: "- Tracker storage: the live bd database is per-machine and never committed; \
+                 `.beads/issues.jsonl` is the committed export — commit and pull/push it \
+                 like any tracked file; never merge stores by hand.\n\
+                 - Session close exports the tracker:\n  \
+                 `bd export -o .beads/issues.jsonl && git add -f .beads/issues.jsonl && git commit`",
+        relocation: Relocation::EnvOnly {
+            dir: "beads",
+            env_var: "BEADS_DIR",
+            legacy: None,
+        },
         category: ToolCategory::Extension,
         maturity: Maturity::Stable,
     },
@@ -210,6 +424,13 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "fission-ai/openspec",
         status_feed: Some("changes"),
         npm_package: Some("@fission-ai/openspec"),
+        trigger: "Read before proposing, changing, or archiving a spec change.",
+        always: "- Work from an openspec change: propose in `openspec/changes/<id>/` before \
+                 building, keep tasks ticked as you go, and run `ah check --changes <id>` \
+                 before declaring done.",
+        relocation: Relocation::NonRelocatable(
+            "openspec/ is human-read content, not tool state (Root Artifact Policy)",
+        ),
         category: ToolCategory::Extension,
         maturity: Maturity::Beta,
     },
@@ -221,6 +442,11 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/incitaciones",
         npm_package: Some("incitaciones"),
         status_feed: None,
+        trigger: "Read when looking for an existing prompt or skill before writing one.",
+        always: "",
+        relocation: Relocation::NonRelocatable(
+            "skills are home-global (~/.agents/skills), not repository state",
+        ),
         category: ToolCategory::Extension,
         maturity: Maturity::Experimental,
     },
@@ -232,6 +458,11 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/whisper",
         npm_package: None,
         status_feed: None,
+        trigger: "Read before recalling or appending to the knowledge workspace.",
+        always: "",
+        relocation: Relocation::NonRelocatable(
+            "its state is home-dir global, not repository state",
+        ),
         category: ToolCategory::Recommended,
         maturity: Maturity::Beta,
     },
@@ -243,6 +474,14 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/specodelic",
         npm_package: None,
         status_feed: None,
+        trigger: "Read when writing or refactoring a Markdown spec.",
+        always: "",
+        relocation: Relocation::At {
+            dir: "specodelic",
+            env_var: None,
+            floor: FLOOR_UNRELEASED,
+            legacy: Some(".specs"),
+        },
         category: ToolCategory::Extension,
         maturity: Maturity::Experimental,
     },
@@ -254,6 +493,14 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/funkalization",
         npm_package: None,
         status_feed: None,
+        trigger: "Read when working with design semantics or scoped evidence.",
+        always: "",
+        relocation: Relocation::At {
+            dir: "funkalization",
+            env_var: None,
+            floor: FLOOR_UNRELEASED,
+            legacy: Some(".funkalization"),
+        },
         category: ToolCategory::Extension,
         maturity: Maturity::Experimental,
     },
@@ -265,6 +512,9 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/wild",
         npm_package: None,
         status_feed: None,
+        trigger: "Read before checking a software update against contracts.",
+        always: "",
+        relocation: Relocation::NonRelocatable("no legacy repository state to relocate"),
         category: ToolCategory::Extension,
         maturity: Maturity::Experimental,
     },
@@ -276,6 +526,9 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/bajan",
         npm_package: None,
         status_feed: None,
+        trigger: "Read when ingesting sources into or reviewing the knowledge graph.",
+        always: "",
+        relocation: Relocation::NonRelocatable("no legacy repository state to relocate"),
         category: ToolCategory::Extension,
         maturity: Maturity::Experimental,
     },
@@ -287,6 +540,11 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/podras",
         status_feed: Some("brief"),
         npm_package: None,
+        trigger: "Read at session start for the project brief, focus, and parked items.",
+        always: "",
+        relocation: Relocation::NonRelocatable(
+            "BRIEF.md and BRIEF.json are human-read content at the root (Root Artifact Policy)",
+        ),
         category: ToolCategory::Extension,
         maturity: Maturity::Experimental,
     },
@@ -298,6 +556,9 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/kaya",
         npm_package: None,
         status_feed: None,
+        trigger: "Read when compiling or querying the research ledger and dossier.",
+        always: "",
+        relocation: Relocation::NonRelocatable("no legacy repository state to relocate"),
         category: ToolCategory::Extension,
         maturity: Maturity::Experimental,
     },
@@ -309,6 +570,9 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         repo: "charly-vibes/heaven",
         npm_package: None,
         status_feed: None,
+        trigger: "Read when modeling or checking a skill as a typed Petri net.",
+        always: "",
+        relocation: Relocation::NonRelocatable("no legacy repository state to relocate"),
         category: ToolCategory::Extension,
         maturity: Maturity::Experimental,
     },

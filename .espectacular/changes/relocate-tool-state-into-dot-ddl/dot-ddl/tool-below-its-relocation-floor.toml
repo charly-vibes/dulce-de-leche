@@ -1,0 +1,9 @@
+id = "tool-below-its-relocation-floor"
+description = "a tool whose locked version is below its relocation floor keeps its legacy root path and gets no .ddl/<tool>/ directory"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "relocation_tool_below_floor", timeout_seconds = 120 }]

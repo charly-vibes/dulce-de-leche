@@ -1,0 +1,9 @@
+id = "content-stays-visible"
+description = "openspec/ and BRIEF.md remain at the repository root while tool state relocates — ddl moves tool state only"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "skip_content_stays_visible_at_root", timeout_seconds = 120 }]

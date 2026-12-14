@@ -3,25 +3,25 @@
 
 Intent → tool mapping for the charly-vibes ecosystem, generated from ddl's tool registry. For the narrative behind each tool, see [ecosystem-map.md](ecosystem-map.md).
 
-| Tool | Binary | Purpose | Category | Maturity |
-|------|--------|---------|----------|----------|
-| wai | `wai` | Workflow manager for AI-driven development | core | stable |
-| dont | `dont` | Epistemic discipline for AI-driven development | recommended | beta |
-| ah | `ah` | Behavioral specification testing | recommended | beta |
-| pretender | `pretender` | Code quality automation | extension | beta |
-| sad | `sad` | Documentation gate — code should speak for itself; prose means refactor | extension | experimental |
-| testaruda | `testaruda` | Test selection and prioritization | core | stable |
-| vampiro | `vampiro` | Cross-language composition checking at call boundaries | extension | beta |
-| bd | `bd` | Issue tracker with first-class dependency support (beads) | extension | stable |
-| openspec | `openspec` | Spec-driven development workflow for AI coding agents | extension | beta |
-| incitaciones | `incitaciones` | Reusable prompts and skills for CLI LLM tools | extension | experimental |
-| turu | `turu` | Deterministic knowledge workspace management (whisper-vibes) | recommended | beta |
-| specodelic | `specodelic` | Markdown spec format (Intent/Constraints/Model/Properties) and the CLI that lints, compiles, verifies, and refactors it | extension | experimental |
-| funkalization | `funkalization` | Visual semantic design workspace — versioned design semantics, obligations, scoped evidence, loss-reporting adapters | extension | experimental |
-| wild | `wild` | Contract-based compatibility checking for software updates | extension | experimental |
-| bajan | `bajan` | Spec-driven knowledge-graph pipeline CLI — ingest sources, extract claims, human-gated adoption and entity review | extension | experimental |
-| podras | `podras` | Per-repository project-status brief for humans and AI agents — fixed-section brief, focus/park verbs, typed agent envelope | extension | experimental |
-| kaya | `kaya` | Research-record compiler — captures wai/git/test events into an append-only ledger and compiles a self-hosted research dossier | extension | experimental |
-| heaven | `heaven` | SkillNet skill checker — model, check, and enforce agent skills as typed Petri nets | extension | experimental |
+| Tool | Binary | Purpose | Category | Maturity | Relocation |
+|------|--------|---------|----------|----------|------------|
+| wai | `wai` | Workflow manager for AI-driven development | core | stable | `.ddl/wai/` once ≥ 999.0.0 |
+| dont | `dont` | Epistemic discipline for AI-driven development | recommended | beta | `.ddl/dont/` (env-only) |
+| ah | `ah` | Behavioral specification testing | recommended | beta | `.ddl/ah/` once ≥ 999.0.0 |
+| pretender | `pretender` | Code quality automation | extension | beta | `.ddl/pretender.toml` once ≥ 999.0.0 |
+| sad | `sad` | Documentation gate — code should speak for itself; prose means refactor | extension | experimental | — |
+| testaruda | `testaruda` | Test selection and prioritization | core | stable | `.ddl/testaruda/` once ≥ 999.0.0 |
+| vampiro | `vampiro` | Cross-language composition checking at call boundaries | extension | beta | `.ddl/vampiro/` once ≥ 999.0.0 |
+| bd | `bd` | Issue tracker with first-class dependency support (beads) | extension | stable | `.ddl/beads/` (env-only) |
+| openspec | `openspec` | Spec-driven development workflow for AI coding agents | extension | beta | — |
+| incitaciones | `incitaciones` | Reusable prompts and skills for CLI LLM tools | extension | experimental | — |
+| turu | `turu` | Deterministic knowledge workspace management (whisper-vibes) | recommended | beta | — |
+| specodelic | `specodelic` | Markdown spec format (Intent/Constraints/Model/Properties) and the CLI that lints, compiles, verifies, and refactors it | extension | experimental | `.ddl/specodelic/` once ≥ 999.0.0 |
+| funkalization | `funkalization` | Visual semantic design workspace — versioned design semantics, obligations, scoped evidence, loss-reporting adapters | extension | experimental | `.ddl/funkalization/` once ≥ 999.0.0 |
+| wild | `wild` | Contract-based compatibility checking for software updates | extension | experimental | — |
+| bajan | `bajan` | Spec-driven knowledge-graph pipeline CLI — ingest sources, extract claims, human-gated adoption and entity review | extension | experimental | — |
+| podras | `podras` | Per-repository project-status brief for humans and AI agents — fixed-section brief, focus/park verbs, typed agent envelope | extension | experimental | — |
+| kaya | `kaya` | Research-record compiler — captures wai/git/test events into an append-only ledger and compiles a self-hosted research dossier | extension | experimental | — |
+| heaven | `heaven` | SkillNet skill checker — model, check, and enforce agent skills as typed Petri nets | extension | experimental | — |
 
 Install any of these with `ddl install <name>` — 18 tools total.

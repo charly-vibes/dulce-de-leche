@@ -1,0 +1,9 @@
+id = "range-rejected"
+description = ""
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "declaration_range_rejected", timeout_seconds = 120 }]

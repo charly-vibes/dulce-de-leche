@@ -1,0 +1,9 @@
+id = "ddl-below-the-environment-floor"
+description = ""
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "resolver_commands_ddl_below_the_environment_floor", timeout_seconds = 120 }]

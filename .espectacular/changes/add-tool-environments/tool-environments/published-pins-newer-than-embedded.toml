@@ -1,0 +1,9 @@
+id = "published-pins-newer-than-embedded"
+description = ""
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "published_pins_newer_than_embedded_", timeout_seconds = 120 }]

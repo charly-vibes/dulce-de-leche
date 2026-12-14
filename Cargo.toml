@@ -1,6 +1,6 @@
 [package]
 name = "dulce-de-leche"
-version = "0.13.0"
+version = "0.14.0"
 edition = "2024"
 description = "Orchestrator for the charly-vibes tool ecosystem — one command to install, configure, and update every tool"
 license = "Apache-2.0"
@@ -77,6 +77,19 @@ assert_cmd = "2"
 predicates = "3"
 tempfile = "3"
 serial_test = "3"
+# DDL-5e98.1.19 (tasks 3.6, design D2): the 5 ms lock-resolution budget is
+# measured with criterion in benches/shim.rs ([[bench]] name = "shim",
+# harness = false). Dev-only: the shim binary itself never links it.
+criterion = "0.5"
+
+[[bench]]
+name = "shim"
+harness = false
+# Fixture archive/digest builders for tests/tool_store.rs (DDL-5e98.1.2);
+# the same versions are already locked as regular dependencies.
+tar = "0.4"
+flate2 = "1"
+sha2 = "0.10"
 
 [profile.release]
 lto = "fat"

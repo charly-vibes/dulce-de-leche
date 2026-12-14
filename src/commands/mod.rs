@@ -3,18 +3,30 @@
 //! Split from the former monolithic main.rs (pretender file_lines
 //! gate). Each cmd_* is moved verbatim (or decomposed into
 //! behavior-preserving phases); main.rs is now a thin dispatch shell.
+//! Rationale (DDL-5e98.1.1): `cmd_sync` registers here so `ddl sync` can
+//! validate the declared tool environment (.ddl/tools.toml).
+//! Rationale (DDL-5e98.1.11): `cmd_gc` registers here so `ddl gc` can
+//! reclaim shared-store space without breaking other branches.
+//! Rationale (DDL-5e98.2.4): `cmd_agents` registers here so
+//! `ddl agents sync` can re-home foreign managed blocks into guides.
 
+mod agents;
+mod gc;
 mod init;
 mod install;
 mod migrate;
 mod skills;
+mod sync;
 mod upgrade;
 mod version;
 
+pub use agents::cmd_agents;
+pub use gc::cmd_gc;
 pub use init::*;
 pub use install::cmd_install;
 pub use migrate::cmd_migrate;
 pub use skills::{ensure_incitaciones_skills, install_skills_scope};
+pub use sync::cmd_sync;
 pub use upgrade::cmd_upgrade;
 pub use version::cmd_version;
 

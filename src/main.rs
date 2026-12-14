@@ -2,7 +2,9 @@
 //!
 //! Thin dispatch shell: the command implementations live in the
 //! [`dulce_de_leche::commands`] module (split out for the pretender
-//! file_lines gate).
+//! file_lines gate). Rationale now also includes shim dispatch on argv[0]
+//! (design D2): a copy or hardlink named `<tool>` behaves as that tool's
+//! shim (DDL-5e98.1.3).
 
 use std::process;
 
@@ -12,6 +14,12 @@ use genesis::cli::maybe_print_version_json;
 fn main() {
     // e2e surface-probe hooks (DDL-c0a9.9): env-gated no-op for normal runs.
     dulce_de_leche::e2e::surface::run_env_hooks();
+
+    // Shim dispatch (design D2): a binary invoked as any managed tool name
+    // other than ddl runs the resolver before CLI parsing.
+    if dulce_de_leche::shim::dispatch_if_shim() {
+        return;
+    }
 
     // Handle --version --json before clap parses.
     // Clap intercepts `--version` at the parser level, before global flags
@@ -52,8 +60,11 @@ fn run(args: dulce_de_leche::cli::Args) -> dulce_de_leche::error::Result<()> {
             no_install,
             gates,
         }) => commands::cmd_init(tools.clone(), no_install, gates, &args),
-        Some(Commands::Install { ref tool }) => commands::cmd_install(tool, &args),
+        Some(Commands::Install { ref tool, global }) => commands::cmd_install(tool, &args, global),
         Some(Commands::Catalog) => commands::cmd_catalog(&args),
+        Some(Commands::Sync { locked }) => commands::cmd_sync(&args, locked),
+        Some(Commands::Gc) => commands::cmd_gc(&args),
+        Some(Commands::Agents { ref cmd }) => commands::cmd_agents(cmd, &args),
         Some(Commands::Feedback {
             ref kind,
             from_last_error,
@@ -86,8 +97,21 @@ fn run(args: dulce_de_leche::cli::Args) -> dulce_de_leche::error::Result<()> {
         },
         Some(Commands::Doctor { fix, strict }) => commands::cmd_doctor(fix, strict, &args),
         Some(Commands::Version { check }) => commands::cmd_version(check, &args),
-        Some(Commands::Upgrade { ref tool }) => commands::cmd_upgrade(tool.as_deref(), &args),
-        Some(Commands::Migrate { undo }) => commands::cmd_migrate(undo, &args),
+        Some(Commands::Upgrade {
+            ref tool,
+            global,
+            latest,
+            ref reason,
+            ref fleet,
+        }) => commands::cmd_upgrade(
+            tool.as_deref(),
+            &args,
+            global,
+            latest,
+            reason.as_deref(),
+            fleet,
+        ),
+        Some(Commands::Migrate { undo, local }) => commands::cmd_migrate(undo, local, &args),
         Some(Commands::Scope) => commands::cmd_scope(&args),
         Some(Commands::Setup {
             ref tools,

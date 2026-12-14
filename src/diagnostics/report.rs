@@ -223,6 +223,18 @@ pub(crate) fn register_repo_checks(runner: &mut genesis::doctor::DoctorRunner) {
     runner.register(Box::new(RepoGatesCheck));
     runner.register(Box::new(RepoAgentBlocksCheck));
     runner.register(Box::new(RepoGitignoreCheck));
+    // Committed `.ddl/` state hidden by a root/global ignore rule
+    // (relocate-tool-state-into-dot-ddl task 2.3): fail, naming the rule.
+    runner.register(Box::new(crate::diagnostics::RepoDdlIgnoreCheck));
+    // Root-clean relocation check (relocate-tool-state-into-dot-ddl tasks
+    // 5.1-5.3): legacy root state, leftover pins file, the D5
+    // both-locations and left-behind failures.
+    runner.register(Box::new(crate::diagnostics::RepoRootCleanCheck));
+    // Environment check (DDL-5e98.1.10): the nearest environment is
+    // executable as locked — store presence, Unverified-build listing,
+    // local-checkout installs, fleet-lockstep divergence.
+    runner.register(Box::new(crate::diagnostics::RepoEnvCheck));
+    runner.register(Box::new(crate::diagnostics::ShimPathCheck));
     runner.register(Box::new(RepoBeadsExportCheck));
     runner.register(Box::new(RepoBeadsValidationCheck));
     // EGRP G10 measurement (DDL-8e1k): advisory, rides on the export

@@ -10,6 +10,7 @@
 - [Quick Start](./quick-start.md)
 - [Setup Wizard](./setup.md)
 - [Commands](./commands.md)
+- [Tool Environments](./environments.md)
 - [Workflows](./workflows.md)
 - [Troubleshooting](./troubleshooting.md)
 

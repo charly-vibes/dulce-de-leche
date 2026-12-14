@@ -1,0 +1,9 @@
+id = "tool-used-but-not-installed"
+description = "the repository uses openspec but the binary is unreachable: doctor reports the artifact state with not installed and emits no fix hint requiring the binary"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "instrumentation_tool_used_but_not_installed", timeout_seconds = 120 }]

@@ -1,0 +1,9 @@
+id = "two-repos-share-one-artifact"
+description = ""
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "share_two_repos_share_one_artifact", timeout_seconds = 120 }]

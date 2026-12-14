@@ -1,0 +1,9 @@
+id = "upgrade-single-tool"
+description = "when user runs ddl upgrade wai, only the specified tool's declaration, lock entry and store entry move to the pin; every other tool stays exactly where it is"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "env_upgrade_single_tool_moves_only_that_tool", timeout_seconds = 120 }]

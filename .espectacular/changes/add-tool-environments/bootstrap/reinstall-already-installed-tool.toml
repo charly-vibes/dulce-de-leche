@@ -1,0 +1,9 @@
+id = "reinstall-already-installed-tool"
+description = "when the locked version is already in the store, ddl install verifies the stored artifact against the lock, reports it as already installed, and suggests ddl upgrade when a newer fleet pin exists"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "env_reinstall_already_installed_tool_verifies_store", timeout_seconds = 120 }]

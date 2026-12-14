@@ -1,0 +1,9 @@
+id = "lock-is-deterministic"
+description = ""
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "lock_is_deterministic", timeout_seconds = 120 }]

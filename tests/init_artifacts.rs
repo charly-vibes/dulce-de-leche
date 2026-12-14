@@ -151,8 +151,13 @@ fn test_binary_runs_without_any_installation_step() {
     let temp = tempfile::tempdir().unwrap();
     let bin = std::path::PathBuf::from(env!("CARGO_BIN_EXE_ddl"));
     assert!(bin.exists(), "ddl binary must exist at {}", bin.display());
+    // Run from a neutral cwd: the scenario is the binary's self-
+    // containment, not dogfood dispatch — inside the ddl source repo the
+    // dev override (DDL-5e98.1.6) intentionally re-runs HEAD through
+    // cargo, which a bare environment cannot do.
     let output = std::process::Command::new(&bin)
         .arg("--version")
+        .current_dir(temp.path())
         .env_clear()
         .env("PATH", temp.path().display().to_string())
         .output()
@@ -195,4 +200,59 @@ fn test_release_ships_the_five_platform_assets() {
             "release.yml must ship the {platform} asset"
         );
     }
+}
+// ===================== Session-close ritual (relocate-tool-state-into-dot-ddl 6.2) =====================
+
+/// The ritual line ddl renders for `relocated`, as the merged root block
+/// carries it: `.ddl/beads/issues.jsonl` with no forced add when bd is
+/// relocated, the legacy text otherwise.
+const RITUAL_RELOCATED: &str =
+    "bd export -o .ddl/beads/issues.jsonl && git add .ddl/beads/issues.jsonl && git commit";
+const RITUAL_LEGACY: &str =
+    "bd export -o .beads/issues.jsonl && git add -f .beads/issues.jsonl && git commit";
+
+/// dot-ddl design Risks (hard-coded legacy paths), task 6.2: once bd is
+/// relocated (`.ddl/beads/` exists), the rendered session-close ritual
+/// names `.ddl/beads/issues.jsonl` and drops `-f`.
+#[test]
+fn ritual_names_relocated_tracker_paths_without_forced_add() {
+    let temp = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(temp.path().join(".ddl/beads")).unwrap();
+    ddl_cmd(&temp)
+        .args(["--human", "agents", "sync"])
+        .assert()
+        .success();
+    let agents = std::fs::read_to_string(temp.path().join("AGENTS.md")).unwrap();
+    assert!(
+        agents.contains(RITUAL_RELOCATED),
+        "the relocated ritual line must render, got:\n{agents}"
+    );
+    assert!(
+        !agents.contains(RITUAL_LEGACY),
+        "the legacy ritual line must not render for a relocated repo, got:\n{agents}"
+    );
+    assert!(
+        !agents.contains("git add -f"),
+        "no forced add may remain in the rendered block, got:\n{agents}"
+    );
+}
+
+/// Task 6.2: a legacy fixture (no `.ddl/beads/`) renders the current
+/// legacy text byte-identically.
+#[test]
+fn ritual_keeps_legacy_text_when_bd_not_relocated() {
+    let temp = tempfile::tempdir().unwrap();
+    ddl_cmd(&temp)
+        .args(["--human", "agents", "sync"])
+        .assert()
+        .success();
+    let agents = std::fs::read_to_string(temp.path().join("AGENTS.md")).unwrap();
+    assert!(
+        agents.contains(RITUAL_LEGACY),
+        "the legacy ritual line must render byte-identically, got:\n{agents}"
+    );
+    assert!(
+        !agents.contains(RITUAL_RELOCATED),
+        "the relocated ritual line must not render for a legacy repo, got:\n{agents}"
+    );
 }

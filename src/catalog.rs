@@ -5,8 +5,13 @@
 //! second, richer source of truth. The same rendering feeds both the CLI
 //! output and the generated `docs/capability-matrix.md`, which is kept
 //! honest by the drift test in `tests/tool_registry_drift.rs`.
+//!
+//! Rationale: DDL-5e98.3.2 adds the matrix's Relocation column — where
+//! each tool's state moves under `.ddl/` and when — straight from the
+//! registry's relocation data (design D3 of
+//! relocate-tool-state-into-dot-ddl).
 
-use crate::platform::{MANAGED_TOOLS, Tool};
+use crate::platform::{MANAGED_TOOLS, Relocation, Tool};
 use serde::Serialize;
 
 /// One catalog row: tool identity, invoked binary, and one-line purpose.
@@ -20,6 +25,9 @@ pub struct CatalogEntry {
     pub category: &'static str,
     pub maturity: &'static str,
     pub repo: &'static str,
+    /// The relocation cell (DDL-5e98.3.2): the `.ddl/` path the tool's
+    /// state moves to and when, `—` when ddl never moves it.
+    pub relocation: String,
 }
 
 /// Catalog entries for every managed tool, in registry order.
@@ -33,8 +41,28 @@ pub fn entries() -> Vec<CatalogEntry> {
             category: t.category.as_str(),
             maturity: t.maturity.as_str(),
             repo: t.repo,
+            relocation: relocation_cell(t),
         })
         .collect()
+}
+
+/// The Relocation cell for one tool: the `.ddl/` path its state moves to
+/// and when, `—` when ddl never moves it (spec Root Artifact Policy). A
+/// `.toml` directory name is a relocated file, not a directory (spec
+/// dot-ddl § Directory Layout).
+fn relocation_cell(tool: &Tool) -> String {
+    match tool.relocation {
+        Relocation::NonRelocatable(_) => "—".to_string(),
+        Relocation::EnvOnly { dir, .. } => format!("`.ddl/{dir}/` (env-only)"),
+        Relocation::At { dir, floor, .. } => {
+            let path = if dir.ends_with(".toml") {
+                format!("`.ddl/{dir}`")
+            } else {
+                format!("`.ddl/{dir}/`")
+            };
+            format!("{path} once ≥ {floor}")
+        }
+    }
 }
 
 /// The command users invoke for a tool. Every managed tool's binary equals
@@ -82,12 +110,17 @@ pub fn render_capability_matrix() -> String {
          ddl's tool registry. For the narrative behind each tool, see \
          [ecosystem-map.md](ecosystem-map.md).\n\n",
     );
-    out.push_str("| Tool | Binary | Purpose | Category | Maturity |\n");
-    out.push_str("|------|--------|---------|----------|----------|\n");
+    out.push_str("| Tool | Binary | Purpose | Category | Maturity | Relocation |\n");
+    out.push_str("|------|--------|---------|----------|----------|------------|\n");
     for entry in entries() {
         out.push_str(&format!(
-            "| {} | `{}` | {} | {} | {} |\n",
-            entry.name, entry.binary, entry.description, entry.category, entry.maturity
+            "| {} | `{}` | {} | {} | {} | {} |\n",
+            entry.name,
+            entry.binary,
+            entry.description,
+            entry.category,
+            entry.maturity,
+            entry.relocation
         ));
     }
     out.push_str(&format!(

@@ -1,0 +1,9 @@
+id = "legacy-pins-imported"
+description = ""
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "legacy_pins_imported", timeout_seconds = 120 }]

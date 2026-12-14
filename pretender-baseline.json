@@ -1,9 +1,11 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-12T21:51:32Z",
+  "adopted_at": "2026-12-14T22:49:43Z",
   "finding_ids": [
-    "src/installer/tests.rs::::unwraps",
-    "src/installer/tests.rs::test_upgrade_decision_policy_covers_up_to_date_and_rejections::function_lines_max",
-    "src/installer/tests.rs::write_roots_reject_out_of_scope_paths::function_lines_max"
+    "tests/workflow_security.rs::::mock_count",
+    "tests/workflow_security.rs::::unwraps",
+    "tests/workflow_security.rs::absorb_line::params_max",
+    "tests/workflow_security.rs::jobs_line::params_max",
+    "tests/workflow_security.rs::leave_or_absorb::params_max"
   ]
 }

@@ -1,0 +1,9 @@
+id = "local-checkout-install-detected"
+description = "when cargo install --list reports a managed tool installed from a local path, doctor warns naming the tool and path and suggests a [dev] override plus cargo uninstall"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "checkout_local_checkout_install_detected_warns", timeout_seconds = 120 }]

@@ -1,0 +1,9 @@
+id = "standard-layout-after-init"
+description = "ddl init creates .ddl/ with manifest, config, and the ddl-owned .gitignore as real files."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "layout_standard_after_init", timeout_seconds = 120 }]

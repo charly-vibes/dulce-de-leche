@@ -1,0 +1,9 @@
+id = "canary-upgrade"
+description = "when user runs ddl upgrade wai --latest --reason, ddl locks the latest release and writes the [diverge] declaration with the recorded reason; --latest without --reason exits 2"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "diverge_canary_upgrade_locks_latest_with_reason", timeout_seconds = 120 }]

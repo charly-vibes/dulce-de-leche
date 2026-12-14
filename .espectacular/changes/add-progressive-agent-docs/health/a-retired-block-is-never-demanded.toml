@@ -1,0 +1,9 @@
+id = "a-retired-block-is-never-demanded"
+description = "no OPENSPEC:START block in AGENTS.md produces no absence warning on either the legacy or the artifact openspec layout"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "instrumentation_retired_block_is_never_demanded", timeout_seconds = 120 }]

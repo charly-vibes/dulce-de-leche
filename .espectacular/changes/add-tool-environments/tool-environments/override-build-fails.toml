@@ -1,0 +1,9 @@
+id = "override-build-fails"
+description = "when the dev override's build command exits non-zero, the shim exits with that code, prints the build output, and does not fall back to the store"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "dev_override_override_build_fails", timeout_seconds = 120 }]

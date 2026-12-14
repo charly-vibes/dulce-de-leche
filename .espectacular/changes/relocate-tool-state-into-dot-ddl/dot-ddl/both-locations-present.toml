@@ -1,0 +1,9 @@
+id = "both-locations-present"
+description = "doctor fails naming both paths when a tool's legacy root dir and .ddl/<dir>/ both hold tracked files, since the tool reads only .ddl/<dir>/ and ddl does not merge (design D5)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "both_locations_present_fails", timeout_seconds = 120 }]

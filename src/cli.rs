@@ -13,6 +13,12 @@
 //!
 //! The `Completions` subcommand ignores the format flags — completions are
 //! always plain shell script text.
+//!
+//! Rationale (DDL-5e98.1.1): the `Sync` subcommand is the entry point for
+//! the declared tool environment — exact versions, registry names, legacy
+//! import (docs/src/environments.md). DDL-5e98.2.4 adds the `Agents`
+//! subcommand group (`ddl agents sync` re-homes foreign managed blocks
+//! into per-tool guides) and the `Gc` subcommand (DDL-5e98.1.11).
 
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use genesis::guide::{CliFormat, CliVerbosity};
@@ -89,6 +95,20 @@ pub enum GatesCmd {
     Selftest,
 }
 
+/// `ddl agents` subcommands (DDL-5e98.2.4).
+#[derive(Subcommand, Debug)]
+pub enum AgentsCmd {
+    /// Re-home foreign managed blocks into per-tool guides: identical
+    /// duplicates collapse into one `.ddl/agents/<tool>.md`, conflicting
+    /// duplicates stay in place with every variant in
+    /// `<tool>.conflict.md`, nested wrappers move as one unit, and the
+    /// merged ddl-managed root block is re-rendered with the guide index.
+    /// Leaves the changes in the working tree for review; creates no
+    /// commit.
+    #[command(after_help = "Examples:\n  ddl agents sync\n  ddl agents sync --json")]
+    Sync,
+}
+
 /// dulce-de-leche (ddl) — orchestrate the charly-vibes tool ecosystem.
 ///
 /// One command to install, configure, and update every charly-vibes tool.
@@ -141,6 +161,15 @@ pub enum Commands {
         gates: bool,
     },
 
+    /// Apply the declared tool environment: validate `.ddl/tools.toml`
+    /// (exact versions, registry names) or import it from
+    /// `versions.ddl.toml`; `--locked` refuses drift without writing.
+    #[command(after_help = "Examples:\n  ddl sync\n  ddl sync --json\n  ddl sync --locked")]
+    Sync {
+        /// Refuse drift instead of writing a changed lock.
+        #[arg(long)]
+        locked: bool,
+    },
     /// Install a single tool by name
     #[command(
         after_help = "Examples:\n  ddl install wai\n  ddl install espectacular   # alias resolves to ah"
@@ -149,12 +178,29 @@ pub enum Commands {
         /// Name of the tool to install (all managed tools are listed below;
         /// crate-name aliases like 'espectacular' also resolve)
         tool: String,
+        /// Target the global default environment instead of the nearest
+        /// repository environment (tool-environments § Explicit global target)
+        #[arg(long)]
+        global: bool,
     },
 
     /// Show the charly-vibes tool catalog — what exists, what it does,
     /// how to invoke it
     #[command(after_help = "Examples:\n  ddl catalog\n  ddl catalog --json")]
     Catalog,
+
+    /// Reclaim shared-store space no live environment references
+    /// (DDL-5e98.1.11)
+    #[command(after_help = "Examples:\n  ddl gc\n  ddl gc --json")]
+    Gc,
+
+    /// Agent-docs operations (DDL-5e98.2.4): re-home foreign managed
+    /// blocks into per-tool guides under .ddl/agents/
+    #[command(after_help = "Examples:\n  ddl agents sync\n  ddl agents sync --json")]
+    Agents {
+        #[command(subcommand)]
+        cmd: AgentsCmd,
+    },
 
     /// Submit a feedback issue to the ddl repository
     #[command(
@@ -217,19 +263,42 @@ pub enum Commands {
         check: bool,
     },
 
-    /// Update all tools to latest compatible versions
-    #[command(after_help = "Examples:\n  ddl upgrade\n  ddl upgrade wai")]
+    /// Update all tools to the fleet pins — or, with `--latest`, to the
+    /// latest releases as declared divergences (version-management § Upgrade
+    /// Command)
+    #[command(
+        after_help = "Examples:\n  ddl upgrade\n  ddl upgrade wai\n  ddl upgrade wai --latest --reason \"canary 2026.12.9\"\n  ddl upgrade --fleet ~/org"
+    )]
     Upgrade {
         /// Optional: upgrade a specific tool only
         tool: Option<String>,
+        /// Target the global default environment instead of the nearest
+        /// repository environment
+        #[arg(long)]
+        global: bool,
+        /// Lock the latest release of each tool as a declared divergence,
+        /// instead of the fleet pins (requires --reason)
+        #[arg(long)]
+        latest: bool,
+        /// The divergence reason recorded under [diverge] (required with
+        /// --latest)
+        #[arg(long)]
+        reason: Option<String>,
+        /// Upgrade every environment found under the given directories
+        #[arg(long, value_name = "DIR")]
+        fleet: Vec<std::path::PathBuf>,
     },
 
-    /// Migrate existing configs under .ddl/
-    #[command(after_help = "Examples:\n  ddl migrate\n  ddl migrate --undo")]
+    /// Relocate tool state into .ddl/ (one reviewable commit)
+    #[command(after_help = "Examples:\n  ddl migrate\n  ddl migrate --local\n  ddl migrate --undo")]
     Migrate {
-        /// Undo migration — restore previous layout
+        /// Undo migration — restore the phase-1 symlinked layout
         #[arg(long)]
         undo: bool,
+        /// Finish the relocation in this clone (moves machine-local state,
+        /// sets core.hooksPath, creates no commit)
+        #[arg(long)]
+        local: bool,
     },
 
     /// Show which .ddl/ is active

@@ -1,0 +1,9 @@
+id = "locked-sync-is-noop"
+description = "ddl's committed .ddl/tools.lock is the install source: the lock exists and `ddl sync --locked` is a no-op on a clean checkout — exit 0, lock byte-identical — and ci.yml installs the ecosystem via the locked sync (DDL-5e98.1.12)."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "s4_lock_exists_and_locked_sync_is_noop", timeout_seconds = 120 }]

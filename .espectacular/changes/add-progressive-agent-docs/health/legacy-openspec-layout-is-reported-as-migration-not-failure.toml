@@ -1,0 +1,9 @@
+id = "legacy-openspec-layout-is-reported-as-migration-not-failure"
+description = "openspec/project.md without config.yaml warns that the layout is legacy, naming openspec update and the project.md to config.yaml migration; the fix hint does not name ddl init"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "openspec_legacy_layout_reported_as_migration", timeout_seconds = 120 }]

@@ -272,18 +272,27 @@ fn publish_depends_on_test_and_security_jobs_for_the_tagged_commit() {
 #[test]
 fn bd_bootstrap_archive_is_checksum_verified_before_extraction() {
     let doc = read(".github/workflows/ci.yml");
+    // bd provisions through `ddl install` (the checksum-verified release
+    // channel — DDL-yts verification runs inside ddl before any
+    // extraction), so the YAML no longer carries the archive steps; what
+    // the security property needs is that the pinned channel is used and
+    // that the one remaining manual archive install (kaya, whose release
+    // has no checksums.txt) verifies its digest BEFORE extraction.
+    let bd_idx = doc
+        .find("target/release/ddl install bd")
+        .expect("ci.yml must provision bd via the checksum-verified ddl install channel");
     let verify_idx = doc
         .find("sha256sum -c")
-        .expect("ci.yml must verify the bd archive checksum");
+        .expect("ci.yml must verify manually downloaded archives (kaya) against a pinned digest");
     let extract_idx = doc
         .find("tar -xzf")
-        .expect("ci.yml must extract the bd archive");
+        .expect("ci.yml must extract the manually downloaded archive");
     assert!(
-        verify_idx < extract_idx,
-        "bd archive must be checksum-verified BEFORE extraction/execution"
+        bd_idx < verify_idx,
+        "the ddl-install channel must come before any manual archive install"
     );
     assert!(
-        doc.contains("beads_") && doc.contains(".tar.gz"),
-        "ci.yml fixture lost the bd archive download context"
+        verify_idx < extract_idx,
+        "the manual archive (kaya) must be checksum-verified BEFORE extraction/execution"
     );
 }

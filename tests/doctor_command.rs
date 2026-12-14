@@ -284,9 +284,13 @@ fn wired_git_repo() -> tempfile::TempDir {
     std::fs::write(temp.path().join("lefthook.yml"), &lefthook).unwrap();
     let (gitignore, _) = ensure_gitignore_tool_dirs(Some(""));
     std::fs::write(temp.path().join(".gitignore"), &gitignore).unwrap();
+    // Fully wired per the instrumentation semantics (DDL-5e98.2.6): the
+    // foreign wai/beads blocks are re-homed — the wai guide under
+    // `.ddl/agents/` satisfies the pinned tool's block-or-guide
+    // requirement, and bd is unpinned so it scopes nothing here.
     std::fs::write(
         temp.path().join("AGENTS.md"),
-        "<!-- WAI:START -->\n<!-- WAI:END -->\n<!-- BEGIN BEADS INTEGRATION -->\n<!-- END BEADS INTEGRATION -->\n<!-- DDL:START -->\n<!-- DDL:END -->\n",
+        "<!-- DDL:START -->\n<!-- DDL:END -->\n",
     )
     .unwrap();
     // Session-close protocol block (DDL-9kz.1): the wired repo carries it.
@@ -296,6 +300,13 @@ fn wired_git_repo() -> tempfile::TempDir {
         dulce_de_leche::session_protocol_block()
     );
     std::fs::write(temp.path().join("AGENTS.md"), agents).unwrap();
+    let guide_dir = temp.path().join(".ddl").join("agents");
+    std::fs::create_dir_all(&guide_dir).unwrap();
+    std::fs::write(
+        guide_dir.join("wai.md"),
+        "# wai\n\nRe-homed by `ddl agents sync` (DDL-5e98.2.4).\n",
+    )
+    .unwrap();
     std::fs::write(
         temp.path().join("Cargo.toml"),
         "[package]\nname = \"x\"\nlicense = \"MIT\"\n",
@@ -609,7 +620,10 @@ fn test_blocks_check_warns_when_scoped_openspec_published_nothing() {
 
 #[test]
 fn test_blocks_check_skips_openspec_without_dir_or_pin() {
-    let findings = block_findings(&[("AGENTS.md", block_doc().as_str())], None);
+    // The instrumentation findings on foreign blocks (DDL-5e98.2.6) are
+    // out of scope here: the scenario is that openspec absence alone —
+    // no dir, no pin — produces no openspec finding.
+    let findings = openspec_findings(&[("AGENTS.md", block_doc().as_str())], None);
     assert!(
         findings.is_empty(),
         "a repo that does not use openspec gets no finding: {findings:?}"

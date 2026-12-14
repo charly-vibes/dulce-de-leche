@@ -1,0 +1,9 @@
+id = "machine-local-state-left-behind"
+description = "doctor fails naming the left-behind paths and ddl migrate --local when .ddl/beads/ is tracked while .beads/ holds only untracked or ignored files — the clone's relocation is unfinished"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "leftover_local_state_fails_naming_migrate_local", timeout_seconds = 120 }]

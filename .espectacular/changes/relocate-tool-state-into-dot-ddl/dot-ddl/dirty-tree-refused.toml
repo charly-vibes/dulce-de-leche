@@ -1,0 +1,9 @@
+id = "dirty-tree-refused"
+description = "a non-empty git status --porcelain makes ddl migrate exit 1 without moving anything or creating a commit"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "refuse_dirty_tree_without_moving_anything", timeout_seconds = 120 }]

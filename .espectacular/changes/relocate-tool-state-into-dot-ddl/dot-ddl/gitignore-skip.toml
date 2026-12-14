@@ -1,0 +1,9 @@
+id = "gitignore-skip"
+description = "init --yes still writes the ddl-owned .ddl/.gitignore and does not modify the root .gitignore."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "gitignore_skip_leaves_root_gitignore", timeout_seconds = 120 }]

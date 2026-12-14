@@ -1,0 +1,24 @@
+# Declared tool environment — exact versions only.
+# Edit deliberately; `ddl sync` applies it.
+#
+# Imported from versions.ddl.toml (the fleet-pin source, src/manifest.rs
+# FLEET_VERSIONS_PIN). `mdbook` is omitted: it is not a managed tool name.
+
+[tools]
+bajan = "0.1.0"
+bd = "1.3.4"
+ddl = "0.13.0"
+dont = "0.2.2"
+kaya = "0.4.1"
+openspec = "2.1.0"
+podras = "0.3.0"
+pretender = "0.12.0"
+sad = "0.2.0"
+testaruda = "0.5.11"
+wai = "2026.11.17"
+
+# Dev override (DDL-5e98.1.6): inside this repository `ddl` runs the HEAD
+# build, not the locked release — the tool-repository dogfood. Environment
+# commands (`sync`, `install`, `upgrade`, `gc`) always run the resolver.
+[dev]
+ddl = { bin = "target/release/ddl", build = "cargo build --release --quiet" }

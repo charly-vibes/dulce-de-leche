@@ -1,0 +1,9 @@
+id = "trigger-source"
+description = "an agents-doc guide's index trigger is the tool's declared trigger line; a captured guide's is ddl's registry default"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "index_trigger_source_declared_line_beats_registry_default", timeout_seconds = 120 }]

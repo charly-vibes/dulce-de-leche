@@ -1,0 +1,9 @@
+id = "re-homing-leaves-no-commit"
+description = "ddl agents sync changes files; it leaves the changes in the working tree for review and creates no commit"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "rehome_re_homing_leaves_no_commit", timeout_seconds = 120 }]

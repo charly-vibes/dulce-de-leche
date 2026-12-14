@@ -1,0 +1,9 @@
+id = "declared-divergence"
+description = "when .ddl/tools.toml declares the divergence under [diverge] with a reason, doctor reports it as informational carrying the recorded reason"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "diverge_declared_divergence_is_informational_with_the_reason", timeout_seconds = 120 }]

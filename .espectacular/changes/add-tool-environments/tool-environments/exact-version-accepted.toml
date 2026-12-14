@@ -1,0 +1,9 @@
+id = "exact-version-accepted"
+description = ""
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "declaration_exact_version_accepted", timeout_seconds = 120 }]

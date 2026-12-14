@@ -1,0 +1,9 @@
+id = "other-clone-completes-the-move"
+description = "ddl migrate --local in a clone that pulled the relocation commit moves its untracked legacy state, sets core.hooksPath, creates no commit, and refuses per tool naming a conflicting destination"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "second_clone_local_completes_the_move", timeout_seconds = 120 }]

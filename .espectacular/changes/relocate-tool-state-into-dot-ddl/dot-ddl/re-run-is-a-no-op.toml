@@ -1,0 +1,9 @@
+id = "re-run-is-a-no-op"
+description = "a second ddl migrate after a successful relocation reports nothing to relocate and creates no commit"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "idempotent_second_run_creates_no_commit", timeout_seconds = 120 }]

@@ -1,0 +1,9 @@
+id = "guide-from-the-tool-s-own-contract"
+description = "the environment resolves wai to a version implementing agents-doc; .ddl/agents/wai.md holds that guide with source=agents-doc and the resolved version"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "guide_from_the_tools_own_contract_via_path_fixture", timeout_seconds = 120 }]

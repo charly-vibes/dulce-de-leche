@@ -1,0 +1,9 @@
+id = "tool-re-inserts-its-block"
+description = "a tool re-inserts its managed block into root AGENTS.md after a clean sync; the next ddl agents sync re-homes it, provided the tool has an always-on source"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "rehome_tool_re_inserts_its_block_is_rehomed_on_next_sync", timeout_seconds = 120 }]

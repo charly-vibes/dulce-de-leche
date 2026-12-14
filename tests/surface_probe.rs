@@ -21,6 +21,14 @@ const BINARY: &str = "ddl";
 fn ddl_cmd() -> Command {
     let mut cmd = Command::cargo_bin("ddl").unwrap();
     common::clean_git_env(&mut cmd);
+    // Neutral cwd: inside the tool repository the [dev] override
+    // (DDL-5e98.1.6) re-runs HEAD, so one traced invocation would arrive
+    // as two processes (outer + dev-own-HEAD) and the version print would
+    // cost a cargo build — run every probe from a throwaway dir.
+    thread_local! {
+        static CWD: tempfile::TempDir = tempfile::tempdir().unwrap();
+    }
+    CWD.with(|dir| cmd.current_dir(dir.path()));
     cmd.timeout(CMD_TIMEOUT);
     cmd
 }

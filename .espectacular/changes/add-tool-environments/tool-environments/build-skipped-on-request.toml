@@ -1,0 +1,9 @@
+id = "build-skipped-on-request"
+description = "when DDL_DEV_SKIP_BUILD=1 is set and the override binary exists, the shim executes the binary without running the build command"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "dev_override_build_skipped_on_request", timeout_seconds = 120 }]

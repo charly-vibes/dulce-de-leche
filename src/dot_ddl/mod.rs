@@ -1,16 +1,23 @@
-//! .ddl/ directory management — creation, migration, symlinks, gitignore.
+//! .ddl/ directory management — creation, native relocation, undo, gitignore.
 //!
 //! The `.ddl/` directory is the single source of truth for the charly-vibes
 //! toolset. It contains:
 //!   - manifest.json — installed tool versions, migration state
 //!   - config.toml — ddl's own configuration
-//!   - <tool>/ — per-tool config directories (symlinks in Phase 1)
+//!   - <tool>/ — per-tool state directories (real dirs; native relocation
+//!     since the phase-1 symlink convention was removed, task 4.9)
+//!   - tools.toml — the repository's declared tool environment
+//!     (DDL-5e98.1.1: exact versions, registry-name keys)
+//!   - tools.lock — the committed environment lock `ddl sync` writes
+//!     (DDL-5e98.1.14: schema 1, per-target sources and digests)
 
 mod config;
 mod dir;
 mod e2e_validation;
 mod env_signals;
 mod migrate;
+mod tools_lock;
+mod tools_toml;
 // pub(crate) (not private): the repo-status record writer reuses the
 // atomic staged-write and manifest-lock primitives (DDL-76lm).
 pub(crate) mod persist;
@@ -20,6 +27,8 @@ pub use dir::*;
 pub use env_signals::*;
 pub use migrate::*;
 pub(crate) use persist::*;
+pub use tools_lock::*;
+pub use tools_toml::*;
 
 #[cfg(test)]
 mod sec05_tests {

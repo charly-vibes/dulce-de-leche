@@ -1,0 +1,9 @@
+id = "repository-locks-a-different-ddl"
+description = "when a repository locks ddl = 0.14.0 and user runs ddl status, the shim resolves the lock with its own resolver and executes stored ddl 0.14.0"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "self_repository_locks_a_different_ddl", timeout_seconds = 120 }]

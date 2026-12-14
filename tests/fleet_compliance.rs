@@ -515,11 +515,32 @@ fn doctor_strict_exits_zero_when_wired() {
     let root = temp.path();
     std::fs::create_dir_all(root.join(".git")).unwrap();
     std::fs::create_dir_all(root.join(".ddl")).unwrap();
+    // Fully wired per the relocation + instrumentation semantics
+    // (DDL-5e98.2.6/3.x): foreign blocks re-homed into guides, bd state
+    // relocated under `.ddl/beads/`, so the root-clean and root-block
+    // checks pass strict.
+    // bd is scoped once its state lives under `.ddl/beads/` (its
+    // relocation dir counts as use), so the guide must exist, and the
+    // relocation-aware ritual (DDL-5e98.3.11) must be rendered only
+    // after `.ddl/beads/` exists — `session_protocol_block_for` picks
+    // the variant from that directory.
+    std::fs::create_dir_all(root.join(".ddl").join("beads")).unwrap();
+    std::fs::create_dir_all(root.join(".ddl").join("agents")).unwrap();
+    std::fs::write(
+        root.join(".ddl").join("agents").join("wai.md"),
+        "# wai\n\nRe-homed by `ddl agents sync` (DDL-5e98.2.4).\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root.join(".ddl").join("agents").join("bd.md"),
+        "# bd\n\nRe-homed by `ddl agents sync` (DDL-5e98.2.4).\n",
+    )
+    .unwrap();
     std::fs::write(
         root.join("AGENTS.md"),
         format!(
-            "<!-- WAI:START -->\n<!-- WAI:END -->\n<!-- BEGIN BEADS INTEGRATION -->\n<!-- END BEADS INTEGRATION -->\n<!-- DDL:START -->\n<!-- DDL:END -->\n{}",
-            dulce_de_leche::session_protocol_block()
+            "<!-- DDL:START -->\n<!-- DDL:END -->\n{}",
+            dulce_de_leche::session_protocol_block_for(root)
         ),
     )
     .unwrap();
@@ -533,9 +554,8 @@ fn doctor_strict_exits_zero_when_wired() {
     // A closed bug with citation + provenance keeps the DDL-c0a9.3
     // measurement checks at pass instead of skip-"warn" (which doctor
     // --strict counts as hygiene findings).
-    std::fs::create_dir_all(root.join(".beads")).unwrap();
     std::fs::write(
-        root.join(".beads/issues.jsonl"),
+        root.join(".ddl").join("beads").join("issues.jsonl"),
         concat!(
             r#"{"id":"DDL-fixt1","title":"fixture bug","status":"closed","issue_type":"bug","close_reason":"Fixed by DDL-fixt1 verification: seeded compliant close (fleet fixture)","metadata":{"lane":"afk","estimate_minutes":30,"found_by":"review","escaped_from":"none"}}"#,
             "\n"
@@ -545,7 +565,7 @@ fn doctor_strict_exits_zero_when_wired() {
     // Fully wired = the stamped ticket-schema validation span too, or
     // ddl.repo.beads-validation warns (and doctor --strict counts it).
     std::fs::write(
-        root.join(".beads/config.yaml"),
+        root.join(".ddl").join("beads").join("config.yaml"),
         format!(
             "no-db: true\n\n{}",
             dulce_de_leche::gates::BEADS_VALIDATION_BLOCK

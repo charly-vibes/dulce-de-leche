@@ -100,6 +100,11 @@ pub fn cmd_init(
         println!("  ✓ .ddl/ at {}", ddl_dir.path.display());
     }
 
+    // Shim PATH precedence (DDL-5e98.1.18): init offers — and with `--yes`
+    // appends — the PATH line whenever the shims directory does not lead
+    // the tool directories on PATH, before any install cascade runs.
+    crate::installer::ensure_shims_lead_path(args)?;
+
     let Some(selected) = select_or_cancel(tools.as_deref(), args, &ddl_dir)? else {
         return Ok(());
     };

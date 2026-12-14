@@ -1,0 +1,9 @@
+id = "artifact-publishing-tool-is-present"
+description = "openspec/config.yaml present passes the openspec instrumentation check with no warning and no managed block or guide required"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "instrumentation_artifact_present_passes", timeout_seconds = 120 }]

@@ -17,7 +17,10 @@ const CMD_TIMEOUT: Duration = Duration::from_secs(60);
 const ALL_COMMANDS: &[&str] = &[
     "init",
     "install",
+    "agents",
     "catalog",
+    "sync",
+    "gc",
     "feedback",
     "status",
     "gates",
@@ -33,6 +36,14 @@ const ALL_COMMANDS: &[&str] = &[
 fn ddl_cmd() -> Command {
     let mut cmd = Command::cargo_bin("ddl").unwrap();
     common::clean_git_env(&mut cmd);
+    // Neutral cwd: inside the tool repository the [dev] override
+    // (DDL-5e98.1.6) rebuilds HEAD before answering, which no fixture
+    // timeout should have to absorb — every convention check runs from a
+    // throwaway dir (its TempDirs live in the owning test).
+    thread_local! {
+        static CWD: tempfile::TempDir = tempfile::tempdir().unwrap();
+    }
+    CWD.with(|dir| cmd.current_dir(dir.path()));
     cmd.timeout(CMD_TIMEOUT);
     cmd
 }

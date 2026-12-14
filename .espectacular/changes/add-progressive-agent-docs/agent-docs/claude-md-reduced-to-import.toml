@@ -1,0 +1,9 @@
+id = "claude-md-reduced-to-import"
+description = "CLAUDE.md contains only managed blocks duplicated in AGENTS.md; ddl agents sync reduces it to exactly @AGENTS.md, idempotently"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "claude_md_reduced_to_import", timeout_seconds = 120 }]

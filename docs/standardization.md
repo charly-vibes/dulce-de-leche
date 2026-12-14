@@ -154,9 +154,14 @@ light theme reuses the same tokens. Applied per-repo by vendoring
 ## 4. Dogfooding matrix
 
 Every in-org tool repo's CI installs and runs a defined subset of the ecosystem
-on itself. **Installs are pinned:** each repo commits a `versions.ddl.toml`
-(checked by the conformance test) and installs via that pin, never `latest` —
-a broken release of any tool must not break CI of the whole fleet.
+on itself. **Installs are pinned:** each repo declares exact versions in
+`.ddl/tools.toml` (hand-edited, committed), and `ddl sync` resolves them into
+the committed `.ddl/tools.lock`, which replaces `versions.ddl.toml` as the CI
+source — CI installs via `ddl sync --locked`, never `latest`, so a broken
+release of any tool cannot break CI of the whole fleet. The resolved fleet
+pins are published as `fleet-pins.toml` next to `compatibility.json` on the
+release pages, generated from this repository's `.ddl/tools.toml`; repos
+upgrade to them with `ddl upgrade` (`--fleet` for the lockstep rollout).
 
 Rows are in-org repos only; external consumers (bd, openspec, turu) appear as
 **columns** and are installed only where a repo genuinely consumes them.
@@ -256,6 +261,35 @@ finding demands one. `ddl init` keeps invoking `openspec init --tools none`
 for tools not yet recorded in `.ddl/manifest.json`; it never runs `openspec
 update` — that rewrites the repo's committed `.agents/skills/openspec-*`
 files and is an explicit, pin-driven per-repo migration.
+
+**Placement — the writer owns the artifact, ddl owns where it lives.** A
+tool's instructions are split by ddl into two artifacts it maintains: the
+root block's always-on lines (the rules that must apply every session,
+rendered verbatim under the tool's name) and the tool's guide
+`.ddl/agents/<tool>.md` (everything else, reached through the index in the
+root block).
+
+**The `agents-doc` contract.** A tool publishes both through one command:
+`<tool> agents-doc` prints markdown to stdout and exits 0 (the
+subprocess-protocol rule — ddl never links tools and never asks them to know
+ddl's paths). The output may start with a `trigger: <text>` line, which
+becomes the guide's index line, and may contain one
+`<!-- always -->` … `<!-- /always -->` section, whose content is copied
+verbatim into the root block under the tool's name. ddl calls the tool
+through the environment (`add-tool-environments`), so the guide matches the
+locked version; the guide ends in a provenance footer (generator, tool
+version, source, content sha) and is regenerated when the locked version
+changes. ddl never edits what a tool says about itself — guides are copied
+or captured, never rewritten.
+
+**Always-on sources.** A tool's always-on lines come from the `always`
+section of its `agents-doc` output or, for tools ddl cannot change, from
+lines ddl's registry owns (`src/platform/tool.rs`): bd's registry lines are
+the tracker storage semantics and the session-close export; openspec's is
+the spec-change workflow rule. A tool with neither source keeps its whole
+block in the root, reported as informational — the root shrinks only as
+fast as tools declare what must stay visible, and that is deliberate
+(add-progressive-agent-docs design D1).
 
 ## 5. Motivation & status block (the "why / how mature")
 

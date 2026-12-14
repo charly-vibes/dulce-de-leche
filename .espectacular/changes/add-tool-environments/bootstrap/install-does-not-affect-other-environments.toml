@@ -1,0 +1,9 @@
+id = "install-does-not-affect-other-environments"
+description = "when user runs ddl install wai in repository A while repository B locks a different wai version, B's lock, declaration and store entry stay unchanged"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "env_install_does_not_affect_other_environments", timeout_seconds = 120 }]

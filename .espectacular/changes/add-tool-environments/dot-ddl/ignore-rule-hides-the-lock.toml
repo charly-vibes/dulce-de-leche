@@ -1,0 +1,9 @@
+id = "ignore-rule-hides-the-lock"
+description = "when a repository, global, or .ddl/ ignore rule matches .ddl/tools.lock, doctor reports a failure naming the matching rule and its file"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "ignore_rule_hiding_the_lock_fails", timeout_seconds = 120 }]

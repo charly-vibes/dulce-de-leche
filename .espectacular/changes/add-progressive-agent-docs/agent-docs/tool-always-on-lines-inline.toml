@@ -1,0 +1,9 @@
+id = "tool-always-on-lines-inline"
+description = "an agents-doc guide's always section is rendered verbatim in the root block under the tool's name"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "always_always_section_renders_verbatim_under_tool_name", timeout_seconds = 120 }]
