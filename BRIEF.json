@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-14",
-    "generated_at": "2026-12-14T19:51:04.863529662Z",
+    "generated_at": "2026-12-14T20:05:31.796482302Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-14T19:50:10Z",
+        "observed_at": "2026-12-14T20:04:54Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -57,6 +57,24 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "5b4bf1d428275eafaa640b7fc0ccb2e4e67f5252",
+        "committed_at": "2026-12-14T20:04:54Z",
+        "subject": "docs: fleet-incidents — relocation dogfood incidents (DDL-5e98.3.7)",
+        "outcome": null
+      },
+      {
+        "sha": "f623b8e92dd8a268c940468da774bf703d232ada",
+        "committed_at": "2026-12-14T20:02:21Z",
+        "subject": "chore(ddl): ignore relocated machine-local dont state and bd gate lock",
+        "outcome": null
+      },
+      {
+        "sha": "d00e96a366339163b774c4671a770745296c93b9",
+        "committed_at": "2026-12-14T19:51:04Z",
+        "subject": "chore(ddl): relocate tool state into .ddl/",
+        "outcome": null
+      },
+      {
         "sha": "84b01bae40ca419a51a09dbb52db8c2d96243725",
         "committed_at": "2026-12-14T19:50:10Z",
         "subject": "fix(migrate): refresh the brief render pair into the relocation commit",
@@ -66,24 +84,6 @@
         "sha": "be8abd34c98ad06c3d34fe199dcf4fab9a61e392",
         "committed_at": "2026-12-14T19:45:12Z",
         "subject": "docs(session): carry branch session notes and handoff onto the epic branch",
-        "outcome": null
-      },
-      {
-        "sha": "162dcc5d6b7b4ff575850d25a2060b68adfe7203",
-        "committed_at": "2026-12-14T19:44:58Z",
-        "subject": "chore: bench dependency lock entries (criterion transitive)",
-        "outcome": null
-      },
-      {
-        "sha": "aba22be6d17e36167c283ac79d022a0cc5615000",
-        "committed_at": "2026-12-14T19:44:24Z",
-        "subject": "chore(dogfood): hook-driven state refresh",
-        "outcome": null
-      },
-      {
-        "sha": "645ae45547ac64130dea23d1bffb45127633c6f4",
-        "committed_at": "2026-12-14T19:44:11Z",
-        "subject": "chore(dogfood): commit [dev] override declaration + bench wiring; untrack leftover skill gitlinks; drop obsolete hook shims; carry session notes",
         "outcome": null
       }
     ],
@@ -100,8 +100,8 @@
         "recent": 195
       }
     },
-    "head_sha": "84b01bae40ca419a51a09dbb52db8c2d96243725",
-    "source_hash": "250b7dd61dde2833c1a23d595b2ebeb1fc47fea6dc6c08f747ccd57dd116bdaa",
+    "head_sha": "5b4bf1d428275eafaa640b7fc0ccb2e4e67f5252",
+    "source_hash": "8fb6490a41a9500123e7c2e7e6e967b516515a25ea8b6e4bd308979b6f51d56b",
     "warnings": [
       {
         "source": "beads",
