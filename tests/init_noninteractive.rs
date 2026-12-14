@@ -24,15 +24,17 @@ const CMD_TIMEOUT: Duration = Duration::from_secs(60);
 /// install. Without this, CI is non-hermetic: slow/unreachable npm registry
 /// hangs the run past CMD_TIMEOUT and the test is killed (seen 2026-09-29 on
 /// two consecutive push-triggered runs).
-fn stub_incytestes_on_path(cmd: &mut Command, temp: &tempfile::TempDir) {
+fn stub_tools_on_path(cmd: &mut Command, temp: &tempfile::TempDir, names: &[&str]) {
     let bin_dir = temp.path().join("stub-bin");
     std::fs::create_dir_all(&bin_dir).unwrap();
-    let stub = bin_dir.join("incitaciones");
-    std::fs::write(&stub, "#!/bin/sh\nexit 0\n").unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+    for name in names {
+        let stub = bin_dir.join(name);
+        std::fs::write(&stub, "#!/bin/sh\nexit 0\n").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
     }
     let inherited = std::env::var_os("PATH").unwrap_or_default();
     let mut paths = vec![bin_dir];
@@ -47,7 +49,7 @@ fn ddl_cmd() -> (Command, tempfile::TempDir) {
     let mut cmd = Command::cargo_bin("ddl").unwrap();
     common::clean_git_env(&mut cmd);
     cmd.current_dir(temp.path());
-    stub_incytestes_on_path(&mut cmd, &temp);
+    stub_tools_on_path(&mut cmd, &temp, &["incitaciones"]);
     (cmd, temp)
 }
 
@@ -194,14 +196,28 @@ fn test_init_yes_creates_ddl_dir() {
 #[test]
 fn test_init_yes_creates_gitignore() {
     let (mut cmd, temp) = ddl_cmd();
+    // Hermetic: stub every external the init cascade invokes — the real
+    // `bd init`, `wai init`, `dont init`, and `vampiro init` all write (or
+    // append) a root .gitignore when on PATH (bd's even says "added by bd
+    // init"), so on tool-provisioned machines the root file existed and on
+    // a bare release runner it never did — the old root-.gitignore
+    // assertion failed there (caught on v0.14.0).
+    stub_tools_on_path(&mut cmd, &temp, &["wai", "bd", "dont", "vampiro"]);
     cmd.arg("init")
         .arg("--yes")
         .arg("--human")
         .arg("--no-install");
     cmd.timeout(CMD_TIMEOUT);
     cmd.assert().success();
-    let gitignore = temp.path().join(".gitignore");
-    assert!(gitignore.exists(), ".gitignore should be created");
+    // The relocation contract: the committed vs machine-local split lives
+    // in .ddl/.gitignore; init never writes the repository root .gitignore.
+    let ddl_gitignore = temp.path().join(".ddl").join(".gitignore");
+    assert!(ddl_gitignore.exists(), ".ddl/.gitignore should be created");
+    let root_gitignore = temp.path().join(".gitignore");
+    assert!(
+        !root_gitignore.exists(),
+        "init must leave the root .gitignore alone (relocation contract)"
+    );
 }
 
 #[test]
@@ -307,7 +323,7 @@ fn test_init_yes_in_initialized_dir_skips_installed_tools() {
     // PR #32 fixed for the first cmd (seen again 2026-09-29).
     let mut cmd2 = Command::cargo_bin("ddl").unwrap();
     cmd2.current_dir(temp.path());
-    stub_incytestes_on_path(&mut cmd2, &temp);
+    stub_tools_on_path(&mut cmd2, &temp, &["incitaciones"]);
     cmd2.arg("init")
         .arg("--yes")
         .arg("--human")

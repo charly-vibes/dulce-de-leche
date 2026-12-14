@@ -1,14 +1,9 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-14T23:19:07Z",
+  "adopted_at": "2026-12-14T23:29:15Z",
   "finding_ids": [
-    "tests/doctor_repo_checks.rs::::file_lines",
-    "tests/doctor_repo_checks.rs::::lazy_cluster",
-    "tests/doctor_repo_checks.rs::::mock_count",
-    "tests/doctor_repo_checks.rs::::unwraps",
-    "tests/doctor_repo_checks.rs::doctor_cmd::cyclomatic_max",
-    "tests/doctor_repo_checks.rs::instrumentation_tool_used_but_not_installed::abc_max",
-    "tests/doctor_repo_checks.rs::strict_exits_nonzero_on_repo_finding::min_assertions",
-    "tests/doctor_repo_checks.rs::write_exec::params_max"
+    "tests/init_noninteractive.rs::::file_lines",
+    "tests/init_noninteractive.rs::::unwraps",
+    "tests/init_noninteractive.rs::stub_tools_on_path::params_max"
   ]
 }
