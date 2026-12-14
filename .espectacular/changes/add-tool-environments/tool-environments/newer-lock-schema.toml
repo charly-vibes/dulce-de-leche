@@ -1,0 +1,9 @@
+id = "newer-lock-schema"
+description = "when a shim built for lock schema 1 reads a lock declaring schema = 2, it exits with code 1, names both schema numbers and suggests ddl upgrade --global ddl, which refreshes the shims"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "schema_newer_lock_refused_naming_both_numbers", timeout_seconds = 120 }]

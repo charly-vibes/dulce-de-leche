@@ -132,13 +132,15 @@ pre-push: fmt-check lint test
 # === Setup Commands ===
 
 # Wire git hooks for this clone (idempotent). The hook shims ship committed in
-# .beads/hooks, but core.hooksPath is repo-local git config — a copied or
+# .ddl/beads/hooks, but core.hooksPath is repo-local git config — a copied or
 # renamed .git/config can lose it and silently disable every gate (CORR-001,
 # see DDL-sl9/DDL-k5n). Re-point hooksPath explicitly, then let bd install
 # anything missing: bd hooks install --beads refuses to overwrite tracked
-# shims it does not own, so a fully populated .beads/hooks makes it a no-op.
+# shims it does not own, so a fully populated .ddl/beads/hooks makes it a
+# no-op. A clone that has not run `ddl migrate --local` yet still points at
+# the legacy path — run that first (the relocation commit body names it).
 hooks:
-    git config core.hooksPath .beads/hooks
+    git config core.hooksPath .ddl/beads/hooks
     bd hooks install --beads || true
     bd hooks list
 

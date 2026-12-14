@@ -1,0 +1,9 @@
+id = "tool-repository-runs-its-own-head"
+description = "when a repository declares [dev] tool = { bin, build } in .ddl/tools.toml, the shim runs the incremental build then executes the built binary with the original arguments"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "dev_override_tool_repository_runs_its_own_head", timeout_seconds = 120 }]

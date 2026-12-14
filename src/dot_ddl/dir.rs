@@ -86,7 +86,8 @@ impl DdlDir {
         self.path.join("config.toml")
     }
 
-    /// Path to a tool's config directory/symlink under .ddl/.
+    /// Path to a tool's state directory under `.ddl/` (design D2: named
+    /// after the tool, without the dot).
     pub fn tool_path(&self, name: &str) -> PathBuf {
         self.path.join(name)
     }
@@ -240,9 +241,12 @@ impl DdlDir {
         Ok(())
     }
 
-    // ===== Phase 1 Migration (Symlink Farm) =====
+    // ===== Legacy root config scan (the setup wizard's migrate dry-run) =====
 
-    /// Detect legacy config directories that can be migrated.
+    /// Detect phase-1 legacy config directories still at their root paths.
+    /// The symlink farm that used to consume them is gone (task 4.9) —
+    /// `ddl migrate` relocates state natively now; this scan feeds the
+    /// wizard's dry-run report.
     pub fn detect_legacy_configs(&self) -> Vec<(&'static str, PathBuf)> {
         let mut found = Vec::new();
         for (tool_name, legacy_path_str) in config::legacy_config_pairs() {

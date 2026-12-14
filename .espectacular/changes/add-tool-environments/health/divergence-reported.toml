@@ -1,0 +1,9 @@
+id = "divergence-reported"
+description = "when the repository lock differs from the fleet pins without a [diverge] declaration, doctor warns as the fleet lockstep policy specifies and the finding does not change doctor's exit code"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "diverge_reported_divergence_keeps_doctor_exit_zero", timeout_seconds = 120 }]

@@ -1,0 +1,9 @@
+id = "install-unknown-tool"
+description = "when user runs ddl install for an unknown tool, the system displays a did-you-mean suggestion and exits with code 2 before touching any environment"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "env_install_unknown_tool_exits_two_with_suggestion", timeout_seconds = 120 }]

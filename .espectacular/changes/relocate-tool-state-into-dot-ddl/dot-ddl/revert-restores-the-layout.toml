@@ -1,0 +1,9 @@
+id = "revert-restores-the-layout"
+description = "git revert on the relocation commit plus the printed core.hooksPath reset puts every tool back on its legacy path"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "revert_restores_legacy_layout", timeout_seconds = 120 }]

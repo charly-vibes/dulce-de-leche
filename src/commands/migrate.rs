@@ -1,14 +1,30 @@
-//! `ddl migrate` — phase-1 config migration under .ddl/ and its undo.
+//! `ddl migrate` — native relocation into `.ddl/<tool>/` (one reviewable
+//! commit), `--local` completion for clones that pulled the relocation
+//! commit, and the phase-1 `--undo`.
 //!
-//! Rationale (dot-ddl § Gitignore Convention): root `.gitignore` entries
-//! ddl once wrote for `.ddl/` data (and the beads tracked-export negation
-//! block) are retired — the split now lives in the ddl-owned
-//! `.ddl/.gitignore`; migrate removes the legacy lines and reports each.
+//! Purpose: the command layer around [`crate::dot_ddl::migrate`]'s
+//! relocation engine — plan → move → commit in `relocate`, clone completion
+//! in `relocate_local`, symlink-farm restore in `migrate_undo`.
+//!
+//! Responsibilities: print the run report (moves, skips with reasons, pins
+//! decision, hooksPath rewrite, reference listing, revert recipe), map
+//! `--local` per-tool refusals to exit code 1, and keep `--undo` restoring
+//! configs that phase 1 symlinked.
+//!
+//! Rationale (dot-ddl § Relocation Migration, design D4/D4a): the
+//! relocation commit is the reviewable unit — the engine refuses a dirty
+//! tree, rolls back on commit failure, and never merges two locations;
+//! `--local` creates no commit because nothing tracked changes. Rationale
+//! (dot-ddl § Gitignore Convention): root `.gitignore` entries ddl once
+//! wrote are retired — the engine strips them and this layer reports each
+//! removal.
 
 use super::*;
 
-/// Bulk undo: legacy paths are restored as copies of the .ddl/ backing store,
-/// which is left untouched (DDL-6zn.7). Clears phase1 residue (gh#30).
+/// Bulk undo: legacy paths are restored as copies of the .ddl/ backing
+/// store, which is left untouched (DDL-6zn.7). Clears phase1 residue
+/// (gh#30). Still the way out of a phase-1 symlink farm (task 4.9: the
+/// farm is gone, the undo stays).
 fn migrate_undo(ddl_dir: DdlDir, args: &crate::cli::Args) -> Result<()> {
     let restored = ddl_dir.unmigrate_all()?;
     if restored.is_empty() {
@@ -17,12 +33,12 @@ fn migrate_undo(ddl_dir: DdlDir, args: &crate::cli::Args) -> Result<()> {
     }
     for (tool_name, legacy_path) in &restored {
         if !args.is_json() {
-            println!("  Restoring {}...", tool_name);
+            println!("  Restoring {tool_name}...");
         }
         output::print_install_result(
             true,
             tool_name,
-            &format!("{} restored to {}", tool_name, legacy_path.display()),
+            &format!("{tool_name} restored to {}", legacy_path.display()),
             args.is_json(),
         );
     }
@@ -34,165 +50,101 @@ fn migrate_undo(ddl_dir: DdlDir, args: &crate::cli::Args) -> Result<()> {
     Ok(())
 }
 
-/// Migrate one legacy config unless its path is git-tracked (safety guard,
-/// gh#30: git does not follow symlinks, so replacing a tracked path with one
-/// makes every tracked file under it vanish from the repo). Returns true
-/// when the tool was skipped because it is tracked.
-fn migrate_one(
-    ddl_dir: &mut DdlDir,
-    tool_name: &str,
-    legacy_path: &std::path::Path,
-    tracked: bool,
-    args: &crate::cli::Args,
-) -> Result<bool> {
-    if tracked {
-        if !args.is_json() {
+/// The git repository root for the relocation, or the cwd when there is
+/// none (no-git dirs keep the landed root-gitignore cleanup behavior).
+fn relocation_root() -> std::path::PathBuf {
+    crate::diagnostics::find_git_root(Path::new("."))
+        .unwrap_or_else(|| std::path::PathBuf::from("."))
+}
+
+/// Print the full relocation report and the revert recipe.
+fn print_relocation(outcome: &crate::dot_ddl::RelocationOutcome) {
+    for line in &outcome.gitignore_removed {
+        println!("  removed {line:?} from .gitignore — .ddl/.gitignore owns this split now");
+    }
+    for (tool, legacy, dest) in &outcome.moved {
+        println!("Relocated {tool}: {legacy}/ -> {dest}/");
+    }
+    for (subject, reason) in &outcome.skipped {
+        println!("  skipped {subject}: {reason}");
+    }
+    match &outcome.pins {
+        crate::dot_ddl::PinReport::Absent => {}
+        crate::dot_ddl::PinReport::Retired => {
+            println!("  removed versions.ddl.toml — .ddl/tools.toml is the tracked pin source now");
+        }
+        crate::dot_ddl::PinReport::KeptNoDeclaration => {
+            println!("  kept versions.ddl.toml — no .ddl/tools.toml to compare its pins against");
+        }
+        crate::dot_ddl::PinReport::KeptDifferent(tools) => {
             println!(
-                "  Skipping {}: {} is git-tracked — symlinking it would break the repo for other clones. To migrate anyway, untrack it first (git rm -r --cached {}) and commit.",
-                tool_name,
-                legacy_path.display(),
-                legacy_path.display()
+                "  kept versions.ddl.toml — pinned versions differ from .ddl/tools.toml for: {} \
+                 (update one side; ddl never guesses which pin is right)",
+                tools.join(", ")
             );
         }
-        return Ok(true);
     }
-    if !args.is_json() {
+    if let Some(hooks) = &outcome.hooks {
+        let from = hooks.from.as_deref().unwrap_or("(unset)");
+        println!("core.hooksPath: {from} -> {}", hooks.to);
+    }
+    if !outcome.references.is_empty() {
+        println!("Tracked files still mention moved legacy paths (listed, not rewritten):");
+        for file in &outcome.references {
+            println!("  - {file}");
+        }
+    }
+    if outcome.moved.is_empty() && matches!(outcome.pins, crate::dot_ddl::PinReport::Absent) {
+        println!("Nothing to relocate. Every eligible tool's state is already under .ddl/.");
+        return;
+    }
+    if let Some(sha) = &outcome.commit {
         println!(
-            "  Migrating {} from {}...",
-            tool_name,
-            legacy_path.display()
+            "Created {sha} chore(ddl): relocate tool state into .ddl/ — one commit, pure \
+             rename diff."
         );
-    }
-    ddl_dir.migrate_tool(tool_name, legacy_path)?;
-    output::print_install_result(
-        true,
-        tool_name,
-        &format!(
-            "{} migrated to {}",
-            tool_name,
-            ddl_dir.tool_path(tool_name).display()
-        ),
-        args.is_json(),
-    );
-    Ok(false)
-}
-
-/// Forward migration: move legacy configs under .ddl/ and stamp phase1.
-/// Forward migration: move legacy configs under .ddl/ and stamp phase1.
-fn migrate_forward(ddl_dir: DdlDir, args: &crate::cli::Args) -> Result<()> {
-    let legacy_configs = ddl_dir.detect_legacy_configs();
-    if legacy_configs.is_empty() {
-        output::print_success(
-            "No legacy configs found. Nothing to migrate.",
-            args.is_json(),
-        );
-        return Ok(());
-    }
-
-    if !args.is_json() {
-        println!("Phase 1 migration — moving configs under .ddl/...");
-    }
-
-    let mut ddl_dir = ddl_dir;
-    let all_tracked = migrate_all_configs(&mut ddl_dir, &legacy_configs, args)?;
-    if all_tracked {
-        output::print_success(
-            "All legacy configs are git-tracked — nothing migrated. Untrack them first if you want them under .ddl/.",
-            args.is_json(),
-        );
-        return Ok(());
-    }
-
-    ddl_dir.manifest.migration_state = "phase1".to_string();
-    ddl_dir.save_manifest()?;
-
-    if !args.is_json() {
-        println!();
-        println!("Done. All configs are now under .ddl/.");
-        println!("Run `ddl migrate --undo` to restore the previous layout.");
-    }
-
-    Ok(())
-}
-
-/// Migrate each legacy config, skipping git-tracked paths (gh#30 guard).
-/// Returns true when every config was skipped as tracked.
-fn migrate_all_configs(
-    ddl_dir: &mut DdlDir,
-    legacy_configs: &[(&'static str, std::path::PathBuf)],
-    args: &crate::cli::Args,
-) -> Result<bool> {
-    // One batched git query for the whole set, not one spawn per config.
-    let paths: Vec<&std::path::Path> = legacy_configs.iter().map(|(_, p)| p.as_path()).collect();
-    let tracked_paths = crate::dot_ddl::tracked_among(&paths);
-    let mut skipped_tracked = 0usize;
-    for (tool_name, legacy_path) in legacy_configs {
-        // `tracked_paths` lists tracked files, so a directory config counts
-        // as tracked when any tracked file lies under it.
-        let tracked = tracked_paths.iter().any(|t| {
-            let t = std::path::Path::new(t);
-            t == *legacy_path || t.starts_with(legacy_path)
-        });
-        if migrate_one(ddl_dir, tool_name, legacy_path, tracked, args)? {
-            skipped_tracked += 1;
+        println!("To undo: git revert {sha}");
+        if let Some(hooks) = &outcome.hooks {
+            println!("  then: git config core.hooksPath {}", hooks.legacy_reset);
         }
+        println!(
+            "  machine-local state under .ddl/ is ignored — move it back by hand if you need it"
+        );
+        println!("Other clones: run `ddl migrate --local` after pulling this commit.");
     }
-    Ok(skipped_tracked == legacy_configs.len())
 }
 
-/// Root `.gitignore` lines ddl wrote in earlier releases: the `.ddl/` data
-/// entries (former `dot_ddl::GITIGNORE_ENTRIES`, comment line included) and
-/// the beads tracked-export negation block written by
-/// `ensure_gitignore_tool_dirs` (comment line included). Both blocks are
-/// retired: `.ddl/.gitignore` now owns the machine-local split, and the
-/// beads negation belongs to the relocation (dot-ddl § Legacy root entries
-/// removed).
-pub(crate) const LEGACY_ROOT_GITIGNORE_LINES: &[&str] = &[
-    "# dulce-de-leche — data files (do not commit)",
-    ".ddl/**/*.db",
-    ".ddl/**/store/",
-    ".ddl/install-log.json",
-    ".ddl/doctor-cache.json",
-    ".ddl/compatibility-cache.json",
-    ".ddl/e2e/",
-    "# ddl: tracked beads export negates the global ignore (DDL-9kz.2)",
-    "!.beads/",
-    ".beads/embeddeddolt/",
-];
-
-/// Remove ddl-written root `.gitignore` lines (spec: Legacy root entries
-/// removed), reporting each removal. Every other line is preserved
-/// byte-for-byte; a missing root `.gitignore` is a no-op.
-fn remove_legacy_gitignore_entries(args: &crate::cli::Args) -> Result<()> {
-    let path = std::path::Path::new(".gitignore");
-    let Ok(contents) = std::fs::read_to_string(path) else {
-        return Ok(());
-    };
-    let (kept, removed): (Vec<&str>, Vec<&str>) = contents
-        .lines()
-        .partition(|line| !LEGACY_ROOT_GITIGNORE_LINES.contains(&line.trim()));
-    if removed.is_empty() {
-        return Ok(());
-    }
-    let mut out = kept.join("\n");
-    if contents.ends_with('\n') && !out.is_empty() {
-        out.push('\n');
-    }
-    std::fs::write(path, out).map_err(DdlError::Io)?;
-    for line in &removed {
-        if !args.is_json() {
-            println!("  removed {line:?} from .gitignore — .ddl/.gitignore owns this split now");
-        }
-    }
-    Ok(())
-}
-
-pub fn cmd_migrate(undo: bool, args: &crate::cli::Args) -> Result<()> {
-    let ddl_dir = DdlDir::find_or_create()?;
+pub fn cmd_migrate(undo: bool, local: bool, args: &crate::cli::Args) -> Result<()> {
     if undo {
-        migrate_undo(ddl_dir, args)
-    } else {
-        remove_legacy_gitignore_entries(args)?;
-        migrate_forward(ddl_dir, args)
+        let ddl_dir = DdlDir::find_or_create()?;
+        return migrate_undo(ddl_dir, args);
     }
+    let root = relocation_root();
+    if local {
+        let outcome = crate::dot_ddl::relocate_local(&root)?;
+        for (tool, legacy, dest) in &outcome.moved {
+            println!("Relocated {tool}: {legacy}/ -> {dest}/");
+        }
+        if let Some(hooks) = &outcome.hooks {
+            let from = hooks.from.as_deref().unwrap_or("(unset)");
+            println!("core.hooksPath: {from} -> {}", hooks.to);
+        }
+        if outcome.moved.is_empty() && outcome.refused.is_empty() {
+            println!("Nothing to relocate locally. No machine-local state is left behind.");
+            return Ok(());
+        }
+        if !outcome.refused.is_empty() {
+            let details: Vec<String> = outcome
+                .refused
+                .iter()
+                .map(|(tool, reason)| format!("{tool}: {reason}"))
+                .collect();
+            return Err(DdlError::Other(details.join("\n")));
+        }
+        println!("Done. This clone is caught up with the relocation commit.");
+        return Ok(());
+    }
+    let outcome = crate::dot_ddl::relocate(&root)?;
+    print_relocation(&outcome);
+    Ok(())
 }

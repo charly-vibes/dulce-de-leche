@@ -1,0 +1,9 @@
+id = "upgrade-all-tools"
+description = "when user runs ddl upgrade, the nearest environment moves to the fleet pins: the upgraded tool's declaration and lock are rewritten with the verified digest, already-pinned tools are reported up to date, and a second run changes and fetches nothing"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "env_upgrade_all_tools_moves_locks_to_pins", timeout_seconds = 120 }]

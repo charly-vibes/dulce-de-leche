@@ -93,3 +93,27 @@ jobs:
         with:
           name: ddl-linux-amd64
           path: target/release/ddl
+
+  # DDL-5e98.1.5 (tasks 3.7, design D2/Risks): shims and the tool store
+  # must work on Windows — `.exe` hardlinks with copy fallback, the store
+  # under %LOCALAPPDATA%\ddl. The two suites carry the Windows-facing
+  # coverage; the full pipeline stays on the ubuntu job.
+  windows:
+    name: Windows shim & store suites
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+
+      - name: Run the shim and store suites
+        run: cargo test --test shim_resolution --test tool_store

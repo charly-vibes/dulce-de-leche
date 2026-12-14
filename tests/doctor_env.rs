@@ -13,7 +13,7 @@ mod common;
 use assert_cmd::Command;
 use dulce_de_leche::platform::{Arch, Os};
 use serde_json::Value;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 const CMD_TIMEOUT: Duration = Duration::from_secs(120);
@@ -376,6 +376,199 @@ fn ignore_lock_without_a_rule_stays_clean() {
         findings.iter().all(|f| f["level"] != "fail"),
         "no rule present — the check must not fail, got: {findings:?}"
     );
+}
+
+/// A PATH front for a doctor/init child: `front` directories lead, then
+/// the fixture's stub-cargo bin, then the inherited PATH.
+fn path_with_front(fixture_bin: &Path, front: &[PathBuf]) -> std::ffi::OsString {
+    std::env::join_paths(
+        front
+            .iter()
+            .cloned()
+            .chain([fixture_bin.to_path_buf()])
+            .chain(std::env::split_paths(
+                &std::env::var_os("PATH").unwrap_or_default(),
+            )),
+    )
+    .unwrap()
+}
+
+/// A doctor run with `front` directories leading PATH (the shadowing
+/// fixtures control PATH order; the env stubs stay behind).
+fn ddl_doctor_path(f: &Fixture, front: &[PathBuf], home: &Path) -> Command {
+    let mut cmd = Command::cargo_bin("ddl").unwrap();
+    common::clean_git_env(&mut cmd);
+    cmd.current_dir(f.repo.path())
+        .env("DDL_HOME", f.home.path())
+        .env("PATH", path_with_front(f.bin.path(), front))
+        .env("SHELL", "/bin/bash")
+        .env("HOME", home)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .args(["doctor", "--json"])
+        .timeout(CMD_TIMEOUT);
+    cmd
+}
+
+/// The `ddl.repo.path` findings of one doctor run.
+fn path_findings(cmd: &mut Command) -> Vec<Value> {
+    repo_checks(cmd)
+        .into_iter()
+        .filter(|i| i["check"] == "ddl.repo.path")
+        .collect()
+}
+
+/// health / Shadowing directory ahead of shims: a PATH directory holding a
+/// managed tool binary ahead of the shims directory fails doctor, naming
+/// both directories and the line to add to the shell profile.
+#[test]
+fn path_shadowing_directory_ahead_of_shims_fails_naming_both_directories() {
+    let f = fixture();
+    let shadow = tempfile::tempdir().unwrap();
+    let stub = shadow.path().join("pretender");
+    std::fs::write(&stub, "#!/bin/sh\nexit 0\n").unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let shims = f.home.path().join("shims");
+    std::fs::create_dir_all(&shims).unwrap();
+    let front = [shadow.path().to_path_buf(), shims.clone()];
+
+    let findings = path_findings(&mut ddl_doctor_path(&f, &front, home.path()));
+    assert_eq!(findings.len(), 1, "one fail finding expected: {findings:?}");
+    assert_eq!(findings[0]["level"], "fail");
+    let detail = findings[0]["detail"].as_str().unwrap();
+    assert!(
+        detail.contains(shadow.path().to_str().unwrap())
+            && detail.contains(shims.to_str().unwrap()),
+        "the failure names both directories: {detail}"
+    );
+    let fix = findings[0]["fix"].as_str().unwrap_or("");
+    let expected = format!("export PATH=\"{}:$PATH\"", shims.display());
+    assert!(
+        fix.contains(&expected),
+        "the fix carries the exact PATH line: {fix}"
+    );
+
+    ddl_doctor_path(&f, &front, home.path())
+        .args(["--strict"])
+        .assert()
+        .failure();
+}
+
+/// Control: with the shims directory leading every tool directory on PATH
+/// the precedence check stays silent — it targets shadowing, not the mere
+/// presence of managed binaries.
+#[test]
+fn path_shims_leading_every_tool_directory_stays_quiet() {
+    let f = fixture();
+    let shadow = tempfile::tempdir().unwrap();
+    let stub = shadow.path().join("pretender");
+    std::fs::write(&stub, "#!/bin/sh\nexit 0\n").unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let shims = f.home.path().join("shims");
+    std::fs::create_dir_all(&shims).unwrap();
+    let front = [shims.clone(), shadow.path().to_path_buf()];
+
+    let findings = path_findings(&mut ddl_doctor_path(&f, &front, home.path()));
+    assert!(
+        findings.iter().all(|i| i["level"] != "fail"),
+        "shims first — the check must not fail, got: {findings:?}"
+    );
+}
+
+/// health / Init offers the profile line: `ddl init --yes` appends the
+/// exact PATH line for the detected shell idempotently — one fixture per
+/// shell (bash, zsh, fish, PowerShell).
+#[test]
+fn path_init_appends_the_profile_line_idempotently_for_every_shell() {
+    /// The POSIX `export PATH=` line (bash and zsh share it).
+    fn export_line(shims: &Path) -> String {
+        format!("export PATH=\"{}:$PATH\"", shims.display())
+    }
+    struct ShellFixture {
+        env_shell: &'static str,
+        profile: &'static str,
+        line_of: fn(&Path) -> String,
+    }
+    let shells = [
+        ShellFixture {
+            env_shell: "/bin/bash",
+            profile: ".bashrc",
+            line_of: export_line,
+        },
+        ShellFixture {
+            env_shell: "/usr/bin/zsh",
+            profile: ".zshrc",
+            line_of: export_line,
+        },
+        ShellFixture {
+            env_shell: "/usr/bin/fish",
+            profile: ".config/fish/config.fish",
+            line_of: |shims: &Path| format!("fish_add_path --prepend \"{}\"", shims.display()),
+        },
+        ShellFixture {
+            env_shell: "/usr/bin/pwsh",
+            profile: "Documents/PowerShell/Microsoft.PowerShell_profile.ps1",
+            line_of: |shims: &Path| format!("$env:PATH = \"{};$env:PATH\"", shims.display()),
+        },
+    ];
+    for sh in &shells {
+        let home = tempfile::tempdir().unwrap();
+        let cwd = tempfile::tempdir().unwrap();
+        let ddl_home = home.path().join(".ddl-home");
+        let shims = ddl_home.join("shims");
+        std::fs::create_dir_all(&shims).unwrap();
+
+        let run_init = |home: &Path, cwd: &Path| {
+            let mut cmd = Command::cargo_bin("ddl").unwrap();
+            common::clean_git_env(&mut cmd);
+            cmd.current_dir(cwd)
+                .env("DDL_HOME", &ddl_home)
+                .env("SHELL", sh.env_shell)
+                .env("HOME", home)
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .env("GIT_CONFIG_SYSTEM", "/dev/null")
+                .args([
+                    "init",
+                    "--human",
+                    "--yes",
+                    "--no-install",
+                    "--tools",
+                    "kaya",
+                ])
+                .timeout(CMD_TIMEOUT);
+            cmd.output().unwrap()
+        };
+        let profile = home.path().join(sh.profile);
+        let expected = (sh.line_of)(&shims);
+
+        let first = run_init(home.path(), cwd.path());
+        let stdout = String::from_utf8_lossy(&first.stdout);
+        assert!(
+            stdout.contains(&expected),
+            "{}: init must print the exact PATH line, got: {stdout}",
+            sh.env_shell
+        );
+        let text = std::fs::read_to_string(&profile).unwrap_or_default();
+        assert_eq!(
+            text.matches(&expected).count(),
+            1,
+            "{}: --yes appends the line to the profile once, got: {text}",
+            sh.env_shell
+        );
+
+        run_init(home.path(), cwd.path());
+        let text = std::fs::read_to_string(&profile).unwrap_or_default();
+        assert_eq!(
+            text.matches(&expected).count(),
+            1,
+            "{}: re-running init must stay idempotent, got: {text}",
+            sh.env_shell
+        );
+    }
 }
 
 /// version-management / health Divergence reported (undeclared): the

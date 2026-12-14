@@ -234,6 +234,7 @@ pub(crate) fn register_repo_checks(runner: &mut genesis::doctor::DoctorRunner) {
     // executable as locked — store presence, Unverified-build listing,
     // local-checkout installs, fleet-lockstep divergence.
     runner.register(Box::new(crate::diagnostics::RepoEnvCheck));
+    runner.register(Box::new(crate::diagnostics::ShimPathCheck));
     runner.register(Box::new(RepoBeadsExportCheck));
     runner.register(Box::new(RepoBeadsValidationCheck));
     // EGRP G10 measurement (DDL-8e1k): advisory, rides on the export

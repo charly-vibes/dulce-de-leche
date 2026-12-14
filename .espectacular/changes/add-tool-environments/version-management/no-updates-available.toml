@@ -1,0 +1,9 @@
+id = "no-updates-available"
+description = "when user runs ddl upgrade and all tools are at their resolved versions, ddl reports All tools are up to date and exits 0 without writing"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "env_no_updates_available_reports_up_to_date", timeout_seconds = 120 }]

@@ -253,7 +253,9 @@ pub fn ensure_session_protocol_block(repo_root: &Path) -> Result<SessionProtocol
         .then(|| std::fs::read_to_string(&path))
         .transpose()
         .map_err(DdlError::Io)?;
-    let block = crate::session_protocol_block();
+    // The ritual follows the repository's relocation state (task 6.2):
+    // `.ddl/beads/` present renders the relocated tracker paths.
+    let block = crate::session_protocol_block_for(repo_root);
 
     if let Some((text, begin, end_idx)) = find_session_span(existing.as_deref()) {
         let end = "<!-- SESSION-PROTOCOL:END -->";
@@ -560,6 +562,142 @@ pub fn run_tool_init(tool: &Tool, verbose: bool, non_interactive: bool) -> Resul
     } else {
         Err(init_exit_code_error(tool.name, &output))
     }
+}
+
+/// The shells `ddl init` wires PATH for (DDL-5e98.1.18, spec
+/// tool-environments § Shim PATH Precedence).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shell {
+    Bash,
+    Zsh,
+    Fish,
+    PowerShell,
+}
+
+/// The shell whose profile receives PATH lines: `$SHELL` on unix (the
+/// basename decides), PowerShell always on Windows, and a `.zshrc`-exists
+/// fallback when `$SHELL` is unset or unrecognized.
+pub fn detect_shell() -> Shell {
+    if cfg!(windows) {
+        return Shell::PowerShell;
+    }
+    if let Ok(shell) = std::env::var("SHELL") {
+        let base = shell.rsplit('/').next().unwrap_or(&shell);
+        if base.contains("zsh") {
+            return Shell::Zsh;
+        }
+        if base.contains("fish") {
+            return Shell::Fish;
+        }
+        if base.contains("pwsh") || base.contains("powershell") {
+            return Shell::PowerShell;
+        }
+        if base.contains("bash") {
+            return Shell::Bash;
+        }
+    }
+    if dirs::home_dir().is_some_and(|h| h.join(".zshrc").exists()) {
+        Shell::Zsh
+    } else {
+        Shell::Bash
+    }
+}
+
+/// The shell's profile file, anchored on the home directory (bash/zsh rc,
+/// fish config, PowerShell `$PROFILE`).
+pub fn profile_path(shell: Shell) -> Option<PathBuf> {
+    let home = dirs::home_dir()?;
+    Some(match shell {
+        Shell::Bash => home.join(".bashrc"),
+        Shell::Zsh => home.join(".zshrc"),
+        Shell::Fish => home.join(".config").join("fish").join("config.fish"),
+        Shell::PowerShell => home
+            .join("Documents")
+            .join("PowerShell")
+            .join("Microsoft.PowerShell_profile.ps1"),
+    })
+}
+
+/// The exact PATH line that puts `dir` ahead of every other tool directory
+/// on PATH — the line doctor names and `ddl init --yes` appends.
+pub fn path_line(shell: Shell, dir: &Path) -> String {
+    let dir = dir.to_string_lossy();
+    match shell {
+        Shell::Bash | Shell::Zsh => format!("export PATH=\"{dir}:$PATH\""),
+        Shell::Fish => format!("fish_add_path --prepend \"{dir}\""),
+        Shell::PowerShell => format!("$env:PATH = \"{dir};$env:PATH\""),
+    }
+}
+
+/// Shim PATH precedence at init time (DDL-5e98.1.18): whenever the shims
+/// directory does not lead the tool directories on PATH, print the exact
+/// PATH line for the detected shell (human output) — and with `--yes`,
+/// append it to the shell's profile idempotently in every output mode, so
+/// a non-interactive `ddl init --yes` still wires the profile. The append
+/// only fires once the shims directory exists, so a profile line never
+/// points at a directory that is not there yet.
+pub fn ensure_shims_lead_path(args: &crate::cli::Args) -> Result<()> {
+    let Ok(home) = crate::store::ddl_home() else {
+        return Ok(());
+    };
+    let shims = crate::store::shims_dir(&home);
+    let shadow = crate::platform::first_shim_shadow(&shims);
+    let on_path = std::env::var_os("PATH")
+        .is_some_and(|paths| std::env::split_paths(&paths).any(|dir| dir == shims));
+    if shadow.is_none() && on_path {
+        return Ok(());
+    }
+    let shell = detect_shell();
+    let line = path_line(shell, &shims);
+    if !args.is_json() {
+        match &shadow {
+            Some(dir) => println!(
+                "  ⚠ {} holds managed tools ahead of the shims directory {} — \
+                 bare tool calls resolve the stray binary, not the locked one",
+                dir.display(),
+                shims.display()
+            ),
+            None => println!(
+                "  ⚠ the shims directory {} is not on PATH — managed tools \
+                 resolve without the lock",
+                shims.display()
+            ),
+        }
+        println!("     add: {line}");
+    }
+    if args.yes
+        && shims.is_dir()
+        && let Some(profile) = profile_path(shell)
+    {
+        append_profile_line(&profile, &line)?;
+        if !args.is_json() {
+            println!("  ✓ PATH line added to {}", profile.display());
+        }
+    }
+    Ok(())
+}
+
+/// Append `line` to the shell profile, creating the file (and its parent
+/// directories) when absent, and leaving a profile that already carries
+/// the line byte-identical.
+fn append_profile_line(profile: &Path, line: &str) -> Result<()> {
+    if let Some(parent) = profile.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let existing = std::fs::read_to_string(profile).unwrap_or_default();
+    if existing.lines().any(|l| l.trim() == line) {
+        return Ok(());
+    }
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(profile)?;
+    if !existing.is_empty() && !existing.ends_with('\n') {
+        writeln!(file)?;
+    }
+    writeln!(file, "{line}")?;
+    Ok(())
 }
 
 pub(crate) fn ensure_on_path(dir: &Path, platform: &Platform) -> Result<()> {

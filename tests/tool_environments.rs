@@ -9,8 +9,117 @@ use assert_cmd::Command;
 use dulce_de_leche::dot_ddl::ToolsLock;
 use dulce_de_leche::platform::{Arch, Os, Platform};
 use predicates::prelude::*;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::process::Output;
+use std::time::Duration;
 use tempfile::TempDir;
+
+const CMD_TIMEOUT: Duration = Duration::from_secs(120);
+
+/// A digest-shaped sha256 fixture (64 hex chars).
+const SHA: &str = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+
+/// A repository tempdir plus a temp DDL_HOME: the store, the global
+/// default environment and the pins cache all stay inside the fixture.
+struct EnvFixture {
+    repo: TempDir,
+    plain: TempDir,
+    home: TempDir,
+}
+
+fn env_fixture() -> EnvFixture {
+    EnvFixture {
+        repo: tempfile::tempdir().unwrap(),
+        plain: tempfile::tempdir().unwrap(),
+        home: tempfile::tempdir().unwrap(),
+    }
+}
+
+impl EnvFixture {
+    fn pins(&self, pins: &[(&str, &str)]) {
+        let mut text = String::from("[tools]\n");
+        for (name, version) in pins {
+            text.push_str(&format!("{name} = \"{version}\"\n"));
+        }
+        std::fs::write(self.home.path().join("fleet-pins-cache.toml"), text).unwrap();
+    }
+}
+
+/// Run the real ddl binary in `dir`: hermetic PATH (no fleet tool on PATH —
+/// the fast PATH-installed probe must never fire), fixture DDL_HOME, the
+/// release mirror pointed at a closed port so any unexpected fetch fails
+/// fast, and the given extra environment.
+fn env_cmd(dir: &Path, fx: &EnvFixture) -> Command {
+    let mut cmd = Command::cargo_bin("ddl").unwrap();
+    let path = std::env::join_paths([PathBuf::from("/usr/bin"), PathBuf::from("/bin")]).unwrap();
+    cmd.env("PATH", path)
+        .env("DDL_HOME", fx.home.path())
+        .env("DDL_RELEASE_MIRROR", "http://127.0.0.1:1")
+        .current_dir(dir)
+        .timeout(CMD_TIMEOUT);
+    cmd
+}
+
+/// Run `cmd`, returning its exit status and combined stdout+stderr text.
+fn run(cmd: &mut Command) -> (Output, String) {
+    let output = cmd.output().unwrap();
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    (output, text)
+}
+
+/// The store entry path for `(tool, version)` on this machine's target.
+fn env_entry_path(fx: &EnvFixture, tool: &str, version: &str) -> PathBuf {
+    let target = Platform::detect().unwrap();
+    fx.home
+        .path()
+        .join("store")
+        .join(tool)
+        .join(version)
+        .join(format!("{}-{}", target.os.as_str(), target.arch.as_str()))
+}
+
+/// Materialize a store entry the way the store writes it: `identity.json`
+/// beside `bin/`, carrying the verified archive digest. An upgrade stores
+/// the new version for every locked target, so a test seeding a pinned
+/// version seeds every release target.
+fn seed_env_entry(fx: &EnvFixture, tool: &str, version: &str, sha256: Option<&str>) {
+    for (os, arch) in [
+        ("darwin", "amd64"),
+        ("darwin", "arm64"),
+        ("linux", "amd64"),
+        ("linux", "arm64"),
+        ("windows", "amd64"),
+        ("windows", "arm64"),
+    ] {
+        let entry = fx
+            .home
+            .path()
+            .join("store")
+            .join(tool)
+            .join(version)
+            .join(format!("{os}-{arch}"));
+        std::fs::create_dir_all(entry.join("bin")).unwrap();
+        let mut identity = serde_json::json!({
+            "tool": tool,
+            "version": version,
+            "target": format!("{os}-{arch}"),
+            "source": format!("https://fixture.invalid/{tool}.tar.gz"),
+            "verification": "verified",
+        });
+        if let Some(sha256) = sha256 {
+            identity["sha256"] = serde_json::json!(sha256);
+        }
+        std::fs::write(
+            entry.join("identity.json"),
+            serde_json::to_string_pretty(&identity).unwrap(),
+        )
+        .unwrap();
+    }
+}
 
 fn sync_in(dir: &Path) -> Command {
     let mut cmd = Command::cargo_bin("ddl").unwrap();
@@ -291,5 +400,227 @@ fn legacy_pins_imported() {
     assert!(
         written.contains("ddl = \"0.13.0\""),
         "crate names normalize to registry names, got: {written}"
+    );
+}
+
+// === Install (DDL-5e98.1.8, bootstrap § Install Command) ====================
+
+/// Scenario: Install unknown tool
+/// WHEN user runs `ddl install unknown-tool`
+/// THEN the system displays a "did you mean" suggestion if a similar tool
+/// name exists and exits with code 2, before touching any environment.
+#[test]
+fn env_install_unknown_tool_exits_two_with_suggestion() {
+    let fx = env_fixture();
+    let (out, text) = run(env_cmd(fx.plain.path(), &fx).args(["install", "waii"]));
+    assert_eq!(out.status.code(), Some(2), "unknown tool exits 2: {text}");
+    assert!(
+        text.contains("Did you mean") && text.contains("wai"),
+        "the rejection suggests the closest tool: {text}"
+    );
+    assert!(
+        !fx.plain.path().join(".ddl").exists(),
+        "a rejected install writes no environment"
+    );
+}
+
+/// Scenario: Explicit global target (tool-environments § Global Default
+/// Environment). WHEN user runs `ddl install --global wai` from any
+/// directory THEN ddl changes only the global default environment's
+/// declaration and lock — the repository's declaration stays untouched and
+/// no repository lock appears.
+#[test]
+fn env_explicit_global_target_changes_only_global_env() {
+    let fx = env_fixture();
+    fx.pins(&[("wai", "2026.12.2")]);
+    seed_env_entry(&fx, "wai", "2026.12.2", Some(SHA));
+    write_ddl_tools(fx.repo.path(), "[tools]\nwai = \"2026.11.17\"\n");
+    let decl_before = std::fs::read_to_string(fx.repo.path().join(".ddl/tools.toml")).unwrap();
+
+    let (out, text) = run(env_cmd(fx.repo.path(), &fx).args(["install", "--global", "wai"]));
+    assert!(
+        out.status.success(),
+        "the global install must succeed: {text}"
+    );
+
+    let global_lock = std::fs::read_to_string(fx.home.path().join("tools.lock")).unwrap();
+    assert!(
+        global_lock.contains("version = \"2026.12.2\""),
+        "the global default environment locks the fleet pin: {global_lock}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(fx.repo.path().join(".ddl/tools.toml")).unwrap(),
+        decl_before,
+        "the repository declaration is untouched"
+    );
+    assert!(
+        !fx.repo.path().join(".ddl/tools.lock").exists(),
+        "no repository lock is created for a global install"
+    );
+    assert!(
+        env_entry_path(&fx, "wai", "2026.12.2")
+            .join("identity.json")
+            .is_file(),
+        "the global pin's store entry is ensured"
+    );
+    assert!(
+        !fx.home
+            .path()
+            .join("store")
+            .join("wai")
+            .join("2026.11.17")
+            .exists(),
+        "the repository's version is not installed"
+    );
+
+    // The same run from outside any repository is a no-op on the same state.
+    let (out, text) = run(env_cmd(fx.plain.path(), &fx).args(["install", "--global", "wai"]));
+    assert!(out.status.success(), "the repeat must succeed: {text}");
+    assert_eq!(
+        std::fs::read_to_string(fx.home.path().join("tools.lock")).unwrap(),
+        global_lock,
+        "the global lock is byte-identical after a repeat"
+    );
+}
+
+// === Upgrade (DDL-5e98.1.16, version-management § Upgrade Command) ==========
+
+/// Scenario: No updates available. WHEN user runs `ddl upgrade` and all
+/// tools are at their resolved versions THEN the system reports "All tools
+/// are up to date" and exits with code 0, writing nothing.
+#[test]
+fn env_no_updates_available_reports_up_to_date() {
+    let fx = env_fixture();
+    fx.pins(&[("wai", "2026.11.17")]);
+    write_ddl_tools(fx.repo.path(), "[tools]\nwai = \"2026.11.17\"\n");
+    let (out, text) = run(env_cmd(fx.repo.path(), &fx).args(["sync"]));
+    assert!(out.status.success(), "sync must succeed: {text}");
+    seed_env_entry(&fx, "wai", "2026.11.17", Some(SHA));
+    let (lock_before, decl_before) = (
+        std::fs::read(fx.repo.path().join(".ddl/tools.lock")).unwrap(),
+        std::fs::read(fx.repo.path().join(".ddl/tools.toml")).unwrap(),
+    );
+
+    let (out, text) = run(env_cmd(fx.repo.path(), &fx).args(["upgrade"]));
+    assert!(out.status.success(), "upgrade must succeed: {text}");
+    assert!(
+        text.contains("All tools are up to date"),
+        "an all-pinned environment reports it: {text}"
+    );
+    assert_eq!(
+        std::fs::read(fx.repo.path().join(".ddl/tools.lock")).unwrap(),
+        lock_before,
+        "the lock is untouched"
+    );
+    assert_eq!(
+        std::fs::read(fx.repo.path().join(".ddl/tools.toml")).unwrap(),
+        decl_before,
+        "the declaration is untouched"
+    );
+}
+
+/// Scenario: Upgrade single tool. WHEN user runs `ddl upgrade wai` THEN the
+/// system upgrades only the specified tool's lock entry and store entry —
+/// pretender stays exactly where it is.
+#[test]
+fn env_upgrade_single_tool_moves_only_that_tool() {
+    let fx = env_fixture();
+    fx.pins(&[("wai", "2026.12.2"), ("pretender", "0.12.0")]);
+    write_ddl_tools(
+        fx.repo.path(),
+        "[tools]\npretender = \"0.12.0\"\nwai = \"2026.11.17\"\n",
+    );
+    let (out, text) = run(env_cmd(fx.repo.path(), &fx).args(["sync"]));
+    assert!(out.status.success(), "sync must succeed: {text}");
+    seed_env_entry(&fx, "wai", "2026.12.2", Some(SHA));
+    seed_env_entry(&fx, "pretender", "0.12.0", None);
+    let lock_before = std::fs::read_to_string(fx.repo.path().join(".ddl/tools.lock")).unwrap();
+
+    let (out, text) = run(env_cmd(fx.repo.path(), &fx).args(["upgrade", "wai"]));
+    assert!(out.status.success(), "upgrade must succeed: {text}");
+    assert!(
+        text.contains("2026.12.2"),
+        "the upgrade reports wai's new version: {text}"
+    );
+
+    let decl = std::fs::read_to_string(fx.repo.path().join(".ddl/tools.toml")).unwrap();
+    assert!(
+        decl.contains("wai = \"2026.12.2\""),
+        "wai's declaration moved to the pin: {decl}"
+    );
+    let lock = std::fs::read_to_string(fx.repo.path().join(".ddl/tools.lock")).unwrap();
+    assert!(
+        lock.contains("version = \"2026.12.2\""),
+        "wai's lock entry moved to the pin: {lock}"
+    );
+    assert!(
+        env_entry_path(&fx, "wai", "2026.12.2")
+            .join("identity.json")
+            .is_file(),
+        "wai's store entry is ensured"
+    );
+    let pretender_before = lock_before
+        .split("[tools.pretender]")
+        .nth(1)
+        .unwrap()
+        .split("[tools.")
+        .next()
+        .unwrap();
+    let pretender_after = lock
+        .split("[tools.pretender]")
+        .nth(1)
+        .unwrap()
+        .split("[tools.")
+        .next()
+        .unwrap();
+    assert_eq!(
+        pretender_after, pretender_before,
+        "pretender's lock entry is carried over verbatim"
+    );
+    assert!(
+        decl.contains("pretender = \"0.12.0\""),
+        "pretender's declaration is untouched: {decl}"
+    );
+}
+
+/// Scenario: Upgrade requires network. WHEN user runs `ddl upgrade` and
+/// network is unavailable THEN the system reports "⚠ Network unavailable —
+/// cannot upgrade", suggests `ddl version`, and exits with code 1, leaving
+/// the environment untouched.
+#[test]
+fn env_upgrade_requires_network_reports_unavailable() {
+    let fx = env_fixture();
+    fx.pins(&[("wai", "2026.12.2")]);
+    write_ddl_tools(fx.repo.path(), "[tools]\nwai = \"2026.11.17\"\n");
+    let (out, text) = run(env_cmd(fx.repo.path(), &fx).args(["sync"]));
+    assert!(out.status.success(), "sync must succeed: {text}");
+    let (lock_before, decl_before) = (
+        std::fs::read_to_string(fx.repo.path().join(".ddl/tools.lock")).unwrap(),
+        std::fs::read_to_string(fx.repo.path().join(".ddl/tools.toml")).unwrap(),
+    );
+
+    let (out, text) = run(env_cmd(fx.repo.path(), &fx).args(["upgrade"]));
+    assert_eq!(
+        out.status.code(),
+        Some(1),
+        "network unavailability exits 1: {text}"
+    );
+    assert!(
+        text.contains("Network unavailable"),
+        "the run reports the network: {text}"
+    );
+    assert!(
+        text.contains("ddl version"),
+        "the run suggests ddl version: {text}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(fx.repo.path().join(".ddl/tools.lock")).unwrap(),
+        lock_before,
+        "the lock is unchanged"
+    );
+    assert_eq!(
+        std::fs::read_to_string(fx.repo.path().join(".ddl/tools.toml")).unwrap(),
+        decl_before,
+        "the declaration is unchanged"
     );
 }

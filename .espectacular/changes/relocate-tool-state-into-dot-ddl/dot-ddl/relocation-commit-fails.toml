@@ -1,0 +1,9 @@
+id = "relocation-commit-fails"
+description = "a hook rejecting the relocation commit makes ddl restore core.hooksPath, move every path back, leave the tree unchanged, exit 1 and print the hook output"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "rollback_on_commit_failure_restores_everything", timeout_seconds = 120 }]

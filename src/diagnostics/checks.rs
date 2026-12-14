@@ -35,6 +35,53 @@ impl DoctorCheck for PlatformCheck {
 /// Check that prerequisites are available on PATH.
 pub struct PrerequisitesCheck;
 
+/// PATH precedence (DDL-5e98.1.18, spec tool-environments § Shim PATH
+/// Precedence *Shadowing directory ahead of shims*): a PATH directory
+/// holding a managed tool binary ahead of the shims directory defeats the
+/// lock — doctor fails naming both directories and the exact line to add
+/// to the shell profile. A shims directory absent from PATH entirely is
+/// the not-yet-wired state `ddl init` offers to fix, not a shadowing
+/// defect, so the check stays silent for it.
+pub struct ShimPathCheck;
+
+impl DoctorCheck for ShimPathCheck {
+    fn name(&self) -> &'static str {
+        "ddl.repo.path"
+    }
+    fn description(&self) -> &'static str {
+        "Check the shims directory leads PATH for managed tools"
+    }
+    fn run(
+        &self,
+        _repo_root: &Path,
+    ) -> std::result::Result<Vec<LintResult>, Box<dyn std::error::Error>> {
+        let Ok(home) = crate::store::ddl_home() else {
+            return Ok(vec![]);
+        };
+        let shims = crate::store::shims_dir(&home);
+        let Some(shadow) = crate::platform::first_shim_shadow(&shims) else {
+            return Ok(vec![]);
+        };
+        let shell = crate::installer::detect_shell();
+        let line = crate::installer::path_line(shell, &shims);
+        let fix = match crate::installer::profile_path(shell) {
+            Some(profile) => format!("{line}  # add to {}", profile.display()),
+            None => line,
+        };
+        Ok(vec![LintResult::with_fix(
+            format!(
+                "managed-tool binaries in {} precede the shims directory {} on \
+                 PATH — bare tool calls resolve the stray binary, not the \
+                 locked version",
+                shadow.display(),
+                shims.display()
+            ),
+            Severity::Error,
+            fix,
+        )])
+    }
+}
+
 impl DoctorCheck for PrerequisitesCheck {
     fn name(&self) -> &'static str {
         "ddl.prerequisites"

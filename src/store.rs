@@ -51,6 +51,11 @@ use crate::platform::{Platform, find_tool};
 /// The store directory under the ddl home.
 pub const STORE_DIR: &str = "store";
 
+/// The shims directory under the ddl home (DDL-5e98.1.5, tasks 3.7):
+/// hardlinks — copies where the filesystem refuses links — of the ddl
+/// binary named after each managed tool.
+pub const SHIMS_DIR: &str = "shims";
+
 /// The identity record written into every store entry.
 pub const IDENTITY_FILE: &str = "identity.json";
 
@@ -96,15 +101,55 @@ pub fn store_root(ddl_home: &Path) -> PathBuf {
     ddl_home.join(STORE_DIR)
 }
 
+/// The shims directory under a ddl home.
+pub fn shims_dir(ddl_home: &Path) -> PathBuf {
+    ddl_home.join(SHIMS_DIR)
+}
+
+/// Place the shim for `tool` under `home`: a hardlink of the running ddl
+/// binary named after it in the shims directory, `<tool>.exe` on Windows.
+/// A copy replaces the hardlink where the filesystem refuses links
+/// (network drives, FAT) — shims are never symlinks, so no Windows
+/// junction or POSIX symlink enters the shims directory (tasks 3.7,
+/// design D2). The running binary is the shim itself: a hardlink (or
+/// copy) named `<tool>` dispatches on argv[0] with no second binary
+/// target.
+pub fn install_shim(tool_name: &str) -> Result<PathBuf> {
+    install_shim_at(&ddl_home()?, tool_name, &std::env::current_exe()?)
+}
+
+/// [`install_shim`] against an explicit home and executable — the seam the
+/// tests drive without touching process state.
+pub fn install_shim_at(home: &Path, tool_name: &str, exe: &Path) -> Result<PathBuf> {
+    let dir = shims_dir(home);
+    std::fs::create_dir_all(&dir)?;
+    let dest = dir.join(crate::installer::binary_file_name(tool_name));
+    let _ = std::fs::remove_file(&dest);
+    if std::fs::hard_link(exe, &dest).is_err() {
+        std::fs::copy(exe, &dest)?;
+    }
+    Ok(dest)
+}
+
 /// The store entry path for a locked `(tool, version, target)` triple
 /// (design D3 layout).
 pub fn entry_path(store_root: &Path, tool: &str, version: &str, target: &str) -> PathBuf {
     store_root.join(tool).join(version).join(target)
 }
 
-/// The shim-facing binary path inside an entry (`bin/<tool>`).
+/// The shim-facing binary path inside an entry (`bin/<tool>`, `<tool>.exe`
+/// on Windows). On Windows an npm-installed entry carries npm's `.cmd`
+/// launcher instead of an `.exe`, so the launcher resolves when no `.exe`
+/// was placed — the same file the shim must execute there.
 pub fn entry_binary(entry: &Path, tool: &str) -> PathBuf {
-    entry.join(BIN_DIR).join(binary_file_name(tool))
+    let exe = entry.join(BIN_DIR).join(binary_file_name(tool));
+    if cfg!(windows) && !exe.is_file() {
+        let launcher = entry.join(BIN_DIR).join(format!("{tool}.cmd"));
+        if launcher.is_file() {
+            return launcher;
+        }
+    }
+    exe
 }
 
 /// An entry is installed once its identity record exists — the rename into

@@ -1,0 +1,9 @@
+id = "tracked-state-relocated"
+description = "a tracked .wai/ whose locked version meets its floor moves to .ddl/wai/ with git mv in one commit — history preserved via --follow, no tracked file deleted, tree clean"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "tracked_state_relocated_in_one_commit_history_preserved", timeout_seconds = 120 }]

@@ -1,0 +1,9 @@
+id = "explicit-global-target"
+description = "when user runs ddl install --global wai from any directory, ddl changes only the global default environment's lock, leaving the repository environment untouched"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "env_explicit_global_target_changes_only_global_env", timeout_seconds = 120 }]

@@ -1,0 +1,9 @@
+id = "legacy-pins-file-retired"
+description = "a versions.ddl.toml matching .ddl/tools.toml is git rm-ed in the relocation commit; a differing one is kept naming each differing tool"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "legacy_pins_file_retired_when_matching_kept_when_different", timeout_seconds = 120 }]

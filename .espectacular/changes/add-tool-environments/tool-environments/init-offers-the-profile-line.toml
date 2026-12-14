@@ -1,0 +1,9 @@
+id = "init-offers-the-profile-line"
+description = "when the shims directory is not first among tool directories on PATH, ddl init prints the exact PATH line for the detected shell and, with --yes, appends it to the shell profile idempotently (bash, zsh, fish, PowerShell)"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "path_init_appends_the_profile_line_idempotently_for_every_shell", timeout_seconds = 120 }]

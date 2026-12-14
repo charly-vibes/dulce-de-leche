@@ -1,0 +1,9 @@
+id = "divergence-resolved"
+description = "when the fleet pins reach the version a [diverge] entry locks, the next ddl upgrade removes the entry and reports the resolution"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "diverge_divergence_resolved_removes_entry_and_reports", timeout_seconds = 120 }]

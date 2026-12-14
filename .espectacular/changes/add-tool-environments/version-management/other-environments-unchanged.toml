@@ -1,0 +1,9 @@
+id = "other-environments-unchanged"
+description = "when user runs ddl upgrade wai in repository A, every other repository's lock, declaration and store entries stay unchanged"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "env_upgrade_other_environments_unchanged", timeout_seconds = 120 }]

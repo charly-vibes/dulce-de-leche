@@ -1,0 +1,9 @@
+id = "undeclared-divergence"
+description = "when a repository locks a version that differs from the fleet pins with no [diverge] entry, ddl doctor warns naming the tool, both versions and ddl upgrade"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "diverge_undeclared_divergence_warns_naming_the_upgrade", timeout_seconds = 120 }]

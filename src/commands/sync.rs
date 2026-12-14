@@ -21,6 +21,7 @@
 //! deduplicated, byte-identical on re-record — so `ddl gc` knows which
 //! working trees and branches still need their store entries.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::process;
 
@@ -69,7 +70,12 @@ fn validate(
         }
         tools.insert(registry.to_string(), version);
     }
-    ToolsToml { tools }
+    // The lock resolves declarations only — `[dev]` overrides never
+    // validate here and never reach the lock (DDL-5e98.1.6).
+    ToolsToml {
+        tools,
+        dev: BTreeMap::new(),
+    }
 }
 
 /// The floor rejection: names the floor and the upgrade path. Exit 1 —

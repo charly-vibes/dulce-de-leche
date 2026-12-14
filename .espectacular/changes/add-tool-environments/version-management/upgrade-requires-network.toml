@@ -1,0 +1,9 @@
+id = "upgrade-requires-network"
+description = "when user runs ddl upgrade and network is unavailable, ddl reports the network as unavailable, suggests ddl version, exits with code 1 and leaves the environment untouched"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "env_upgrade_requires_network_reports_unavailable", timeout_seconds = 120 }]

@@ -19,11 +19,29 @@ use serde::Deserialize;
 /// deterministic, reviewable writes.
 pub type Declarations = BTreeMap<String, String>;
 
-/// The parsed `.ddl/tools.toml` (the `[tools]` table).
+/// One `[dev]` entry (DDL-5e98.1.6, spec § Dev Override): the incremental
+/// build to run and the binary it must produce. Keys are invoked names —
+/// not registry-normalized — because a tool repository declares its own
+/// binary under whatever name it ships (`[dev] spk` in specodelic), and
+/// the override applies only inside the declaring repository.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct DevOverride {
+    /// The built binary, relative to the repository root.
+    pub bin: String,
+    /// The incremental build command, run in the repository root.
+    pub build: String,
+}
+
+/// The parsed `.ddl/tools.toml` (the `[tools]` and `[dev]` tables).
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct ToolsToml {
     #[serde(default)]
     pub tools: Declarations,
+    /// Dev overrides (spec § Dev Override): tool → build + binary. The
+    /// shim consults them instead of the store, inside the declaring
+    /// repository only, and they never reach the lock.
+    #[serde(default)]
+    pub dev: BTreeMap<String, DevOverride>,
 }
 
 impl ToolsToml {
@@ -34,12 +52,20 @@ impl ToolsToml {
         toml::from_str(contents)
     }
 
-    /// Render the declaration back to TOML text, sorted by key.
+    /// Render the declaration back to TOML text, sorted by key. A
+    /// non-empty `[dev]` table round-trips — a re-render must never drop a
+    /// committed override.
     pub fn render(&self) -> String {
         let mut out = String::from("# Declared tool environment — exact versions only.\n");
         out.push_str("# Edit deliberately; `ddl sync` applies it.\n\n[tools]\n");
         for (name, version) in &self.tools {
             out.push_str(&format!("{name} = \"{version}\"\n"));
+        }
+        for (name, dev) in &self.dev {
+            out.push_str(&format!(
+                "\n[dev]\n{name} = {{ bin = \"{}\", build = \"{}\" }}\n",
+                dev.bin, dev.build
+            ));
         }
         out
     }

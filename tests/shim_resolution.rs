@@ -34,9 +34,40 @@ impl Drop for Fixture {
     }
 }
 
-fn write_sh(dir: &Path, name: &str, body: &str) -> PathBuf {
-    let path = dir.join(name);
-    fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+/// Executable file name for a stub command (`<name>`, `<name>.cmd` on
+/// Windows, where executability is carried by the extension).
+fn stub_file_name(name: &str) -> String {
+    if cfg!(windows) {
+        format!("{name}.cmd")
+    } else {
+        name.to_string()
+    }
+}
+
+/// Executable file name for a copy of the ddl binary itself (`<name>.exe`
+/// on Windows — a spawned shim must carry the executable extension).
+fn shim_file_name(name: &str) -> String {
+    if cfg!(windows) {
+        format!("{name}.exe")
+    } else {
+        name.to_string()
+    }
+}
+
+/// A stub executable printing `<marker>` and exiting `<exit_code>`: a
+/// POSIX shell script on unix, a batch file on Windows. The batch body
+/// keeps the same observable contract — marker on stdout, exit code set.
+fn stub_body(marker: &str, exit_code: u8) -> String {
+    if cfg!(windows) {
+        format!("@echo off\r\n@echo {marker}\r\n@exit /b {exit_code}\r\n")
+    } else {
+        format!("#!/bin/sh\necho {marker}\nexit {exit_code}\n")
+    }
+}
+
+fn write_stub(dir: &Path, name: &str, marker: &str, exit_code: u8) -> PathBuf {
+    let path = dir.join(stub_file_name(name));
+    fs::write(&path, stub_body(marker, exit_code)).unwrap();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -60,8 +91,8 @@ fn fixture() -> Fixture {
     let poison_dir = root.join("poison");
     fs::create_dir_all(&home).unwrap();
     fs::create_dir_all(&poison_dir).unwrap();
-    write_sh(&poison_dir, "bd", "echo PATH-POISON; exit 3");
-    write_sh(&poison_dir, "wai", "echo PATH-POISON; exit 3");
+    write_stub(&poison_dir, "bd", "PATH-POISON", 3);
+    write_stub(&poison_dir, "wai", "PATH-POISON", 3);
     Fixture { home, poison_dir }
 }
 
@@ -74,7 +105,7 @@ fn install_store_entry(home: &Path, tool: &str, version: &str, marker: &str, exi
     );
     let bin = entry.join("bin");
     fs::create_dir_all(&bin).unwrap();
-    write_sh(&bin, tool, &format!("echo {marker}; exit {exit_code}"));
+    write_stub(&bin, tool, marker, exit_code);
     fs::write(entry.join("identity.json"), "{}").unwrap();
 }
 
@@ -96,11 +127,11 @@ fn repo_dir(fx: &Fixture) -> PathBuf {
     fx.home.parent().unwrap().join("repo")
 }
 
-/// A copy of the ddl binary named `name` — the shim under test.
+/// A copy of the ddl binary named after `name` — the shim under test.
 fn shim_copy(fx: &Fixture, name: &str) -> PathBuf {
     let shim_dir = fx.home.parent().unwrap().join("shims");
     fs::create_dir_all(&shim_dir).unwrap();
-    let shim = shim_dir.join(name);
+    let shim = shim_dir.join(shim_file_name(name));
     fs::copy(env!("CARGO_BIN_EXE_ddl"), &shim).unwrap();
     shim
 }
@@ -351,10 +382,206 @@ fn global_tool_absent_everywhere() {
     assert!(!text.contains("PATH-POISON"));
 }
 
+/// Scenario: Newer lock schema (spec tool-environments § Lock Schema
+/// Compatibility): a shim reading a lock that declares a newer schema
+/// exits 1, names both schema numbers and suggests `ddl upgrade --global
+/// ddl` — it never resolves anything from a lock it cannot serve.
+#[test]
+fn schema_newer_lock_refused_naming_both_numbers() {
+    let fx = fixture();
+    let repo = repo_dir(&fx);
+    write_lock(&repo, "schema = 2\n\n[tools.bd]\nversion = \"1.3.4\"\n");
+
+    let shim = shim_copy(&fx, "bd");
+
+    let out = run_shim(&shim, &repo, &fx, &["ready"]);
+    let text = out_text(&out);
+    assert_eq!(out.status.code(), Some(1), "text: {text}");
+    assert!(
+        text.contains("schema 2") && text.contains("schema 1"),
+        "the refusal names both schema numbers, got: {text}"
+    );
+    assert!(
+        text.contains("ddl upgrade --global ddl"),
+        "the refusal suggests the shim refresh, got: {text}"
+    );
+    assert!(!text.contains("PATH-POISON"));
+}
+
+/// The same refusal guards the global default environment: a newer-schema
+/// global lock is refused before any resolution.
+#[test]
+fn schema_newer_global_lock_refused() {
+    let fx = fixture();
+    fs::write(
+        global_lock_path(&fx),
+        "schema = 2\n\n[tools.bd]\nversion = \"1.3.4\"\n",
+    )
+    .unwrap();
+    let outside = fx.home.parent().unwrap().to_path_buf();
+
+    let shim = shim_copy(&fx, "bd");
+
+    let out = run_shim(&shim, &outside, &fx, &["ready"]);
+    let text = out_text(&out);
+    assert_eq!(out.status.code(), Some(1), "text: {text}");
+    assert!(
+        text.contains("schema 2") && text.contains("ddl upgrade --global ddl"),
+        "got: {text}"
+    );
+    assert!(!text.contains("PATH-POISON"));
+}
+
+/// Scenario: Repository locks a different ddl (spec tool-environments §
+/// Lock Schema Compatibility): the `ddl` shim resolves the lock with its
+/// own resolver and executes the stored ddl the repository locked — for
+/// ordinary commands, never for the environment commands, which always
+/// run the resolver (§ Environment Commands Run on the Resolver).
+#[test]
+fn self_repository_locks_a_different_ddl() {
+    let fx = fixture();
+    install_store_entry(&fx.home, "ddl", "0.14.0", "LOCKED-DDL-0.14.0", 3);
+    let repo = repo_dir(&fx);
+    write_lock(&repo, "schema = 1\n\n[tools.ddl]\nversion = \"0.14.0\"\n");
+
+    let shim = shim_copy(&fx, "ddl");
+
+    let out = run_shim(&shim, &repo, &fx, &["status"]);
+    let text = out_text(&out);
+    assert_eq!(out.status.code(), Some(3), "exit code passthrough: {text}");
+    assert!(
+        text.contains("LOCKED-DDL-0.14.0"),
+        "the repo-locked ddl must execute for ordinary commands, got: {text}"
+    );
+    assert!(!text.contains("PATH-POISON"));
+}
+
+/// Spawn with a hard deadline, killing on overrun: the recursion test's
+/// red run loops forever pre-fix, so it must fail bounded, not hang.
+fn spawn_bounded(mut cmd: Command, deadline: std::time::Duration) -> Option<std::process::Output> {
+    cmd.stdout(std::process::Stdio::piped());
+    cmd.stderr(std::process::Stdio::piped());
+    let start = std::time::Instant::now();
+    let mut child = cmd.spawn().ok()?;
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => return child.wait_with_output().ok(),
+            Ok(None) if start.elapsed() > deadline => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(10)),
+            Err(_) => return None,
+        }
+    }
+}
+
+/// The store entry for `ddl` whose binary is the ddl binary itself — the
+/// dispatch-capable shape a cargo-method entry produces when the locked
+/// ddl is built from this crate.
+fn install_ddl_store_entry(fx: &Fixture, version: &str) {
+    let entry = dulce_de_leche::store::entry_path(
+        &dulce_de_leche::store::store_root(&fx.home),
+        "ddl",
+        version,
+        &target_key(),
+    );
+    let bin = entry.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    fs::copy(env!("CARGO_BIN_EXE_ddl"), bin.join(shim_file_name("ddl"))).unwrap();
+    fs::write(entry.join("identity.json"), "{}").unwrap();
+}
+
+/// The repo-locked ddl binary was already resolved by this shim: it must
+/// run its own CLI for self-names, never re-enter repository resolution —
+/// a store entry built from this crate would otherwise exec itself
+/// forever (the dev-override marker, generalized to the locked exec).
+#[test]
+fn self_locked_ddl_does_not_re_enter_resolution() {
+    let fx = fixture();
+    install_ddl_store_entry(&fx, "0.13.0");
+    let repo = repo_dir(&fx);
+    write_lock(&repo, "schema = 1\n\n[tools.ddl]\nversion = \"0.13.0\"\n");
+
+    let shim = shim_copy(&fx, "ddl");
+
+    let mut cmd = Command::new(&shim);
+    cmd.current_dir(&repo)
+        .env("DDL_HOME", &fx.home)
+        .env("PATH", &fx.poison_dir)
+        .env_remove("DDL_SELF_RESOLVED")
+        .args(["--version"]);
+    let out = spawn_bounded(cmd, std::time::Duration::from_secs(15)).expect(
+        "deadline hit: the resolved ddl re-entered resolution (exec \
+                 loop)",
+    );
+    let text = out_text(&out);
+    assert_eq!(out.status.code(), Some(0), "text: {text}");
+    assert!(
+        text.contains("0.13.0"),
+        "the repo-locked ddl must run its own CLI, got: {text}"
+    );
+    assert!(!text.contains("PATH-POISON"));
+}
+
+/// Control: flag-first forms are env commands too — `ddl --verbose install`
+/// runs the resolver, never the store binary the lock pins, even though
+/// the command name is not argv[0].
+#[test]
+fn self_flag_first_env_commands_still_run_the_resolver() {
+    let fx = fixture();
+    install_store_entry(&fx.home, "ddl", "0.14.0", "LOCKED-DDL-0.14.0", 3);
+    let repo = repo_dir(&fx);
+    write_lock(&repo, "schema = 1\n\n[tools.ddl]\nversion = \"0.14.0\"\n");
+
+    let shim = shim_copy(&fx, "ddl");
+
+    let out = run_shim(&shim, &repo, &fx, &["--verbose", "install", "--help"]);
+    let text = out_text(&out);
+    assert!(
+        !text.contains("LOCKED-DDL-0.14.0"),
+        "a flag-first env command must run the resolver, got: {text}"
+    );
+    assert!(!text.contains("PATH-POISON"));
+}
+
+/// Control: the environment commands still run the resolver's own ddl even
+/// when the repository locks a different one — `sync` never executes the
+/// store binary the lock pins.
+#[test]
+fn self_environment_commands_still_run_the_resolver() {
+    let fx = fixture();
+    install_store_entry(&fx.home, "ddl", "0.14.0", "LOCKED-DDL-0.14.0", 3);
+    let repo = repo_dir(&fx);
+    write_lock(&repo, "schema = 1\n\n[tools.ddl]\nversion = \"0.14.0\"\n");
+
+    let shim = shim_copy(&fx, "ddl");
+
+    let out = run_shim(&shim, &repo, &fx, &["sync"]);
+    let text = out_text(&out);
+    assert!(
+        !text.contains("LOCKED-DDL-0.14.0"),
+        "the locked ddl must not run for `sync`, got: {text}"
+    );
+    assert!(!text.contains("PATH-POISON"));
+}
+
 /// A repository lock pinning `bd`, plus a store binary that reports the
 /// `BEADS_DIR` it was invoked with.
 fn bd_env_fixture(fx: &Fixture) -> PathBuf {
-    install_store_entry(&fx.home, "bd", "1.3.4", "BEADS_DIR=$BEADS_DIR", 6);
+    let expansion = if cfg!(windows) {
+        "%BEADS_DIR%"
+    } else {
+        "$BEADS_DIR"
+    };
+    install_store_entry(
+        &fx.home,
+        "bd",
+        "1.3.4",
+        &format!("BEADS_DIR={expansion}"),
+        6,
+    );
     let repo = repo_dir(fx);
     write_lock(&repo, &lock_for("1.3.4"));
     repo.canonicalize().unwrap()

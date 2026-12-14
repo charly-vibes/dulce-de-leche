@@ -1,0 +1,9 @@
+id = "fleet-upgrade"
+description = "when user runs ddl upgrade --fleet over a directory tree, every environment found under it moves to the fleet pins while tools declared under [diverge] are skipped with their recorded reason"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "diverge_fleet_upgrade_skips_declared_divergences", timeout_seconds = 120 }]

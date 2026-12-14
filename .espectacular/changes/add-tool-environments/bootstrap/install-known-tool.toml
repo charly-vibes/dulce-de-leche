@@ -1,0 +1,9 @@
+id = "install-known-tool"
+description = "when user runs ddl install wai, the system installs the version the environment declares into the shared tool store via a verified binary download, records the machine-verified digest in the nearest lock, updates the manifest, and a second run is a no-op"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "env_install_known_tool_installs_declared_version", timeout_seconds = 120 }]

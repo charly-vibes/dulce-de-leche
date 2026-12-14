@@ -1,0 +1,9 @@
+id = "shadowing-directory-ahead-of-shims"
+description = "when PATH lists a directory containing a managed tool binary before the shims directory, ddl doctor reports a failure naming both directories and the line to add to the shell profile"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "path_shadowing_directory_ahead_of_shims_fails_naming_both_directories", timeout_seconds = 120 }]

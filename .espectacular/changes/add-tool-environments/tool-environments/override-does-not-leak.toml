@@ -1,0 +1,9 @@
+id = "override-does-not-leak"
+description = "when a dev override exists in the pretender repository and the cwd is any other repository, pretender resolves to that repository's locked version"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "dev_override_override_does_not_leak", timeout_seconds = 120 }]

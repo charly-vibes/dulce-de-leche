@@ -21,15 +21,15 @@ in a separate commit. Groups 2–4 depend on `add-tool-environments` groups 1–
 
 ## 4. Relocation migration
 
-- [ ] 4.1 Red/green: `ddl migrate` relocates a tracked `.wai/` with `git mv` in one commit, history preserved, no tracked deletions; this is the DDL-0p6t fixture (*Tracked state relocated*); verify with `cargo test --test migrate_relocate tracked_`
-- [ ] 4.2 Red/green: dirty tree refused; tools below floor or non-relocatable skipped with reasons (*Dirty tree refused*, *Tool below its relocation floor*, *Non-relocatable tool reported*, *Content stays visible*); verify with `cargo test --test migrate_relocate -- refuse_ skip_`
-- [ ] 4.3 Red/green: `core.hooksPath` rewritten from `.beads/hooks` to `.ddl/beads/hooks` before the relocation commit, which itself runs the hooks; a hook rejecting the commit rolls back moves and `core.hooksPath` (*Beads hooks path rewritten*, *Relocation commit fails*); verify with `cargo test --test migrate_relocate -- hooks_ rollback_`
-- [ ] 4.4 Red/green: untracked and ignored state (a fixture `embeddeddolt/` and a SQLite file) moved in the same run; `bd ready` lists the same issues after (*Machine-local state moved with it*); verify with `cargo test --test migrate_relocate local_state_`
-- [ ] 4.5 Red/green: `ddl migrate --local` in a second clone moves its per-machine state, sets `core.hooksPath`, creates no commit, and refuses per tool on a conflicting destination (*Other clone completes the move*); verify with a two-clone fixture in `cargo test --test migrate_relocate second_clone_`
-- [ ] 4.6 Red/green: `versions.ddl.toml` removed with `git rm` when `.ddl/tools.toml` matches, kept and reported when it differs (*Legacy pins file retired*); verify with `cargo test --test migrate_relocate legacy_pins_`
-- [ ] 4.7 Red/green: re-run is a no-op; revert restores legacy resolution (*Re-run is a no-op*, *Revert restores the layout*); verify with `cargo test --test migrate_relocate -- idempotent_ revert_`
-- [ ] 4.8 Red/green: tracked text files mentioning moved legacy paths are listed, not rewritten (design risk on hard-coded paths); verify with `cargo test --test migrate_relocate references_`
-- [ ] 4.9 Remove the phase-1 symlink farm code, keeping `ddl migrate --undo` for existing symlinks (REMOVED requirement migration); verify with `cargo test --test migrate_command undo_`
+- [x] 4.1 Red/green: `ddl migrate` relocates a tracked `.wai/` with `git mv` in one commit, history preserved, no tracked deletions; this is the DDL-0p6t fixture (*Tracked state relocated*); verify with `cargo test --test migrate_relocate tracked_`
+- [x] 4.2 Red/green: dirty tree refused; tools below floor or non-relocatable skipped with reasons (*Dirty tree refused*, *Tool below its relocation floor*, *Non-relocatable tool reported*, *Content stays visible*); verify with `cargo test --test migrate_relocate -- refuse_ skip_`
+- [x] 4.3 Red/green: `core.hooksPath` rewritten from `.beads/hooks` to `.ddl/beads/hooks` before the relocation commit, which itself runs the hooks; a hook rejecting the commit rolls back moves and `core.hooksPath` (*Beads hooks path rewritten*, *Relocation commit fails*); verify with `cargo test --test migrate_relocate -- hooks_ rollback_`
+- [x] 4.4 Red/green: untracked and ignored state (a fixture `embeddeddolt/` and a SQLite file) moved in the same run; `bd ready` lists the same issues after (*Machine-local state moved with it*); verify with `cargo test --test migrate_relocate local_state_`
+- [x] 4.5 Red/green: `ddl migrate --local` in a second clone moves its per-machine state, sets `core.hooksPath`, creates no commit, and refuses per tool on a conflicting destination (*Other clone completes the move*); verify with a two-clone fixture in `cargo test --test migrate_relocate second_clone_`
+- [x] 4.6 Red/green: `versions.ddl.toml` removed with `git rm` when `.ddl/tools.toml` matches, kept and reported when it differs (*Legacy pins file retired*); verify with `cargo test --test migrate_relocate legacy_pins_`
+- [x] 4.7 Red/green: re-run is a no-op; revert restores legacy resolution (*Re-run is a no-op*, *Revert restores the layout*); verify with `cargo test --test migrate_relocate -- idempotent_ revert_`
+- [x] 4.8 Red/green: tracked text files mentioning moved legacy paths are listed, not rewritten (design risk on hard-coded paths); verify with `cargo test --test migrate_relocate references_`
+- [x] 4.9 Remove the phase-1 symlink farm code, keeping `ddl migrate --undo` for existing symlinks (REMOVED requirement migration); verify with `cargo test --test migrate_command undo_`
 - [ ] 4.10 Windows: migrate and relocation run on the `windows-latest` CI job with no junctions created; verify in the CI run linked from the PR
 
 ## 5. Doctor root-clean check
@@ -44,7 +44,7 @@ in a separate commit. Groups 2–4 depend on `add-tool-environments` groups 1–
   - `bd ready` works;
   - a commit runs the beads hooks;
   - `bd export -o .ddl/beads/issues.jsonl && git add .ddl/beads/issues.jsonl` works without `-f`.
-- [ ] 6.2 Red/green: the session-close ritual in ddl's root block names `.ddl/beads/issues.jsonl` and drops `-f` once bd is relocated, and keeps the legacy text otherwise (design Risks, hard-coded legacy paths); verify with `cargo test --test init_artifacts ritual_`
+- [x] 6.2 Red/green: the session-close ritual in ddl's root block names `.ddl/beads/issues.jsonl` and drops `-f` once bd is relocated, and keeps the legacy text otherwise (design Risks, hard-coded legacy paths); verify with `cargo test --test init_artifacts ritual_`
 - [ ] 6.3 Docs: fleet-incidents entry closing the phase-1 symlink record; `docs/ecosystem-map.md:247` install-only exemption updated; README layout section; verify with `mdbook build` and `ah check`
 
 ## Workflow follow-up

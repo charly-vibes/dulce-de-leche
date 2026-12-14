@@ -11,6 +11,7 @@
 //! Unverified-build, and the fleet bundle as an artifact source — against
 //! local HTTP fixture servers, never the network.
 
+use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -737,4 +738,74 @@ fn bundle_fixture_refuses_tampered_and_stale_entries() {
             "{case}: a refused bundle entry must not create a store entry"
         );
     }
+}
+
+/// bootstrap § Windows binary placement (DDL-5e98.1.5, tasks 3.7): the
+/// shim for a tool lands in `<ddl home>/shims/` as `<tool>.exe` on Windows
+/// (bare name on POSIX) — a hardlink of the running binary, with the copy
+/// fallback where links are refused, and never a symlink or junction.
+#[test]
+fn windows_binary_placement_places_the_shim_in_the_shims_dir() {
+    let home = tempfile::tempdir().unwrap();
+    let exe = std::env::current_exe().unwrap();
+
+    let shim = store::install_shim_at(home.path(), "wai", &exe).unwrap();
+
+    let expected = home
+        .path()
+        .join("shims")
+        .join(if cfg!(windows) { "wai.exe" } else { "wai" });
+    assert_eq!(shim, expected, "the shim lands under the shims directory");
+    assert!(shim.is_file(), "the shim exists at {:?}", shim);
+    assert_eq!(
+        fs::read(&shim).unwrap(),
+        fs::read(&exe).unwrap(),
+        "the shim carries the running binary's bytes (hardlink or copy)"
+    );
+    assert!(
+        !fs::symlink_metadata(&shim)
+            .unwrap()
+            .file_type()
+            .is_symlink(),
+        "shims are hardlinks or copies, never symlinks"
+    );
+
+    let replaced = store::install_shim_at(home.path(), "wai", &exe).unwrap();
+    assert_eq!(replaced, shim, "re-placement targets the same file");
+}
+
+/// bootstrap § Windows binary placement: without `DDL_HOME`, the shared
+/// store lives under `%LOCALAPPDATA%\ddl\` (design D3, tasks 3.7).
+#[cfg(windows)]
+#[test]
+#[serial_test::serial]
+fn windows_binary_placement_default_store_home_under_localappdata() {
+    let appdata = tempfile::tempdir().unwrap();
+    let saved_ddl_home = std::env::var("DDL_HOME").ok();
+    let saved_localappdata = std::env::var("LOCALAPPDATA").ok();
+    unsafe {
+        std::env::remove_var("DDL_HOME");
+        std::env::set_var("LOCALAPPDATA", appdata.path());
+    }
+    let home = store::ddl_home().unwrap();
+    unsafe {
+        match saved_ddl_home {
+            Some(value) => std::env::set_var("DDL_HOME", value),
+            None => std::env::remove_var("DDL_HOME"),
+        }
+        match saved_localappdata {
+            Some(value) => std::env::set_var("LOCALAPPDATA", value),
+            None => std::env::remove_var("LOCALAPPDATA"),
+        }
+    }
+    assert_eq!(
+        home,
+        appdata.path().join("ddl"),
+        "the default home is %LOCALAPPDATA%\\ddl"
+    );
+    let shim = store::install_shim_at(&home, "wai", &std::env::current_exe().unwrap()).unwrap();
+    assert!(
+        shim.starts_with(appdata.path().join("ddl").join("shims")),
+        "the shim is placed under %LOCALAPPDATA%\\ddl\\shims: {shim:?}"
+    );
 }

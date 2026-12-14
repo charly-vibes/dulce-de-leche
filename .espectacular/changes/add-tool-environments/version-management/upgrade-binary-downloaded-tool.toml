@@ -1,0 +1,9 @@
+id = "upgrade-binary-downloaded-tool"
+description = "when user upgrades a binary-downloaded tool, ddl downloads the release binary for every locked target, adds each target's store entry beside the previous version, and records every target sha256 in the lock"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "env_upgrade_binary_downloaded_tool_records_all_targets", timeout_seconds = 120 }]

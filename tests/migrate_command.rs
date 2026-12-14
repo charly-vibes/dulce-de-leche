@@ -1,14 +1,20 @@
-//! Integration tests for the `ddl migrate` command (DDL-6zn.7).
+//! Integration tests for the `ddl migrate` command (DDL-6zn.7 + task 4.9).
 //!
-//! Covers the gh#30 bug class: phase-1 symlink migration must be safe on
-//! git-tracked config dirs (refuse/skip with guidance), and `--undo` must
-//! clear all manifest residue (`migration_state` back to `none`).
+//! Purpose: `--undo` must clear all manifest residue (`migration_state`
+//! back to `none`) and restore configs that phase 1 symlinked, so users
+//! can then relocate natively — the forward path no longer creates
+//! symlinks (relocate-tool-state-into-dot-ddl REMOVED requirement).
+//!
+//! Responsibilities: undo residue clearing, phase-1 layout restore, and
+//! the no-symlink invariant of the restore. The relocation scenarios live
+//! in `tests/migrate_relocate.rs`.
+//!
+//! Rationale: the two forward-migration tests that pinned the phase-1
+//! symlink farm were deleted with the farm (task 4.9); the undo tests
+//! hand-build the phase-1 layouts they restore.
 mod common;
 
 use assert_cmd::Command;
-use predicates::prelude::*;
-use std::path::Path;
-use std::process::Command as StdCommand;
 use std::time::Duration;
 
 /// Timeout for each test.
@@ -34,92 +40,6 @@ fn ddl_cmd() -> (Command, tempfile::TempDir) {
     cmd.current_dir(temp.path());
     cmd.timeout(CMD_TIMEOUT);
     (cmd, temp)
-}
-
-/// Helper: run git non-interactively in the given dir; panics on failure.
-fn git(dir: &Path, args: &[&str]) {
-    let out = StdCommand::new("git")
-        .args(args)
-        .current_dir(dir)
-        .env("GIT_AUTHOR_NAME", "t")
-        .env("GIT_AUTHOR_EMAIL", "t@t")
-        .env("GIT_COMMITTER_NAME", "t")
-        .env("GIT_COMMITTER_EMAIL", "t@t")
-        .output()
-        .expect("run git");
-    assert!(
-        out.status.success(),
-        "git {args:?} failed: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-}
-
-// ===== gh#30: migrate must be safe on git-tracked config dirs =====
-
-#[test]
-fn test_migrate_skips_git_tracked_legacy_dir() {
-    let (mut cmd, temp) = ddl_cmd();
-
-    // A git repo with a tracked .wai/ config dir
-    let wai = temp.path().join(".wai");
-    std::fs::create_dir_all(&wai).unwrap();
-    std::fs::write(wai.join("resources.toml"), "shared = true").unwrap();
-    git(temp.path(), &["init", "-q"]);
-    git(temp.path(), &["add", ".wai/resources.toml"]);
-    git(temp.path(), &["commit", "-q", "-m", "track wai config"]);
-
-    cmd.arg("migrate");
-    cmd.assert().success();
-
-    // The tracked dir must NOT be replaced by a symlink
-    let meta = std::fs::symlink_metadata(&wai).unwrap();
-    assert!(
-        !meta.file_type().is_symlink(),
-        ".wai must not become a symlink when git-tracked"
-    );
-    assert!(
-        wai.join("resources.toml").exists(),
-        "tracked file must stay in place"
-    );
-
-    // Guidance must be shown
-    cmd.assert()
-        .stdout(predicates::str::contains("git").or(predicates::str::contains("skipped")));
-}
-
-#[test]
-fn test_migrate_still_migrates_untracked_dirs_alongside_tracked() {
-    let (mut cmd, temp) = ddl_cmd();
-
-    // Tracked .wai/, untracked .testaruda/
-    let wai = temp.path().join(".wai");
-    std::fs::create_dir_all(&wai).unwrap();
-    std::fs::write(wai.join("resources.toml"), "shared = true").unwrap();
-    let testaruda = temp.path().join(".testaruda");
-    std::fs::create_dir_all(&testaruda).unwrap();
-    std::fs::write(testaruda.join("config.toml"), "tuned = true").unwrap();
-    git(temp.path(), &["init", "-q"]);
-    git(temp.path(), &["add", ".wai/resources.toml"]);
-    git(temp.path(), &["commit", "-q", "-m", "track wai config"]);
-
-    cmd.arg("migrate");
-    cmd.assert().success();
-
-    // Tracked: untouched. Untracked: migrated (symlinked).
-    assert!(
-        !std::fs::symlink_metadata(&wai)
-            .unwrap()
-            .file_type()
-            .is_symlink(),
-        "tracked .wai must not be migrated"
-    );
-    assert!(
-        std::fs::symlink_metadata(&testaruda)
-            .unwrap()
-            .file_type()
-            .is_symlink(),
-        "untracked .testaruda should be migrated"
-    );
 }
 
 // ===== gh#30 residue: --undo must clear manifest migration_state =====
@@ -165,4 +85,46 @@ fn test_migrate_undo_resets_migration_state_in_manifest() {
 
     // And the legacy config is a real dir again
     assert!(temp.path().join(".wai/config.toml").exists());
+}
+
+// ===== relocation era (relocate-tool-state-into-dot-ddl 4.9): --undo
+// restores configs that phase 1 symlinked, so users can then relocate
+// natively. The forward path no longer creates symlinks. =====
+
+/// A phase-1 migrated repo (`.ddl/wai/` holds the config, `.wai` is the
+/// symlink) restores to a real legacy dir on `ddl migrate --undo`, and the
+/// undo leaves no symlink behind.
+#[test]
+fn undo_restores_phase1_symlinked_configs_without_symlinks() {
+    let (mut cmd, temp) = ddl_cmd();
+
+    // A phase-1 layout, set up by hand (the farm no longer builds it):
+    // real config under .ddl/wai/, symlink at the legacy path.
+    let tool_dir = temp.path().join(".ddl/wai");
+    std::fs::create_dir_all(&tool_dir).unwrap();
+    std::fs::write(tool_dir.join("config.toml"), "key = true").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(".ddl/wai", temp.path().join(".wai")).unwrap();
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_dir(".ddl/wai", temp.path().join(".wai")).unwrap();
+
+    cmd.arg("migrate").arg("--undo");
+    cmd.assert().success();
+
+    // The legacy path is a real directory with the config in it again.
+    let legacy = temp.path().join(".wai");
+    assert!(
+        legacy.is_dir() && legacy.join("config.toml").is_file(),
+        "--undo must restore the phase-1 symlink as a real config dir"
+    );
+    let meta = std::fs::symlink_metadata(&legacy).unwrap();
+    assert!(
+        !meta.file_type().is_symlink(),
+        ".wai must not stay a symlink after --undo"
+    );
+    // Backing store left untouched (DDL-6zn.7 copy-back contract).
+    assert!(
+        tool_dir.join("config.toml").is_file(),
+        "the .ddl/wai backing store must stay for lossless re-linking"
+    );
 }

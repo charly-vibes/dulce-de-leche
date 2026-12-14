@@ -1,0 +1,9 @@
+id = "machine-local-state-moved-with-it"
+description = "the ignored live bd database moves to .ddl/beads/ in the same run and bd lists the same issues before and after"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "local_state_moves_with_tracked_state", timeout_seconds = 120 }]

@@ -1,0 +1,9 @@
+id = "beads-hooks-path-rewritten"
+description = "core.hooksPath is set to .ddl/beads/hooks after the moves and before the commit, so the relocation commit and later commits run the same hooks"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "hooks_path_rewritten_and_commit_runs_moved_hooks", timeout_seconds = 120 }]

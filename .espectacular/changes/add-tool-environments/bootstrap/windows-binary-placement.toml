@@ -1,0 +1,9 @@
+id = "windows-binary-placement"
+description = "when user runs ddl install wai on Windows, the release binary is downloaded, the store lives under %LOCALAPPDATA%\\ddl, and the wai shim is placed in the shims directory as a .exe hardlink (copy fallback), never a symlink"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "windows_binary_placement_places_the_shim_in_the_shims_dir", timeout_seconds = 120 }]

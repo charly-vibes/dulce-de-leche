@@ -202,6 +202,35 @@ pub fn guide_index_section(index: &[String]) -> String {
     text
 }
 
+/// Merge the always-on sections into the block body, relocation-aware:
+/// ddl rules, each tool's always-on lines under its name, then the guide
+/// index. With `relocated` the session-close ritual and bd's registry
+/// always lines render the `.ddl/beads/` export path with no forced add
+/// (task 6.2); `false` keeps the legacy text byte-identical.
+pub fn merged_block_body_relocated(
+    tool_sections: &[ToolSection],
+    index: &[String],
+    relocated: bool,
+) -> String {
+    let mut body = merged_block_body(tool_sections, index);
+    if relocated {
+        body = body
+            .replace(
+                crate::LEGACY_BD_EXPORT_LINE,
+                crate::RELOCATED_BD_EXPORT_LINE,
+            )
+            // The legacy step-4 rationale names the global ignore that
+            // forced the add; the relocated state has neither.
+            .replace(
+                "4. Export the tracker (git is the sync mechanism; the global gitignore\n   \
+                 excludes `.beads/`, hence the forced add):",
+                "4. Export the tracker (git is the sync mechanism; bd lives under\n   \
+                 `.ddl/beads/`, which no global gitignore excludes):",
+            );
+    }
+    body
+}
+
 /// Merge the always-on sections into the block body: ddl rules, each
 /// tool's always-on lines under its name, then the guide index.
 pub fn merged_block_body(tool_sections: &[ToolSection], index: &[String]) -> String {
@@ -238,14 +267,16 @@ fn section_sizes(tool_sections: &[ToolSection], index: &[String]) -> Vec<Section
     sizes
 }
 
-/// Render the merged ddl-managed block (markers included). Fails with
-/// per-section sizes when the block would exceed [`BUDGET_BYTES`]; nothing
-/// is written by any caller on `Err`.
-pub fn render_ddl_block(
+/// Render the merged ddl-managed block (markers included),
+/// relocation-aware: see [`merged_block_body_relocated`] for the
+/// `relocated` contract. Fails with per-section sizes when the block would
+/// exceed [`BUDGET_BYTES`]; nothing is written by any caller on `Err`.
+pub fn render_ddl_block_relocated(
     tool_sections: &[ToolSection],
     index: &[String],
+    relocated: bool,
 ) -> Result<String, BudgetExceeded> {
-    let body = merged_block_body(tool_sections, index);
+    let body = merged_block_body_relocated(tool_sections, index, relocated);
     let block = format!(
         "{}\n{}\n{}",
         DDL_BLOCK_START_MARKER, body, DDL_BLOCK_END_MARKER
@@ -257,6 +288,16 @@ pub fn render_ddl_block(
         });
     }
     Ok(block)
+}
+
+/// Render the merged ddl-managed block (markers included) with the legacy
+/// ritual text — byte-identical to pre-relocation releases. The
+/// relocation-aware render lives in [`render_ddl_block_relocated`].
+pub fn render_ddl_block(
+    tool_sections: &[ToolSection],
+    index: &[String],
+) -> Result<String, BudgetExceeded> {
+    render_ddl_block_relocated(tool_sections, index, false)
 }
 
 /// Remove every span delimited by the given markers from `text`. Text
@@ -304,10 +345,11 @@ pub fn prose_outside_blocks(text: &str) -> String {
 /// `BEADS-SEMANTICS` and `DDL` blocks, then append the merged
 /// ddl-managed block. Fails with [`BudgetExceeded`] before anything is
 /// written when the merged block exceeds [`BUDGET_BYTES`].
-pub fn render_root_agents_md(
+pub fn render_root_agents_md_relocated(
     existing: Option<&str>,
     tool_sections: &[ToolSection],
     index: &[String],
+    relocated: bool,
 ) -> Result<String, BudgetExceeded> {
     let text = existing.unwrap_or("");
     let text = remove_block_spans(
@@ -321,7 +363,7 @@ pub fn render_root_agents_md(
         BEADS_SEMANTICS_END_MARKER,
     );
     let text = remove_block_spans(&text, DDL_BLOCK_START_MARKER, DDL_BLOCK_END_MARKER);
-    let block = render_ddl_block(tool_sections, index)?;
+    let block = render_ddl_block_relocated(tool_sections, index, relocated)?;
     let mut out = text.trim_end_matches('\n').to_string();
     if !out.is_empty() {
         out.push('\n');
@@ -331,10 +373,23 @@ pub fn render_root_agents_md(
     Ok(out)
 }
 
+/// Render the root AGENTS.md with the merged block's legacy ritual text
+/// (see [`render_root_agents_md_relocated`] for the relocation-aware
+/// variant).
+pub fn render_root_agents_md(
+    existing: Option<&str>,
+    tool_sections: &[ToolSection],
+    index: &[String],
+) -> Result<String, BudgetExceeded> {
+    render_root_agents_md_relocated(existing, tool_sections, index, false)
+}
+
 /// Render the merged block and write it to `path` (the root `AGENTS.md`).
 /// Returns `Ok(false)` when the file is already byte-identical
 /// (idempotent). Renders BEFORE writing: an over-budget render returns
-/// `Err` and leaves the file untouched.
+/// `Err` and leaves the file untouched. The ritual text follows the
+/// repository's relocation state (task 6.2): `.ddl/beads/` present renders
+/// the relocated session-close ritual.
 pub fn write_root_agents_md(
     path: &std::path::Path,
     tool_sections: &[ToolSection],
@@ -345,8 +400,10 @@ pub fn write_root_agents_md(
         .then(|| std::fs::read_to_string(path))
         .transpose()
         .map_err(crate::error::DdlError::Io)?;
-    let rendered = render_root_agents_md(existing.as_deref(), tool_sections, index)
-        .map_err(|e| crate::error::DdlError::Other(e.to_string()))?;
+    let relocated = crate::bd_relocated(path.parent().unwrap_or(std::path::Path::new(".")));
+    let rendered =
+        render_root_agents_md_relocated(existing.as_deref(), tool_sections, index, relocated)
+            .map_err(|e| crate::error::DdlError::Other(e.to_string()))?;
     if existing.as_deref() == Some(rendered.as_str()) {
         return Ok(false);
     }
@@ -1070,8 +1127,11 @@ pub fn sync_agents(repo_root: &std::path::Path) -> Result<SyncReport, crate::err
         spans.sort_by_key(|s| s.start);
         remove_spans(text, &spans)
     });
-    let agents_rendered = render_root_agents_md(stripped_agents.as_deref(), &sections, &index)
-        .map_err(|e| crate::error::DdlError::Other(e.to_string()))?;
+    // The ritual follows the repository's relocation state (task 6.2).
+    let relocated = crate::bd_relocated(repo_root);
+    let agents_rendered =
+        render_root_agents_md_relocated(stripped_agents.as_deref(), &sections, &index, relocated)
+            .map_err(|e| crate::error::DdlError::Other(e.to_string()))?;
     if agents_rendered != agents_text.as_deref().unwrap_or("") {
         std::fs::write(&agents_path, &agents_rendered).map_err(crate::error::DdlError::Io)?;
         report.modified.push("AGENTS.md".to_string());

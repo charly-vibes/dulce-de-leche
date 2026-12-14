@@ -323,7 +323,7 @@ impl DoctorCheck for RepoAgentBlocksCheck {
                 // harnesses that stop at the repo root, and a drifted span
                 // so a mangled ritual hides nothing (the drift evidence is
                 // the product). The writer is `ddl init --gates`.
-                if let Some(finding) = session_protocol_finding(text) {
+                if let Some(finding) = session_protocol_finding(text, &root) {
                     problems.push(finding);
                 }
             }
@@ -425,7 +425,7 @@ fn conflict_findings(root: &Path) -> Vec<LintResult> {
 /// Missing markers → one warning; markers present but the body no longer
 /// matches [`crate::session_protocol_block`] → one drifted warning. A
 /// conforming span emits nothing.
-fn session_protocol_finding(text: &str) -> Option<LintResult> {
+fn session_protocol_finding(text: &str, root: &Path) -> Option<LintResult> {
     let start = crate::SESSION_PROTOCOL_MARKER;
     let end = "<!-- SESSION-PROTOCOL:END -->";
     let Some(begin) = text.find(start) else {
@@ -445,7 +445,7 @@ fn session_protocol_finding(text: &str) -> Option<LintResult> {
         ));
     };
     let span = &text[begin..begin + end_idx + end.len()];
-    if span != crate::session_protocol_block() {
+    if span != crate::session_protocol_block_for(root) {
         return Some(LintResult::with_fix(
             "AGENTS.md session-close protocol block has drifted from the \
              canonical ritual text",

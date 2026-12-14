@@ -1,0 +1,9 @@
+id = "clean-environment"
+description = "when every lock entry is stored and every recorded sha256 matches, the environment check passes while listing cargo/npm entries as Unverified-build without failing"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "store_clean_environment_lists_unverified_builds_without_failing", timeout_seconds = 120 }]

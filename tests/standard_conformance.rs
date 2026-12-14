@@ -183,6 +183,27 @@ fn s1_release_uses_canonical_naming() {
     }
 }
 
+/// §4/DDL-5e98.1.5 (tasks 3.7): ddl's ci.yml runs the shim and store
+/// suites on windows-latest — `.exe` shim hardlinks and the
+/// `%LOCALAPPDATA%\ddl` store are Windows contract, pinned to the exact
+/// suites the ticket meters.
+#[test]
+fn s1_ci_runs_windows_shim_and_store_suites() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let ci = read(&dir, ".github/workflows/ci.yml")
+        .unwrap_or_else(|| panic!("missing .github/workflows/ci.yml"));
+    assert!(
+        ci.contains("windows-latest"),
+        "ci.yml must run a windows-latest job (shims and the tool store are \
+         Windows contract, DDL-5e98.1.5)"
+    );
+    assert!(
+        ci.contains("cargo test --test shim_resolution --test tool_store"),
+        "the windows job must run the shim and store suites: \
+         cargo test --test shim_resolution --test tool_store"
+    );
+}
+
 // ---------- §2 documentation structure ----------
 
 #[test]
