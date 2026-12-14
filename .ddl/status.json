@@ -2,13 +2,13 @@
   "ok": true,
   "envelope_version": "0.1",
   "schema_version": "repo-status.v1",
-  "generated_at": "2026-12-14T17:27:34.256471396+00:00",
+  "generated_at": "2026-12-14T19:42:39.699340886+00:00",
   "header": "Repo status record — produced by ddl (ddl status --refresh); the generated_at timestamp is the write stamp of this record, and this file (.ddl/status.json) is the single source of truth for repo status. Hand-written status documents are not authoritative.",
   "data": {
     "feeds": [
       {
         "name": "podras",
-        "observed_at": "2026-12-14T17:27:33.231013068+00:00",
+        "observed_at": "2026-12-14T19:42:38.148480867+00:00",
         "staleness": "fresh",
         "payload": {
           "cli_version": "0.4.0",
@@ -24,32 +24,19 @@
                 "id": "DDL-5e98.1.16",
                 "priority": 1,
                 "reason": null,
-                "status": "open",
+                "status": "in_progress",
                 "title": "ddl upgrade moves the nearest environment to the fleet pins"
               },
               {
                 "age_days": 0,
                 "blocked_by": [
-                  "DDL-5e98.1.15"
-                ],
-                "confirmed_at": null,
-                "id": "DDL-5e98.1.8",
-                "priority": 1,
-                "reason": null,
-                "status": "open",
-                "title": "ddl install changes only the nearest environment"
-              },
-              {
-                "age_days": 0,
-                "blocked_by": [
-                  "DDL-5e98.1.10",
                   "DDL-5e98.1.16"
                 ],
                 "confirmed_at": null,
                 "id": "DDL-5e98.1.9",
                 "priority": 1,
                 "reason": null,
-                "status": "open",
+                "status": "in_progress",
                 "title": "Canary upgrades are declared divergences that doctor understands"
               },
               {
@@ -61,7 +48,7 @@
                 "id": "DDL-5e98.3.10",
                 "priority": 1,
                 "reason": null,
-                "status": "open",
+                "status": "in_progress",
                 "title": "ddl migrate no longer creates symlinks and --undo restores phase-1 links"
               },
               {
@@ -73,8 +60,20 @@
                 "id": "DDL-5e98.3.11",
                 "priority": 1,
                 "reason": null,
-                "status": "open",
+                "status": "in_progress",
                 "title": "Session-close ritual names relocated tracker paths without git add -f"
+              },
+              {
+                "age_days": 0,
+                "blocked_by": [
+                  "DDL-5e98.3.9"
+                ],
+                "confirmed_at": null,
+                "id": "DDL-5e98.3.5",
+                "priority": 1,
+                "reason": null,
+                "status": "in_progress",
+                "title": "Other clones finish relocation with ddl migrate --local"
               }
             ],
             "curation": {
@@ -82,16 +81,16 @@
               "updated_at": "2026-11-18T21:37:03.806048164Z"
             },
             "focus": [],
-            "generated_at": "2026-12-14T17:27:33.153028638Z",
-            "head_sha": "9d7c02e4d351edb685db1f72d488f39837275080",
+            "generated_at": "2026-12-14T19:42:38.071380382Z",
+            "head_sha": "0931b8ee320582289a976c4ce1fdfa642aa7b352",
             "health": {
               "basis": "signals",
               "owner": "charly",
-              "reason": "orphan_commits: 29 commits in the 14-day window link no tracker id or open work-item path: 163429352061465b55f49e9c1651e1a8ccf999ef (chore(record): capture scheduled snapshot); 196dd56d6431745cf381e5432d9ed5f0795e520d (chore(release): v0.12.0 — contract bundles attached to GitHub releases (bd wild-twd); self-pin + changelog dated); 1ddebfbe4bfc868159052e61aac144a315cbac10 (chore(record): capture scheduled snapshot); 1dfcf322b657752b2ceadf94b02953c7cdcfa13a (docs: zapar plan-maestro adoption provenance + registry (ALIGN-001 pointer for ticket bodies)); 1f66b85b0c214dd702ec567987f3e49b5c440cf1 (feat(wave-2): deterministic tools.lock, fleet pins chain, per-tool agent guides + index); 20a37b226ab745ba1bae777c94026c582542c531 (beads: file EGRP v0.3 implementation tickets (epic + children, phase-ordered)); 22a5291e863f25884ffc8d456b25fbbc1e1faaa6 (wai: session-end handoff 2026-12-01 (zapar-plan adoption + issue-review remediation)); 2d1f4364253d51278a418852927af246834e347e (gates: stamp beads ticket-schema validation; doctor check ddl.repo.beads-validation); 2e72510055751399ac1f1df503806b231bfb707a (chore(record): file facade implementation tickets (8) — brief/work/recall/configs dispatch, contract-ssot Phase A, fleet bundle, bin+lib hygiene); 3a8ac2e56075398773c6d2caf44c20d1ae2d8fdb (Merge pull request #129 from charly-vibes/feat/contract-ssot-phase-a); 428732e46dda2d410b1c660536a5056b19d7efc8 (merge: fix wave-2 close-evidence test fixtures + restore untracked e2e_validation module); 505a2fb0f094d3c3122b6822330bbaf00935f3c0 (merge: align surface probe tests with merged CLI surface semantics); 556d53a1ce31ed0e64b2d3b9b2d0fc8332437d22 (merge: origin/main scheduled record snapshot (docs/public, kaya ledger)); 67f6cc00effc4093532c3273e7baf56c055adadd (beads: wave-3 export + brief refresh); 6c74c99a63e2226d5e6f2934bc610d812f0a754d (feat(release): attach the contract bundle to ddl releases (bd wild-twd) (#122)); 6d14deedb9290430fb28a26cd31cf9be02849526 (beads: apply the 2026-12-01 issue-review remediation round on the 11 session-mined tickets); 6f44cd13cba2069e8b15d1086bb6392cf462b36f (research: session friction modes for ddl + ecosystem (pi/omp/codex mining) — artifact + 11 session-mined tickets); 7d71e95866884afb633e393a3f2c529755926955 (merge: harden close-evidence fixtures against host hook chain); 84d241d895576805899ce0414e6e35b54de47775 (gates: never duplicate a foreign validation: key; CRLF-safe detect; per-finding doctor fixes); 87cf4b7776e52eddc5d7fb9ff6c3ee676f4d4813 (facade program: telemetry, decision matrix, integration-contract + fleet-bundle proposals (#125)); 91a4c5bba770ce9b06b506a903f25bf0269b632c (chore(record): capture scheduled snapshot); 9d7c02e4d351edb685db1f72d488f39837275080 (feat(wave-4): shim resolver, store gc, agents sync re-homing, doctor root-clean, repo dogfood); b31fbc5918b5e3c2e46053cb9e1b28caec01aa48 (beads: EGRP tickets — files metadata as JSON lists, issue-review source prompt, release+reinstall ticket); cf14391b77c8303f501f9eefc8786c4d5c368490 (beads: file the pin-move-misses-versions.ddl.toml fleet class (wai + specodelic incidents today; s4 matrix caught both)); d464607b7a840afe88858b8e2199534f9ebc7924 (whisper: session close routing — brief-drift new-tickets trigger (repo), zapar-adoption handoff (branch main)); db673e021c4d5f65f625990d965ead845a5b63f7 (chore(record): capture scheduled snapshot); dd314a33739f1ff4cf50bc12dccd65eb3cb7455f (feat(wave-3): shared verified tool store, always-on lines, relocation registry data); de742c8037150fb3518c1523b0b28f7ca55dbab7 (beads: issue-review PASS 0 remediation on the 11 session-mined tickets (metadata.files, estimates, base_commit, lane/complexity tags)); f9473e2a5422e04b57de3ff18d04d28b9b11ed8a (beads: apply issue-review fixes to EGRP tickets (splits ≤120m, deps, red gates, files, base_commit, x-repo blocks)); spec_change_without_bead: openspec changes link no tracker id: `add-e2e-probe-contract` changed 0 days ago, `add-fleet-bundle-distribution` changed 0 days ago, `add-fleet-consistency-gates` changed 0 days ago, `add-integration-contract-ssot` changed 0 days ago, `add-progressive-agent-docs` changed 0 days ago, `add-setup-wizard-onboarding` changed 0 days ago, `add-tool-environments` changed 0 days ago, `ddl-status-single-source-of-truth` changed 0 days ago, `relocate-tool-state-into-dot-ddl` changed 0 days ago",
+              "reason": "orphan_commits: 31 commits in the 14-day window link no tracker id or open work-item path: 0931b8ee320582289a976c4ce1fdfa642aa7b352 (feat(wave-6): dev override + PATH-lead shims + schema guard/bench, windows shims, install/upgrade/diverge chains, migrate relocation); 163429352061465b55f49e9c1651e1a8ccf999ef (chore(record): capture scheduled snapshot); 196dd56d6431745cf381e5432d9ed5f0795e520d (chore(release): v0.12.0 — contract bundles attached to GitHub releases (bd wild-twd); self-pin + changelog dated); 1ddebfbe4bfc868159052e61aac144a315cbac10 (chore(record): capture scheduled snapshot); 1dfcf322b657752b2ceadf94b02953c7cdcfa13a (docs: zapar plan-maestro adoption provenance + registry (ALIGN-001 pointer for ticket bodies)); 1f66b85b0c214dd702ec567987f3e49b5c440cf1 (feat(wave-2): deterministic tools.lock, fleet pins chain, per-tool agent guides + index); 20a37b226ab745ba1bae777c94026c582542c531 (beads: file EGRP v0.3 implementation tickets (epic + children, phase-ordered)); 22a5291e863f25884ffc8d456b25fbbc1e1faaa6 (wai: session-end handoff 2026-12-01 (zapar-plan adoption + issue-review remediation)); 2d1f4364253d51278a418852927af246834e347e (gates: stamp beads ticket-schema validation; doctor check ddl.repo.beads-validation); 2e72510055751399ac1f1df503806b231bfb707a (chore(record): file facade implementation tickets (8) — brief/work/recall/configs dispatch, contract-ssot Phase A, fleet bundle, bin+lib hygiene); 3a8ac2e56075398773c6d2caf44c20d1ae2d8fdb (Merge pull request #129 from charly-vibes/feat/contract-ssot-phase-a); 428732e46dda2d410b1c660536a5056b19d7efc8 (merge: fix wave-2 close-evidence test fixtures + restore untracked e2e_validation module); 505a2fb0f094d3c3122b6822330bbaf00935f3c0 (merge: align surface probe tests with merged CLI surface semantics); 556d53a1ce31ed0e64b2d3b9b2d0fc8332437d22 (merge: origin/main scheduled record snapshot (docs/public, kaya ledger)); 67f6cc00effc4093532c3273e7baf56c055adadd (beads: wave-3 export + brief refresh); 6c74c99a63e2226d5e6f2934bc610d812f0a754d (feat(release): attach the contract bundle to ddl releases (bd wild-twd) (#122)); 6d14deedb9290430fb28a26cd31cf9be02849526 (beads: apply the 2026-12-01 issue-review remediation round on the 11 session-mined tickets); 6f44cd13cba2069e8b15d1086bb6392cf462b36f (research: session friction modes for ddl + ecosystem (pi/omp/codex mining) — artifact + 11 session-mined tickets); 7d71e95866884afb633e393a3f2c529755926955 (merge: harden close-evidence fixtures against host hook chain); 84d241d895576805899ce0414e6e35b54de47775 (gates: never duplicate a foreign validation: key; CRLF-safe detect; per-finding doctor fixes); 87cf4b7776e52eddc5d7fb9ff6c3ee676f4d4813 (facade program: telemetry, decision matrix, integration-contract + fleet-bundle proposals (#125)); 91a4c5bba770ce9b06b506a903f25bf0269b632c (chore(record): capture scheduled snapshot); b1ed48082ce7e368d1830077d524d64c6df589a8 (feat(wave-5): resolver ddl + global env + shim env injection, doctor env + instrumentation, CLAUDE.md import, CI locked sync); b31fbc5918b5e3c2e46053cb9e1b28caec01aa48 (beads: EGRP tickets — files metadata as JSON lists, issue-review source prompt, release+reinstall ticket); cf14391b77c8303f501f9eefc8786c4d5c368490 (beads: file the pin-move-misses-versions.ddl.toml fleet class (wai + specodelic incidents today; s4 matrix caught both)); cff3f6b7d8392bac9a968131699c5d276f938fe9 (feat(wave-4): shim resolver, store gc, agents sync re-homing, doctor root-clean, repo dogfood); d464607b7a840afe88858b8e2199534f9ebc7924 (whisper: session close routing — brief-drift new-tickets trigger (repo), zapar-adoption handoff (branch main)); db673e021c4d5f65f625990d965ead845a5b63f7 (chore(record): capture scheduled snapshot); dd314a33739f1ff4cf50bc12dccd65eb3cb7455f (feat(wave-3): shared verified tool store, always-on lines, relocation registry data); de742c8037150fb3518c1523b0b28f7ca55dbab7 (beads: issue-review PASS 0 remediation on the 11 session-mined tickets (metadata.files, estimates, base_commit, lane/complexity tags)); f9473e2a5422e04b57de3ff18d04d28b9b11ed8a (beads: apply issue-review fixes to EGRP tickets (splits ≤120m, deps, red gates, files, base_commit, x-repo blocks)); spec_change_without_bead: openspec changes link no tracker id: `add-e2e-probe-contract` changed 0 days ago, `add-fleet-bundle-distribution` changed 0 days ago, `add-fleet-consistency-gates` changed 0 days ago, `add-integration-contract-ssot` changed 0 days ago, `add-progressive-agent-docs` changed 0 days ago, `add-setup-wizard-onboarding` changed 0 days ago, `add-tool-environments` changed 0 days ago, `ddl-status-single-source-of-truth` changed 0 days ago, `relocate-tool-state-into-dot-ddl` changed 0 days ago",
               "signals": [
                 {
                   "kind": "orphan_commits",
-                  "reason": "29 commits in the 14-day window link no tracker id or open work-item path: 163429352061465b55f49e9c1651e1a8ccf999ef (chore(record): capture scheduled snapshot); 196dd56d6431745cf381e5432d9ed5f0795e520d (chore(release): v0.12.0 — contract bundles attached to GitHub releases (bd wild-twd); self-pin + changelog dated); 1ddebfbe4bfc868159052e61aac144a315cbac10 (chore(record): capture scheduled snapshot); 1dfcf322b657752b2ceadf94b02953c7cdcfa13a (docs: zapar plan-maestro adoption provenance + registry (ALIGN-001 pointer for ticket bodies)); 1f66b85b0c214dd702ec567987f3e49b5c440cf1 (feat(wave-2): deterministic tools.lock, fleet pins chain, per-tool agent guides + index); 20a37b226ab745ba1bae777c94026c582542c531 (beads: file EGRP v0.3 implementation tickets (epic + children, phase-ordered)); 22a5291e863f25884ffc8d456b25fbbc1e1faaa6 (wai: session-end handoff 2026-12-01 (zapar-plan adoption + issue-review remediation)); 2d1f4364253d51278a418852927af246834e347e (gates: stamp beads ticket-schema validation; doctor check ddl.repo.beads-validation); 2e72510055751399ac1f1df503806b231bfb707a (chore(record): file facade implementation tickets (8) — brief/work/recall/configs dispatch, contract-ssot Phase A, fleet bundle, bin+lib hygiene); 3a8ac2e56075398773c6d2caf44c20d1ae2d8fdb (Merge pull request #129 from charly-vibes/feat/contract-ssot-phase-a); 428732e46dda2d410b1c660536a5056b19d7efc8 (merge: fix wave-2 close-evidence test fixtures + restore untracked e2e_validation module); 505a2fb0f094d3c3122b6822330bbaf00935f3c0 (merge: align surface probe tests with merged CLI surface semantics); 556d53a1ce31ed0e64b2d3b9b2d0fc8332437d22 (merge: origin/main scheduled record snapshot (docs/public, kaya ledger)); 67f6cc00effc4093532c3273e7baf56c055adadd (beads: wave-3 export + brief refresh); 6c74c99a63e2226d5e6f2934bc610d812f0a754d (feat(release): attach the contract bundle to ddl releases (bd wild-twd) (#122)); 6d14deedb9290430fb28a26cd31cf9be02849526 (beads: apply the 2026-12-01 issue-review remediation round on the 11 session-mined tickets); 6f44cd13cba2069e8b15d1086bb6392cf462b36f (research: session friction modes for ddl + ecosystem (pi/omp/codex mining) — artifact + 11 session-mined tickets); 7d71e95866884afb633e393a3f2c529755926955 (merge: harden close-evidence fixtures against host hook chain); 84d241d895576805899ce0414e6e35b54de47775 (gates: never duplicate a foreign validation: key; CRLF-safe detect; per-finding doctor fixes); 87cf4b7776e52eddc5d7fb9ff6c3ee676f4d4813 (facade program: telemetry, decision matrix, integration-contract + fleet-bundle proposals (#125)); 91a4c5bba770ce9b06b506a903f25bf0269b632c (chore(record): capture scheduled snapshot); 9d7c02e4d351edb685db1f72d488f39837275080 (feat(wave-4): shim resolver, store gc, agents sync re-homing, doctor root-clean, repo dogfood); b31fbc5918b5e3c2e46053cb9e1b28caec01aa48 (beads: EGRP tickets — files metadata as JSON lists, issue-review source prompt, release+reinstall ticket); cf14391b77c8303f501f9eefc8786c4d5c368490 (beads: file the pin-move-misses-versions.ddl.toml fleet class (wai + specodelic incidents today; s4 matrix caught both)); d464607b7a840afe88858b8e2199534f9ebc7924 (whisper: session close routing — brief-drift new-tickets trigger (repo), zapar-adoption handoff (branch main)); db673e021c4d5f65f625990d965ead845a5b63f7 (chore(record): capture scheduled snapshot); dd314a33739f1ff4cf50bc12dccd65eb3cb7455f (feat(wave-3): shared verified tool store, always-on lines, relocation registry data); de742c8037150fb3518c1523b0b28f7ca55dbab7 (beads: issue-review PASS 0 remediation on the 11 session-mined tickets (metadata.files, estimates, base_commit, lane/complexity tags)); f9473e2a5422e04b57de3ff18d04d28b9b11ed8a (beads: apply issue-review fixes to EGRP tickets (splits ≤120m, deps, red gates, files, base_commit, x-repo blocks))"
+                  "reason": "31 commits in the 14-day window link no tracker id or open work-item path: 0931b8ee320582289a976c4ce1fdfa642aa7b352 (feat(wave-6): dev override + PATH-lead shims + schema guard/bench, windows shims, install/upgrade/diverge chains, migrate relocation); 163429352061465b55f49e9c1651e1a8ccf999ef (chore(record): capture scheduled snapshot); 196dd56d6431745cf381e5432d9ed5f0795e520d (chore(release): v0.12.0 — contract bundles attached to GitHub releases (bd wild-twd); self-pin + changelog dated); 1ddebfbe4bfc868159052e61aac144a315cbac10 (chore(record): capture scheduled snapshot); 1dfcf322b657752b2ceadf94b02953c7cdcfa13a (docs: zapar plan-maestro adoption provenance + registry (ALIGN-001 pointer for ticket bodies)); 1f66b85b0c214dd702ec567987f3e49b5c440cf1 (feat(wave-2): deterministic tools.lock, fleet pins chain, per-tool agent guides + index); 20a37b226ab745ba1bae777c94026c582542c531 (beads: file EGRP v0.3 implementation tickets (epic + children, phase-ordered)); 22a5291e863f25884ffc8d456b25fbbc1e1faaa6 (wai: session-end handoff 2026-12-01 (zapar-plan adoption + issue-review remediation)); 2d1f4364253d51278a418852927af246834e347e (gates: stamp beads ticket-schema validation; doctor check ddl.repo.beads-validation); 2e72510055751399ac1f1df503806b231bfb707a (chore(record): file facade implementation tickets (8) — brief/work/recall/configs dispatch, contract-ssot Phase A, fleet bundle, bin+lib hygiene); 3a8ac2e56075398773c6d2caf44c20d1ae2d8fdb (Merge pull request #129 from charly-vibes/feat/contract-ssot-phase-a); 428732e46dda2d410b1c660536a5056b19d7efc8 (merge: fix wave-2 close-evidence test fixtures + restore untracked e2e_validation module); 505a2fb0f094d3c3122b6822330bbaf00935f3c0 (merge: align surface probe tests with merged CLI surface semantics); 556d53a1ce31ed0e64b2d3b9b2d0fc8332437d22 (merge: origin/main scheduled record snapshot (docs/public, kaya ledger)); 67f6cc00effc4093532c3273e7baf56c055adadd (beads: wave-3 export + brief refresh); 6c74c99a63e2226d5e6f2934bc610d812f0a754d (feat(release): attach the contract bundle to ddl releases (bd wild-twd) (#122)); 6d14deedb9290430fb28a26cd31cf9be02849526 (beads: apply the 2026-12-01 issue-review remediation round on the 11 session-mined tickets); 6f44cd13cba2069e8b15d1086bb6392cf462b36f (research: session friction modes for ddl + ecosystem (pi/omp/codex mining) — artifact + 11 session-mined tickets); 7d71e95866884afb633e393a3f2c529755926955 (merge: harden close-evidence fixtures against host hook chain); 84d241d895576805899ce0414e6e35b54de47775 (gates: never duplicate a foreign validation: key; CRLF-safe detect; per-finding doctor fixes); 87cf4b7776e52eddc5d7fb9ff6c3ee676f4d4813 (facade program: telemetry, decision matrix, integration-contract + fleet-bundle proposals (#125)); 91a4c5bba770ce9b06b506a903f25bf0269b632c (chore(record): capture scheduled snapshot); b1ed48082ce7e368d1830077d524d64c6df589a8 (feat(wave-5): resolver ddl + global env + shim env injection, doctor env + instrumentation, CLAUDE.md import, CI locked sync); b31fbc5918b5e3c2e46053cb9e1b28caec01aa48 (beads: EGRP tickets — files metadata as JSON lists, issue-review source prompt, release+reinstall ticket); cf14391b77c8303f501f9eefc8786c4d5c368490 (beads: file the pin-move-misses-versions.ddl.toml fleet class (wai + specodelic incidents today; s4 matrix caught both)); cff3f6b7d8392bac9a968131699c5d276f938fe9 (feat(wave-4): shim resolver, store gc, agents sync re-homing, doctor root-clean, repo dogfood); d464607b7a840afe88858b8e2199534f9ebc7924 (whisper: session close routing — brief-drift new-tickets trigger (repo), zapar-adoption handoff (branch main)); db673e021c4d5f65f625990d965ead845a5b63f7 (chore(record): capture scheduled snapshot); dd314a33739f1ff4cf50bc12dccd65eb3cb7455f (feat(wave-3): shared verified tool store, always-on lines, relocation registry data); de742c8037150fb3518c1523b0b28f7ca55dbab7 (beads: issue-review PASS 0 remediation on the 11 session-mined tickets (metadata.files, estimates, base_commit, lane/complexity tags)); f9473e2a5422e04b57de3ff18d04d28b9b11ed8a (beads: apply issue-review fixes to EGRP tickets (splits ≤120m, deps, red gates, files, base_commit, x-repo blocks))"
                 },
                 {
                   "kind": "spec_change_without_bead",
@@ -143,36 +142,6 @@
               },
               {
                 "age_days": 0,
-                "blocked_by": [],
-                "confirmed_at": null,
-                "id": "DDL-5e98.1.10",
-                "priority": 1,
-                "reason": null,
-                "status": "open",
-                "title": "Doctor reports missing store entries and local-checkout installs"
-              },
-              {
-                "age_days": 0,
-                "blocked_by": [],
-                "confirmed_at": null,
-                "id": "DDL-5e98.1.12",
-                "priority": 1,
-                "reason": null,
-                "status": "open",
-                "title": "CI runs locked tools via ddl sync --locked"
-              },
-              {
-                "age_days": 0,
-                "blocked_by": [],
-                "confirmed_at": null,
-                "id": "DDL-5e98.1.15",
-                "priority": 1,
-                "reason": null,
-                "status": "open",
-                "title": "Tools resolve through the global default environment outside any repository"
-              },
-              {
-                "age_days": 0,
                 "blocked_by": [
                   "DDL-5e98.1.8"
                 ],
@@ -180,7 +149,7 @@
                 "id": "DDL-5e98.1.16",
                 "priority": 1,
                 "reason": null,
-                "status": "open",
+                "status": "in_progress",
                 "title": "ddl upgrade moves the nearest environment to the fleet pins"
               },
               {
@@ -190,7 +159,7 @@
                 "id": "DDL-5e98.1.18",
                 "priority": 1,
                 "reason": null,
-                "status": "open",
+                "status": "in_progress",
                 "title": "Shims lead PATH in every shell and doctor fails on shadowing"
               },
               {
@@ -200,18 +169,8 @@
                 "id": "DDL-5e98.1.19",
                 "priority": 1,
                 "reason": null,
-                "status": "open",
+                "status": "in_progress",
                 "title": "Shims refuse newer lock schemas and resolve within 5 ms"
-              },
-              {
-                "age_days": 0,
-                "blocked_by": [],
-                "confirmed_at": null,
-                "id": "DDL-5e98.1.4",
-                "priority": 1,
-                "reason": null,
-                "status": "open",
-                "title": "Environment commands always run on the resolver ddl"
               },
               {
                 "age_days": 0,
@@ -220,7 +179,7 @@
                 "id": "DDL-5e98.1.5",
                 "priority": 1,
                 "reason": null,
-                "status": "open",
+                "status": "in_progress",
                 "title": "Shims and the tool store work on Windows"
               },
               {
@@ -230,33 +189,74 @@
                 "id": "DDL-5e98.1.6",
                 "priority": 1,
                 "reason": null,
-                "status": "open",
+                "status": "in_progress",
                 "title": "Tool repository runs its own HEAD through a dev override"
               },
               {
                 "age_days": 0,
-                "blocked_by": [
-                  "DDL-5e98.1.15"
-                ],
+                "blocked_by": [],
                 "confirmed_at": null,
                 "id": "DDL-5e98.1.8",
                 "priority": 1,
                 "reason": null,
-                "status": "open",
+                "status": "in_progress",
                 "title": "ddl install changes only the nearest environment"
               },
               {
                 "age_days": 0,
                 "blocked_by": [
-                  "DDL-5e98.1.10",
                   "DDL-5e98.1.16"
                 ],
                 "confirmed_at": null,
                 "id": "DDL-5e98.1.9",
                 "priority": 1,
                 "reason": null,
-                "status": "open",
+                "status": "in_progress",
                 "title": "Canary upgrades are declared divergences that doctor understands"
+              },
+              {
+                "age_days": 0,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-5e98.2",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "openspec add-progressive-agent-docs: one root block, per-tool guides, CLAUDE.md import"
+              },
+              {
+                "age_days": 0,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-5e98.3",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "openspec relocate-tool-state-into-dot-ddl: native relocation, .ddl/.gitignore, git-mv migrate"
+              },
+              {
+                "age_days": 0,
+                "blocked_by": [
+                  "DDL-5e98.3.4"
+                ],
+                "confirmed_at": null,
+                "id": "DDL-5e98.3.10",
+                "priority": 1,
+                "reason": null,
+                "status": "in_progress",
+                "title": "ddl migrate no longer creates symlinks and --undo restores phase-1 links"
+              },
+              {
+                "age_days": 0,
+                "blocked_by": [
+                  "DDL-5e98.3.4"
+                ],
+                "confirmed_at": null,
+                "id": "DDL-5e98.3.11",
+                "priority": 1,
+                "reason": null,
+                "status": "in_progress",
+                "title": "Session-close ritual names relocated tracker paths without git add -f"
               }
             ],
             "needs_retriage": [],
@@ -305,20 +305,38 @@
                 "age_days": 0,
                 "blocked_by": [],
                 "confirmed_at": null,
-                "id": "DDL-5e98.1.10",
+                "id": "DDL-5e98.2",
                 "priority": 1,
                 "reason": null,
                 "status": "open",
-                "title": "Doctor reports missing store entries and local-checkout installs"
+                "title": "openspec add-progressive-agent-docs: one root block, per-tool guides, CLAUDE.md import"
               }
             ],
             "parked": [],
             "purpose_lite": "dulce-de-leche (ddl) — orchestrator that installs, configures, and updates every charly-vibes tool",
             "recent": [
               {
-                "committed_at": "2026-12-14T17:26:34Z",
+                "committed_at": "2026-12-14T19:41:49Z",
                 "outcome": null,
-                "sha": "9d7c02e4d351edb685db1f72d488f39837275080",
+                "sha": "0931b8ee320582289a976c4ce1fdfa642aa7b352",
+                "subject": "feat(wave-6): dev override + PATH-lead shims + schema guard/bench, windows shims, install/upgrade/diverge chains, migrate relocation"
+              },
+              {
+                "committed_at": "2026-12-14T18:19:21Z",
+                "outcome": null,
+                "sha": "83be67bac16b7930ba034a76f56734b06528c29c",
+                "subject": "beads: wave-5 closure — 7 tickets closed with evidence, DDL-5e98 at 17/38 children"
+              },
+              {
+                "committed_at": "2026-12-14T18:16:22Z",
+                "outcome": null,
+                "sha": "b1ed48082ce7e368d1830077d524d64c6df589a8",
+                "subject": "feat(wave-5): resolver ddl + global env + shim env injection, doctor env + instrumentation, CLAUDE.md import, CI locked sync"
+              },
+              {
+                "committed_at": "2026-12-14T17:27:34Z",
+                "outcome": null,
+                "sha": "cff3f6b7d8392bac9a968131699c5d276f938fe9",
                 "subject": "feat(wave-4): shim resolver, store gc, agents sync re-homing, doctor root-clean, repo dogfood"
               },
               {
@@ -326,47 +344,29 @@
                 "outcome": null,
                 "sha": "dd314a33739f1ff4cf50bc12dccd65eb3cb7455f",
                 "subject": "feat(wave-3): shared verified tool store, always-on lines, relocation registry data"
-              },
-              {
-                "committed_at": "2026-12-14T16:18:41Z",
-                "outcome": null,
-                "sha": "1f66b85b0c214dd702ec567987f3e49b5c440cf1",
-                "subject": "feat(wave-2): deterministic tools.lock, fleet pins chain, per-tool agent guides + index"
-              },
-              {
-                "committed_at": "2026-12-14T16:07:48Z",
-                "outcome": null,
-                "sha": "0c51bd8c2e95564228cef2e5a64b0e5f05bd0f16",
-                "subject": "feat(wave-1): env declaration parser, root agents block renderer, .ddl/.gitignore ownership"
-              },
-              {
-                "committed_at": "2026-12-14T15:41:50Z",
-                "outcome": null,
-                "sha": "f1a250e6b9c0ac7abf4ef8bc3a02f199d3da7d2a",
-                "subject": "docs(openspec): DDL-5e98 proposal set — tool environments, progressive agent docs, .ddl/ relocation"
               }
             ],
             "schema_version": "brief.v1",
-            "source_hash": "505e3c0bf3a87d9f894638966e657abde2dc8576f6c73cbccc18fcee0bd54bc6",
+            "source_hash": "e06b9d2c6d73b5d1a3bc49274de9b71efe860aa8a842e8aa9de319d9b66cc2f0",
             "sources": [
               {
                 "detail": null,
                 "name": "beads",
-                "observed_at": "2026-12-14T17:26:50Z",
+                "observed_at": "2026-12-14T19:41:58Z",
                 "staleness": "fresh",
                 "status": "present"
               },
               {
                 "detail": null,
                 "name": "git",
-                "observed_at": "2026-12-14T17:26:34Z",
+                "observed_at": "2026-12-14T19:41:49Z",
                 "staleness": "fresh",
                 "status": "present"
               },
               {
                 "detail": null,
                 "name": "openspec",
-                "observed_at": "2026-12-14T17:19:05.228677553Z",
+                "observed_at": "2026-12-14T19:14:53.622028358Z",
                 "staleness": "fresh",
                 "status": "present"
               },
@@ -388,9 +388,9 @@
             "truncation": {
               "applied": true,
               "omitted_counts": {
-                "blocked": 16,
-                "in_flight": 104,
-                "next": 90,
+                "blocked": 14,
+                "in_flight": 97,
+                "next": 79,
                 "recent": 195
               }
             },
@@ -410,10 +410,11 @@
       },
       {
         "name": "bd",
-        "observed_at": "2026-12-14T17:27:34.079874659+00:00",
+        "observed_at": "2026-12-14T19:42:39.501830603+00:00",
         "staleness": "fresh",
         "payload": [
           {
+            "assignee": "charly vibes",
             "comment_count": 0,
             "created_at": "2026-12-14T15:31:09Z",
             "created_by": "charly vibes",
@@ -439,12 +440,14 @@
             "dependent_count": 0,
             "description": "## Parent\n\nDDL-5e98.1 — `openspec/changes/add-tool-environments`\n\n## What to build\n\nA resolver that reads a lock with a newer `schema` exits 1 naming both numbers and `ddl upgrade --global ddl`; the `ddl` shim runs the repo-locked ddl for ordinary commands. Lock resolution on a 17-tool lock stays under 5 ms, measured with a criterion benchmark (`benches/shim.rs`, `[[bench]] name = \"shim\"`, `harness = false`; criterion as dev-dependency, justified in the PR).\n\n**Context:** slice E3c of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-tool-environments` — tasks.md 3.4, 3.6; spec tool-environments § Lock Schema Compatibility; design D2 (Speed), D5\n\n**Files / Systems:**\n- `src/shim.rs`\n- `benches/shim.rs`\n- `Cargo.toml`\n- `tests/shim_resolution.rs`\n\n**Co-modifies:** `src/shim.rs` with DDL-5e98.1.3, DDL-5e98.1.4, DDL-5e98.1.5, DDL-5e98.1.6, DDL-5e98.3.3, DDL-5e98.1.15; `tests/shim_resolution.rs` with DDL-5e98.1.3, DDL-5e98.1.4, DDL-5e98.1.5, DDL-5e98.3.3, DDL-5e98.1.15. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 2 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes add-tool-environments` reports no `no-toml` finding for these 2 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test shim_resolution -- schema_ self_ && cargo bench --bench shim`\n**Baseline:** 0/2 scenarios implemented; `ah check --changes add-tool-environments` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes add-tool-environments` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Newer lock schema* passes as an automated test bound in espectacular\n- [ ] Scenario *Repository locks a different ddl* passes as an automated test bound in espectacular\n- [ ] criterion reports lock resolution under 5 ms on a 17-tool lock\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.1.3\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead\n- add any dependency other than criterion (dev-only)",
             "estimated_minutes": 90,
+            "heartbeat_at": "2026-12-14T18:27:17Z",
             "id": "DDL-5e98.1.19",
             "issue_type": "feature",
             "labels": [
               "afk",
               "complexity:l"
             ],
+            "lease_expires_at": "2026-12-14T18:32:17Z",
             "metadata": {
               "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
               "files": [
@@ -459,11 +462,13 @@
             "parent": "DDL-5e98.1",
             "priority": 1,
             "spec_id": "openspec/changes/add-tool-environments",
-            "status": "open",
+            "started_at": "2026-12-14T18:27:17Z",
+            "status": "in_progress",
             "title": "Shims refuse newer lock schemas and resolve within 5 ms",
-            "updated_at": "2026-12-14T15:31:28Z"
+            "updated_at": "2026-12-14T18:27:17Z"
           },
           {
+            "assignee": "charly vibes",
             "comment_count": 0,
             "created_at": "2026-12-14T15:31:08Z",
             "created_by": "charly vibes",
@@ -489,12 +494,14 @@
             "dependent_count": 1,
             "description": "## Parent\n\nDDL-5e98.3 — `openspec/changes/relocate-tool-state-into-dot-ddl`\n\n## What to build\n\nDelete the phase-1 symlink farm from `src/dot_ddl/migrate.rs` and `src/dot_ddl/dir.rs`; `ddl migrate --undo` still restores configs that phase 1 symlinked, so users can then relocate natively.\n\n**Context:** slice R4c of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/relocate-tool-state-into-dot-ddl` — tasks.md 4.9; spec dot-ddl REMOVED § Phase 1 Symlink Convention\n\n**Files / Systems:**\n- `src/dot_ddl/migrate.rs`\n- `src/dot_ddl/dir.rs`\n- `src/commands/migrate.rs`\n- `tests/migrate_command.rs`\n\n**Co-modifies:** `src/dot_ddl/migrate.rs` with DDL-5e98.3.4, DDL-5e98.3.5, DDL-5e98.3.9; `src/commands/migrate.rs` with DDL-5e98.3.1, DDL-5e98.3.4, DDL-5e98.3.5, DDL-5e98.3.9. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** every acceptance criterion below holds and the Meter exits 0; `just ci` exits 0.\n**Meter:** `cargo test --test migrate_command -- undo_`\n**Baseline:** not implemented at 3d239dc.\n**Regression suite:** `just ci`; `ah check --changes relocate-tool-state-into-dot-ddl` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] no code path in `src/` creates a symlink or junction (`rg -n \"symlink|junction\" src/` lists only the undo path)\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.3.4\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
             "estimated_minutes": 90,
+            "heartbeat_at": "2026-12-14T18:27:19Z",
             "id": "DDL-5e98.3.10",
             "issue_type": "feature",
             "labels": [
               "afk",
               "complexity:m"
             ],
+            "lease_expires_at": "2026-12-14T18:32:19Z",
             "metadata": {
               "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
               "files": [
@@ -509,11 +516,13 @@
             "parent": "DDL-5e98.3",
             "priority": 1,
             "spec_id": "openspec/changes/relocate-tool-state-into-dot-ddl",
-            "status": "open",
+            "started_at": "2026-12-14T18:27:19Z",
+            "status": "in_progress",
             "title": "ddl migrate no longer creates symlinks and --undo restores phase-1 links",
-            "updated_at": "2026-12-14T15:31:30Z"
+            "updated_at": "2026-12-14T18:27:19Z"
           },
           {
+            "assignee": "charly vibes",
             "comment_count": 0,
             "created_at": "2026-12-14T15:31:08Z",
             "created_by": "charly vibes",
@@ -539,12 +548,14 @@
             "dependent_count": 1,
             "description": "## Parent\n\nDDL-5e98.3 — `openspec/changes/relocate-tool-state-into-dot-ddl`\n\n## What to build\n\nThe session-close ritual ddl renders into the root block (`src/lib.rs` SESSION-PROTOCOL, or the merged block after DDL-5e98.2.1) names `.ddl/beads/issues.jsonl` and drops `-f` when bd is relocated, and keeps the legacy text otherwise.\n\n**Context:** slice R9 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/relocate-tool-state-into-dot-ddl` — tasks.md 6.2; relocate design Risks (hard-coded legacy paths)\n\n**Files / Systems:**\n- `src/lib.rs`\n- `tests/init_artifacts.rs`\n\n## Verifiable Value Claim\n\n**Must (hard gate):** every acceptance criterion below holds and the Meter exits 0; `just ci` exits 0.\n**Meter:** `cargo test --test init_artifacts -- ritual_`\n**Baseline:** not implemented at 3d239dc.\n**Regression suite:** `just ci`; `ah check --changes relocate-tool-state-into-dot-ddl` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] a relocated fixture renders `git add .ddl/beads/issues.jsonl` and no `-f`\n- [ ] a legacy fixture renders the current text byte-identically\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.3.4\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
             "estimated_minutes": 30,
+            "heartbeat_at": "2026-12-14T18:27:19Z",
             "id": "DDL-5e98.3.11",
             "issue_type": "feature",
             "labels": [
               "afk",
               "complexity:s"
             ],
+            "lease_expires_at": "2026-12-14T18:32:19Z",
             "metadata": {
               "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
               "files": [
@@ -557,11 +568,13 @@
             "parent": "DDL-5e98.3",
             "priority": 1,
             "spec_id": "openspec/changes/relocate-tool-state-into-dot-ddl",
-            "status": "open",
+            "started_at": "2026-12-14T18:27:19Z",
+            "status": "in_progress",
             "title": "Session-close ritual names relocated tracker paths without git add -f",
-            "updated_at": "2026-12-14T15:31:30Z"
+            "updated_at": "2026-12-14T18:27:19Z"
           },
           {
+            "assignee": "charly vibes",
             "comment_count": 0,
             "created_at": "2026-12-14T15:31:07Z",
             "created_by": "charly vibes",
@@ -587,12 +600,14 @@
             "dependent_count": 2,
             "description": "## Parent\n\nDDL-5e98.3 — `openspec/changes/relocate-tool-state-into-dot-ddl`\n\n## What to build\n\nIn the same run, untracked and ignored state (the live bd database under `embeddeddolt/`, SQLite files) moves by filesystem rename; `core.hooksPath` is set to the relocated hooks directory before the commit, so the relocation commit runs the moved hooks; if the commit fails, ddl restores `core.hooksPath`, moves every path back and exits 1 with the hook output.\n\n**Context:** slice R4b of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/relocate-tool-state-into-dot-ddl` — tasks.md 4.3, 4.4; spec dot-ddl § Relocation Migration; design D4 (Order of operations)\n\n**Files / Systems:**\n- `src/dot_ddl/migrate.rs`\n- `src/commands/migrate.rs`\n- `tests/migrate_relocate.rs`\n\n**Co-modifies:** `src/dot_ddl/migrate.rs` with DDL-5e98.3.4, DDL-5e98.3.5, DDL-5e98.3.10; `src/commands/migrate.rs` with DDL-5e98.3.1, DDL-5e98.3.4, DDL-5e98.3.5, DDL-5e98.3.10; `tests/migrate_relocate.rs` with DDL-5e98.3.4, DDL-5e98.3.5. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 3 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes relocate-tool-state-into-dot-ddl` reports no `no-toml` finding for these 3 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test migrate_relocate -- local_state_ hooks_ rollback_`\n**Baseline:** 0/3 scenarios implemented; `ah check --changes relocate-tool-state-into-dot-ddl` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes relocate-tool-state-into-dot-ddl` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Machine-local state moved with it* passes as an automated test bound in espectacular\n- [ ] Scenario *Beads hooks path rewritten* passes as an automated test bound in espectacular\n- [ ] Scenario *Relocation commit fails* passes as an automated test bound in espectacular\n- [ ] `bd ready` in the fixture lists the same issues before and after\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.3.4\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead\n- delete or force-add tracked files to make the migration pass",
             "estimated_minutes": 90,
+            "heartbeat_at": "2026-12-14T18:27:18Z",
             "id": "DDL-5e98.3.9",
             "issue_type": "feature",
             "labels": [
               "afk",
               "complexity:l"
             ],
+            "lease_expires_at": "2026-12-14T18:32:18Z",
             "metadata": {
               "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
               "files": [
@@ -606,11 +621,13 @@
             "parent": "DDL-5e98.3",
             "priority": 1,
             "spec_id": "openspec/changes/relocate-tool-state-into-dot-ddl",
-            "status": "open",
+            "started_at": "2026-12-14T18:27:18Z",
+            "status": "in_progress",
             "title": "ddl migrate moves machine-local state and hooks without a gap",
-            "updated_at": "2026-12-14T15:31:30Z"
+            "updated_at": "2026-12-14T18:27:18Z"
           },
           {
+            "assignee": "charly vibes",
             "comment_count": 0,
             "created_at": "2026-12-14T15:31:06Z",
             "created_by": "charly vibes",
@@ -636,12 +653,14 @@
             "dependent_count": 1,
             "description": "## Parent\n\nDDL-5e98.1 — `openspec/changes/add-tool-environments`\n\n## What to build\n\n`ddl doctor` fails when a directory containing a managed tool precedes the shims on PATH, naming both directories and the profile line; `ddl init --yes` appends the PATH line idempotently for bash, zsh, fish and PowerShell.\n\n**Context:** slice E10b of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-tool-environments` — tasks.md 6.2; spec tool-environments § Shim PATH Precedence\n\n**Files / Systems:**\n- `src/diagnostics/checks.rs`\n- `src/installer/init.rs`\n- `src/setup_wizard/mod.rs`\n- `tests/doctor_env.rs`\n\n**Co-modifies:** `src/diagnostics/checks.rs` with DDL-5e98.1.9, DDL-5e98.1.10; `src/installer/init.rs` with DDL-5e98.2.1, DDL-5e98.2.4; `tests/doctor_env.rs` with DDL-5e98.1.9, DDL-5e98.1.10. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 2 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes add-tool-environments` reports no `no-toml` finding for these 2 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test doctor_env -- path_`\n**Baseline:** 0/2 scenarios implemented; `ah check --changes add-tool-environments` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes add-tool-environments` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Shadowing directory ahead of shims* passes as an automated test bound in espectacular\n- [ ] Scenario *Init offers the profile line* passes as an automated test bound in espectacular\n- [ ] each of the four shell profiles is covered by a fixture\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.1.3\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
             "estimated_minutes": 90,
+            "heartbeat_at": "2026-12-14T18:27:17Z",
             "id": "DDL-5e98.1.18",
             "issue_type": "feature",
             "labels": [
               "afk",
               "complexity:m"
             ],
+            "lease_expires_at": "2026-12-14T18:32:17Z",
             "metadata": {
               "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
               "files": [
@@ -656,11 +675,13 @@
             "parent": "DDL-5e98.1",
             "priority": 1,
             "spec_id": "openspec/changes/add-tool-environments",
-            "status": "open",
+            "started_at": "2026-12-14T18:27:17Z",
+            "status": "in_progress",
             "title": "Shims lead PATH in every shell and doctor fails on shadowing",
-            "updated_at": "2026-12-14T15:31:29Z"
+            "updated_at": "2026-12-14T18:27:17Z"
           },
           {
+            "assignee": "charly vibes",
             "comment_count": 0,
             "created_at": "2026-12-14T15:31:05Z",
             "created_by": "charly vibes",
@@ -686,12 +707,14 @@
             "dependent_count": 2,
             "description": "## Parent\n\nDDL-5e98.1 — `openspec/changes/add-tool-environments`\n\n## What to build\n\n`ddl upgrade [tool]` resolves each tool's fleet-pin version, installs it into the store for every locked target, rewrites only the nearest lock, keeps previous store versions, leaves a failed tool's entry unchanged, and reports network unavailability. Idempotent.\n\n**Context:** slice E8b of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-tool-environments` — tasks.md 5.5, 5.7 (upgrade); spec version-management § Upgrade Command\n\n**Files / Systems:**\n- `src/commands/upgrade.rs`\n- `src/installer/upgrade.rs`\n- `src/installer/install.rs`\n- `tests/upgrade_command.rs`\n\n**Co-modifies:** `src/installer/install.rs` with DDL-5e98.1.2, DDL-5e98.1.8. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 7 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes add-tool-environments` reports no `no-toml` finding for these 7 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test upgrade_command -- env_`\n**Baseline:** 0/7 scenarios implemented; `ah check --changes add-tool-environments` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes add-tool-environments` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Upgrade all tools* passes as an automated test bound in espectacular\n- [ ] Scenario *Upgrade single tool* passes as an automated test bound in espectacular\n- [ ] Scenario *Upgrade binary-downloaded tool* passes as an automated test bound in espectacular\n- [ ] Scenario *Other environments unchanged* passes as an automated test bound in espectacular\n- [ ] Scenario *Upgrade fails* passes as an automated test bound in espectacular\n- [ ] Scenario *No updates available* passes as an automated test bound in espectacular\n- [ ] Scenario *Upgrade requires network* passes as an automated test bound in espectacular\n- [ ] running `ddl upgrade` twice produces no diff on the second run\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.1.8\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead\n- change `fetch_latest_release` behaviour for callers outside the upgrade path",
             "estimated_minutes": 90,
+            "heartbeat_at": "2026-12-14T18:27:16Z",
             "id": "DDL-5e98.1.16",
             "issue_type": "feature",
             "labels": [
               "afk",
               "complexity:l"
             ],
+            "lease_expires_at": "2026-12-14T18:32:16Z",
             "metadata": {
               "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
               "files": [
@@ -706,60 +729,13 @@
             "parent": "DDL-5e98.1",
             "priority": 1,
             "spec_id": "openspec/changes/add-tool-environments",
-            "status": "open",
+            "started_at": "2026-12-14T18:27:16Z",
+            "status": "in_progress",
             "title": "ddl upgrade moves the nearest environment to the fleet pins",
-            "updated_at": "2026-12-14T15:31:28Z"
+            "updated_at": "2026-12-14T18:27:16Z"
           },
           {
-            "comment_count": 0,
-            "created_at": "2026-12-14T15:31:04Z",
-            "created_by": "charly vibes",
-            "dependencies": [
-              {
-                "created_at": "2026-12-14T15:31:53Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1.3",
-                "issue_id": "DDL-5e98.1.15",
-                "metadata": "{}",
-                "type": "blocks"
-              },
-              {
-                "created_at": "2026-12-14T15:31:04Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1",
-                "issue_id": "DDL-5e98.1.15",
-                "metadata": "{}",
-                "type": "parent-child"
-              }
-            ],
-            "dependency_count": 1,
-            "dependent_count": 1,
-            "description": "## Parent\n\nDDL-5e98.1 — `openspec/changes/add-tool-environments`\n\n## What to build\n\nWhen no `.ddl/tools.lock` exists in the cwd or any ancestor, the shim resolves through the global default environment (a lock under ddl home, seeded from the fleet pins (the embedded copy until DDL-5e98.1.7 lands)); a tool absent there exits 127 suggesting `ddl install --global <tool>`.\n\n**Context:** slice E3b of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-tool-environments` — tasks.md 3.3; spec tool-environments § Global Default Environment\n\n**Files / Systems:**\n- `src/shim.rs`\n- `src/platform/resolve.rs`\n- `tests/shim_resolution.rs`\n\n**Co-modifies:** `src/shim.rs` with DDL-5e98.1.3, DDL-5e98.1.4, DDL-5e98.1.5, DDL-5e98.1.6, DDL-5e98.3.3, DDL-5e98.1.19; `tests/shim_resolution.rs` with DDL-5e98.1.3, DDL-5e98.1.4, DDL-5e98.1.5, DDL-5e98.3.3, DDL-5e98.1.19. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 2 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes add-tool-environments` reports no `no-toml` finding for these 2 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test shim_resolution -- global_`\n**Baseline:** 0/2 scenarios implemented; `ah check --changes add-tool-environments` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes add-tool-environments` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Outside any repository* passes as an automated test bound in espectacular\n- [ ] Scenario *Tool absent everywhere* passes as an automated test bound in espectacular\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.1.3\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
-            "estimated_minutes": 90,
-            "id": "DDL-5e98.1.15",
-            "issue_type": "feature",
-            "labels": [
-              "afk",
-              "complexity:m"
-            ],
-            "metadata": {
-              "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
-              "files": [
-                "src/shim.rs",
-                "src/platform/resolve.rs",
-                "tests/shim_resolution.rs"
-              ],
-              "slice": "E3b"
-            },
-            "owner": "charly.vibes@proton.me",
-            "parent": "DDL-5e98.1",
-            "priority": 1,
-            "spec_id": "openspec/changes/add-tool-environments",
-            "status": "open",
-            "title": "Tools resolve through the global default environment outside any repository",
-            "updated_at": "2026-12-14T15:31:28Z"
-          },
-          {
+            "assignee": "charly vibes",
             "comment_count": 0,
             "created_at": "2026-12-14T15:20:11Z",
             "created_by": "charly vibes",
@@ -785,12 +761,14 @@
             "dependent_count": 1,
             "description": "## Parent\n\nDDL-5e98.3 — `openspec/changes/relocate-tool-state-into-dot-ddl`\n\n## What to build\n\n`ddl migrate --local` in a clone that pulled the relocation commit moves its untracked legacy state into `.ddl/<tool>/`, sets `core.hooksPath`, creates no commit, and refuses per tool on a conflicting destination; the DDL-sl9 hooks-path check names it; the `just hooks` recipe points at the relocated path.\n\n**Context:** slice R5 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/relocate-tool-state-into-dot-ddl` — tasks.md 4.5, 5.3; spec dot-ddl § Relocation Migration (Other clone completes the move); design D4a\n\n**Files / Systems:**\n- `src/commands/migrate.rs`\n- `src/dot_ddl/migrate.rs`\n- `src/diagnostics/repo_checks.rs`\n- `justfile`\n- `tests/migrate_relocate.rs`\n- `tests/doctor_root.rs`\n\n**Co-modifies:** `src/commands/migrate.rs` with DDL-5e98.3.1, DDL-5e98.3.4, DDL-5e98.3.9, DDL-5e98.3.10; `src/dot_ddl/migrate.rs` with DDL-5e98.3.4, DDL-5e98.3.9, DDL-5e98.3.10; `src/diagnostics/repo_checks.rs` with DDL-5e98.2.6, DDL-5e98.3.6; `tests/migrate_relocate.rs` with DDL-5e98.3.4, DDL-5e98.3.9; `tests/doctor_root.rs` with DDL-5e98.3.1, DDL-5e98.3.6. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 1 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes relocate-tool-state-into-dot-ddl` reports no `no-toml` finding for these 1 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test migrate_relocate -- second_clone_ && cargo test --test doctor_root -- hooks_path_`\n**Baseline:** 0/1 scenarios implemented; `ah check --changes relocate-tool-state-into-dot-ddl` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes relocate-tool-state-into-dot-ddl` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Other clone completes the move* passes as an automated test bound in espectacular\n- [ ] a two-clone fixture: bd in clone B lists the same issues before and after\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.3.9\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
             "estimated_minutes": 90,
+            "heartbeat_at": "2026-12-14T18:27:18Z",
             "id": "DDL-5e98.3.5",
             "issue_type": "feature",
             "labels": [
               "afk",
               "complexity:m"
             ],
+            "lease_expires_at": "2026-12-14T18:32:18Z",
             "metadata": {
               "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
               "files": [
@@ -807,68 +785,13 @@
             "parent": "DDL-5e98.3",
             "priority": 1,
             "spec_id": "openspec/changes/relocate-tool-state-into-dot-ddl",
-            "status": "open",
+            "started_at": "2026-12-14T18:27:18Z",
+            "status": "in_progress",
             "title": "Other clones finish relocation with ddl migrate --local",
-            "updated_at": "2026-12-14T15:31:25Z"
+            "updated_at": "2026-12-14T18:27:18Z"
           },
           {
-            "comment_count": 0,
-            "created_at": "2026-12-14T15:20:10Z",
-            "created_by": "charly vibes",
-            "dependencies": [
-              {
-                "created_at": "2026-12-14T15:20:36Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1.3",
-                "issue_id": "DDL-5e98.3.3",
-                "metadata": "{}",
-                "type": "blocks"
-              },
-              {
-                "created_at": "2026-12-14T15:20:10Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.3",
-                "issue_id": "DDL-5e98.3.3",
-                "metadata": "{}",
-                "type": "parent-child"
-              },
-              {
-                "created_at": "2026-12-14T15:20:36Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.3.2",
-                "issue_id": "DDL-5e98.3.3",
-                "metadata": "{}",
-                "type": "blocks"
-              }
-            ],
-            "dependency_count": 2,
-            "dependent_count": 1,
-            "description": "## Parent\n\nDDL-5e98.3 — `openspec/changes/relocate-tool-state-into-dot-ddl`\n\n## What to build\n\nFor env-only tools the shim sets `<TOOL>_DIR` (e.g. `BEADS_DIR`) to the absolute `.ddl/<tool>/` path when that directory exists and the variable is unset; an explicit value is never changed.\n\n**Context:** slice R3 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/relocate-tool-state-into-dot-ddl` — tasks.md 3.1; spec dot-ddl § Native Relocation\n\n**Files / Systems:**\n- `src/shim.rs`\n- `src/platform/tool.rs`\n- `tests/shim_resolution.rs`\n\n**Co-modifies:** `src/shim.rs` with DDL-5e98.1.3, DDL-5e98.1.4, DDL-5e98.1.5, DDL-5e98.1.6, DDL-5e98.1.15, DDL-5e98.1.19; `src/platform/tool.rs` with DDL-5e98.1.4, DDL-5e98.2.2, DDL-5e98.2.3, DDL-5e98.3.2, DDL-5e98.3.8; `tests/shim_resolution.rs` with DDL-5e98.1.3, DDL-5e98.1.4, DDL-5e98.1.5, DDL-5e98.1.15, DDL-5e98.1.19. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 2 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes relocate-tool-state-into-dot-ddl` reports no `no-toml` finding for these 2 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test shim_resolution -- env_inject_`\n**Baseline:** 0/2 scenarios implemented; `ah check --changes relocate-tool-state-into-dot-ddl` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes relocate-tool-state-into-dot-ddl` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Env-only tool through the shim* passes as an automated test bound in espectacular\n- [ ] Scenario *Explicit env var wins* passes as an automated test bound in espectacular\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.1.3\n- DDL-5e98.3.2\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
-            "estimated_minutes": 90,
-            "id": "DDL-5e98.3.3",
-            "issue_type": "feature",
-            "labels": [
-              "afk",
-              "complexity:m"
-            ],
-            "metadata": {
-              "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
-              "files": [
-                "src/shim.rs",
-                "src/platform/tool.rs",
-                "tests/shim_resolution.rs"
-              ],
-              "slice": "R3"
-            },
-            "owner": "charly.vibes@proton.me",
-            "parent": "DDL-5e98.3",
-            "priority": 1,
-            "spec_id": "openspec/changes/relocate-tool-state-into-dot-ddl",
-            "status": "open",
-            "title": "bd and dont find their state under .ddl/ through the shim",
-            "updated_at": "2026-12-14T15:31:25Z"
-          },
-          {
+            "assignee": "charly vibes",
             "comment_count": 0,
             "created_at": "2026-12-14T15:20:10Z",
             "created_by": "charly vibes",
@@ -910,12 +833,14 @@
             "dependent_count": 4,
             "description": "## Parent\n\nDDL-5e98.3 — `openspec/changes/relocate-tool-state-into-dot-ddl`\n\n## What to build\n\n`ddl migrate` refuses a dirty tree, `git mv`s each eligible tool's tracked state into `.ddl/<tool>/`, writes `.ddl/.gitignore`, removes a matching `versions.ddl.toml` with `git rm`, and creates one commit `chore(ddl): relocate tool state into .ddl/`. Below-floor and non-relocatable tools are skipped with reasons; content artifacts stay at the root; tracked text files mentioning moved legacy paths are listed, not rewritten. Re-runs are no-ops and `git revert` restores legacy resolution. Windows CI green with no junctions.\n\n**Context:** slice R4 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/relocate-tool-state-into-dot-ddl` — tasks.md 4.1, 4.2, 4.6, 4.7, 4.8, 4.10; spec dot-ddl § Relocation Migration, § Root Artifact Policy; design D4, D5\n\n**Files / Systems:**\n- `src/dot_ddl/migrate.rs`\n- `src/commands/migrate.rs`\n- `tests/migrate_relocate.rs`\n\n**Co-modifies:** `src/dot_ddl/migrate.rs` with DDL-5e98.3.5, DDL-5e98.3.9, DDL-5e98.3.10; `src/commands/migrate.rs` with DDL-5e98.3.1, DDL-5e98.3.5, DDL-5e98.3.9, DDL-5e98.3.10; `tests/migrate_relocate.rs` with DDL-5e98.3.5, DDL-5e98.3.9. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 7 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes relocate-tool-state-into-dot-ddl` reports no `no-toml` finding for these 7 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test migrate_relocate -- tracked_ refuse_ skip_ legacy_pins_ idempotent_ revert_ references_`\n**Baseline:** 0/7 scenarios implemented; `ah check --changes relocate-tool-state-into-dot-ddl` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes relocate-tool-state-into-dot-ddl` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Tracked state relocated* passes as an automated test bound in espectacular\n- [ ] Scenario *Legacy pins file retired* passes as an automated test bound in espectacular\n- [ ] Scenario *Dirty tree refused* passes as an automated test bound in espectacular\n- [ ] Scenario *Re-run is a no-op* passes as an automated test bound in espectacular\n- [ ] Scenario *Revert restores the layout* passes as an automated test bound in espectacular\n- [ ] Scenario *Content stays visible* passes as an automated test bound in espectacular\n- [ ] Scenario *Non-relocatable tool reported* passes as an automated test bound in espectacular\n- [ ] the DDL-0p6t fixture loses 0 tracked files\n- [ ] `git log --follow` shows pre-move history for a moved file\n- [ ] `windows-latest` CI job green\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.3.2\n- DDL-5e98.3.1\n- DDL-5e98.3.3\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead\n- delete or force-add tracked files to make the migration pass",
             "estimated_minutes": 90,
+            "heartbeat_at": "2026-12-14T18:27:18Z",
             "id": "DDL-5e98.3.4",
             "issue_type": "feature",
             "labels": [
               "afk",
               "complexity:l"
             ],
+            "lease_expires_at": "2026-12-14T18:32:18Z",
             "metadata": {
               "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
               "files": [
@@ -929,216 +854,13 @@
             "parent": "DDL-5e98.3",
             "priority": 1,
             "spec_id": "openspec/changes/relocate-tool-state-into-dot-ddl",
-            "status": "open",
+            "started_at": "2026-12-14T18:27:18Z",
+            "status": "in_progress",
             "title": "ddl migrate relocates tracked tool state in one reviewable commit",
-            "updated_at": "2026-12-14T15:31:25Z"
+            "updated_at": "2026-12-14T18:27:18Z"
           },
           {
-            "comment_count": 0,
-            "created_at": "2026-12-14T15:20:07Z",
-            "created_by": "charly vibes",
-            "dependencies": [
-              {
-                "created_at": "2026-12-14T15:20:07Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.2",
-                "issue_id": "DDL-5e98.2.6",
-                "metadata": "{}",
-                "type": "parent-child"
-              },
-              {
-                "created_at": "2026-12-14T15:20:32Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.2.4",
-                "issue_id": "DDL-5e98.2.6",
-                "metadata": "{}",
-                "type": "blocks"
-              }
-            ],
-            "dependency_count": 1,
-            "dependent_count": 1,
-            "description": "## Parent\n\nDDL-5e98.2 — `openspec/changes/add-progressive-agent-docs`\n\n## What to build\n\nThe instrumentation check accepts guides, warns on a missing guide and on re-homable foreign root blocks (naming `ddl agents sync`), reports blocks without an always-on source as informational, warns while a conflict file holds more than one variant, honours `.ddl/<tool>/` as \"tool used\", and keeps the openspec scenarios green. The four carried-over openspec/usage scenarios stay green, and *Tool not used by this repository* now also counts `.ddl/<tool>/` and `.ddl/tools.toml`.\n\n**Context:** slice A6 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-progressive-agent-docs` — tasks.md 4.1-4.3; spec health § Repository Instrumentation Check\n\n**Files / Systems:**\n- `src/diagnostics/repo_checks.rs`\n- `tests/doctor_repo_checks.rs`\n\n**Co-modifies:** `src/diagnostics/repo_checks.rs` with DDL-5e98.3.5, DDL-5e98.3.6. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 9 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes add-progressive-agent-docs` reports no `no-toml` finding for these 9 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test doctor_repo_checks -- instrumentation_ conflict_ openspec_`\n**Baseline:** 0/9 scenarios implemented; `ah check --changes add-progressive-agent-docs` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes add-progressive-agent-docs` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Block-publishing tool is missing its block* passes as an automated test bound in espectacular\n- [ ] Scenario *Foreign block still in root* passes as an automated test bound in espectacular\n- [ ] Scenario *Block kept for lack of an always-on source* passes as an automated test bound in espectacular\n- [ ] Scenario *Artifact-publishing tool is present* passes as an automated test bound in espectacular\n- [ ] Scenario *A retired block is never demanded* passes as an automated test bound in espectacular\n- [ ] Scenario *Legacy openspec layout is reported as migration, not failure* passes as an automated test bound in espectacular\n- [ ] Scenario *Hybrid openspec layout* passes as an automated test bound in espectacular\n- [ ] Scenario *Tool not used by this repository* passes as an automated test bound in espectacular\n- [ ] Scenario *Tool used but not installed* passes as an automated test bound in espectacular\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.2.4\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
-            "estimated_minutes": 90,
-            "id": "DDL-5e98.2.6",
-            "issue_type": "feature",
-            "labels": [
-              "afk",
-              "complexity:m"
-            ],
-            "metadata": {
-              "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
-              "files": [
-                "src/diagnostics/repo_checks.rs",
-                "tests/doctor_repo_checks.rs"
-              ],
-              "slice": "A6"
-            },
-            "owner": "charly.vibes@proton.me",
-            "parent": "DDL-5e98.2",
-            "priority": 1,
-            "spec_id": "openspec/changes/add-progressive-agent-docs",
-            "status": "open",
-            "title": "Doctor flags foreign, conflicting and stale agent guides",
-            "updated_at": "2026-12-14T15:31:23Z"
-          },
-          {
-            "comment_count": 0,
-            "created_at": "2026-12-14T15:20:06Z",
-            "created_by": "charly vibes",
-            "dependencies": [
-              {
-                "created_at": "2026-12-14T15:20:31Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.2.1",
-                "issue_id": "DDL-5e98.2.5",
-                "metadata": "{}",
-                "type": "blocks"
-              },
-              {
-                "created_at": "2026-12-14T15:20:06Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.2",
-                "issue_id": "DDL-5e98.2.5",
-                "metadata": "{}",
-                "type": "parent-child"
-              }
-            ],
-            "dependency_count": 1,
-            "dependent_count": 0,
-            "description": "## Parent\n\nDDL-5e98.2 — `openspec/changes/add-progressive-agent-docs`\n\n## What to build\n\n`ddl agents sync` rewrites a `CLAUDE.md` made only of managed blocks to exactly `@AGENTS.md`; a `CLAUDE.md` with unique prose is left unchanged and the differing section headings are reported.\n\n**Context:** slice A5 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-progressive-agent-docs` — tasks.md 3.3; spec agent-docs § Harness Entry Files; design D5\n\n**Files / Systems:**\n- `src/commands/agents.rs`\n- `src/agent_docs.rs`\n- `tests/agent_docs.rs`\n\n**Co-modifies:** `src/agent_docs.rs` with DDL-5e98.2.1, DDL-5e98.2.2, DDL-5e98.2.3, DDL-5e98.2.4; `tests/agent_docs.rs` with DDL-5e98.2.1, DDL-5e98.2.2, DDL-5e98.2.3, DDL-5e98.2.4. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 2 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes add-progressive-agent-docs` reports no `no-toml` finding for these 2 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test agent_docs -- claude_`\n**Baseline:** 0/2 scenarios implemented; `ah check --changes add-progressive-agent-docs` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes add-progressive-agent-docs` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *CLAUDE.md reduced to import* passes as an automated test bound in espectacular\n- [ ] Scenario *Unique prose protected* passes as an automated test bound in espectacular\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.2.1\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead\n- delete or rewrite any CLAUDE.md content not present in AGENTS.md (DDL-0p6t data-loss class)",
-            "estimated_minutes": 90,
-            "id": "DDL-5e98.2.5",
-            "issue_type": "feature",
-            "labels": [
-              "afk",
-              "complexity:m"
-            ],
-            "metadata": {
-              "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
-              "files": [
-                "src/commands/agents.rs",
-                "src/agent_docs.rs",
-                "tests/agent_docs.rs"
-              ],
-              "slice": "A5"
-            },
-            "owner": "charly.vibes@proton.me",
-            "parent": "DDL-5e98.2",
-            "priority": 1,
-            "spec_id": "openspec/changes/add-progressive-agent-docs",
-            "status": "open",
-            "title": "CLAUDE.md becomes an @AGENTS.md import",
-            "updated_at": "2026-12-14T15:31:22Z"
-          },
-          {
-            "comment_count": 0,
-            "created_at": "2026-12-14T15:20:02Z",
-            "created_by": "charly vibes",
-            "dependencies": [
-              {
-                "created_at": "2026-12-14T15:20:24Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1.3",
-                "issue_id": "DDL-5e98.1.12",
-                "metadata": "{}",
-                "type": "blocks"
-              },
-              {
-                "created_at": "2026-12-14T15:31:46Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1.17",
-                "issue_id": "DDL-5e98.1.12",
-                "metadata": "{}",
-                "type": "blocks"
-              },
-              {
-                "created_at": "2026-12-14T15:20:02Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1",
-                "issue_id": "DDL-5e98.1.12",
-                "metadata": "{}",
-                "type": "parent-child"
-              }
-            ],
-            "dependency_count": 2,
-            "dependent_count": 1,
-            "description": "## Parent\n\nDDL-5e98.1 — `openspec/changes/add-tool-environments`\n\n## What to build\n\n`ddl sync --locked` refuses drift without writing, appends the shims dir to `GITHUB_PATH` (else prints `export PATH=`), and this repo's CI swaps per-tool pinned installs for it; `tests/standard_conformance.rs` asserts the lock exists and `ddl sync --locked` is a no-op.\n\n**Context:** slice E12 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-tool-environments` — tasks.md 5.3, 8.3; spec tool-environments § Shim PATH Precedence (CI runner), § Environment Lock (Locked sync refuses drift); design D7\n\n**Files / Systems:**\n- `src/commands/sync.rs`\n- `.github/workflows/ci.yml`\n- `tests/standard_conformance.rs`\n- `tests/sync_command.rs`\n\n**Co-modifies:** `src/commands/sync.rs` with DDL-5e98.1.1, DDL-5e98.1.14. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 2 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes add-tool-environments` reports no `no-toml` finding for these 2 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test sync_command && cargo test --test standard_conformance`\n**Baseline:** 0/2 scenarios implemented; `ah check --changes add-tool-environments` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes add-tool-environments` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Locked sync refuses drift* passes as an automated test bound in espectacular\n- [ ] Scenario *CI runner* passes as an automated test bound in espectacular\n- [ ] CI is green using `ddl sync --locked`\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.1.3\n- DDL-5e98.1.17\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
-            "estimated_minutes": 90,
-            "id": "DDL-5e98.1.12",
-            "issue_type": "feature",
-            "labels": [
-              "afk",
-              "complexity:m"
-            ],
-            "metadata": {
-              "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
-              "files": [
-                "src/commands/sync.rs",
-                ".github/workflows/ci.yml",
-                "tests/standard_conformance.rs",
-                "tests/sync_command.rs"
-              ],
-              "slice": "E12"
-            },
-            "owner": "charly.vibes@proton.me",
-            "parent": "DDL-5e98.1",
-            "priority": 1,
-            "spec_id": "openspec/changes/add-tool-environments",
-            "status": "open",
-            "title": "CI runs locked tools via ddl sync --locked",
-            "updated_at": "2026-12-14T15:31:20Z"
-          },
-          {
-            "comment_count": 0,
-            "created_at": "2026-12-14T15:20:00Z",
-            "created_by": "charly vibes",
-            "dependencies": [
-              {
-                "created_at": "2026-12-14T15:20:23Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1.3",
-                "issue_id": "DDL-5e98.1.10",
-                "metadata": "{}",
-                "type": "blocks"
-              },
-              {
-                "created_at": "2026-12-14T15:20:00Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1",
-                "issue_id": "DDL-5e98.1.10",
-                "metadata": "{}",
-                "type": "parent-child"
-              }
-            ],
-            "dependency_count": 1,
-            "dependent_count": 2,
-            "description": "## Parent\n\nDDL-5e98.1 — `openspec/changes/add-tool-environments`\n\n## What to build\n\n`ddl doctor` gains `ddl.repo.env`: a lock entry missing from the store fails, `Unverified-build` entries are listed without failing, local-checkout installs (from `cargo install --list`) warn, an ignore rule matching the lock fails. The `tests/init_canonical.rs:337` doctor-clean pin contract moves to the lock check.\n\n**Context:** slice E10 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-tool-environments` — tasks.md 6.1 (store and checkout parts), 6.4, 6.5; spec health § Environment Check, dot-ddl § Environment Files\n\n**Files / Systems:**\n- `src/diagnostics/checks.rs`\n- `src/diagnostics/mod.rs`\n- `tests/doctor_env.rs`\n- `tests/init_canonical.rs`\n\n**Co-modifies:** `src/diagnostics/checks.rs` with DDL-5e98.1.9, DDL-5e98.1.18; `tests/doctor_env.rs` with DDL-5e98.1.9, DDL-5e98.1.18. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 3 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes add-tool-environments` reports no `no-toml` finding for these 3 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test doctor_env -- store_ checkout_ ignore_`\n**Baseline:** 0/3 scenarios implemented; `ah check --changes add-tool-environments` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes add-tool-environments` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Lock entry missing from store* passes as an automated test bound in espectacular\n- [ ] Scenario *Local-checkout install detected* passes as an automated test bound in espectacular\n- [ ] Scenario *Ignore rule hides the lock* passes as an automated test bound in espectacular\n- [ ] `just test-full` green after replacing the pin contract\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.1.3\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
-            "estimated_minutes": 90,
-            "id": "DDL-5e98.1.10",
-            "issue_type": "feature",
-            "labels": [
-              "afk",
-              "complexity:m"
-            ],
-            "metadata": {
-              "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
-              "files": [
-                "src/diagnostics/checks.rs",
-                "src/diagnostics/mod.rs",
-                "tests/doctor_env.rs",
-                "tests/init_canonical.rs"
-              ],
-              "slice": "E10"
-            },
-            "owner": "charly.vibes@proton.me",
-            "parent": "DDL-5e98.1",
-            "priority": 1,
-            "spec_id": "openspec/changes/add-tool-environments",
-            "status": "open",
-            "title": "Doctor reports missing store entries and local-checkout installs",
-            "updated_at": "2026-12-14T15:31:19Z"
-          },
-          {
+            "assignee": "charly vibes",
             "comment_count": 0,
             "created_at": "2026-12-14T15:20:00Z",
             "created_by": "charly vibes",
@@ -1172,12 +894,14 @@
             "dependent_count": 0,
             "description": "## Parent\n\nDDL-5e98.1 — `openspec/changes/add-tool-environments`\n\n## What to build\n\n`ddl upgrade <tool> --latest --reason …` locks the latest release and writes `[diverge]`; `--latest` without `--reason` exits 2; sync removes the entry once fleet pins catch up; `--fleet` skips declared divergences; doctor warns on undeclared divergence and reports declared ones as informational. Owns the environment check's divergence clause, so *Clean environment* and *Divergence reported* land here.\n\n**Context:** slice E9 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-tool-environments` — tasks.md 5.6, 6.1 (divergence parts), 6.3; spec tool-environments § Fleet Lockstep Policy, health § Environment Check\n\n**Files / Systems:**\n- `src/commands/upgrade.rs`\n- `src/diagnostics/checks.rs`\n- `tests/upgrade_command.rs`\n- `tests/doctor_env.rs`\n\n**Co-modifies:** `src/diagnostics/checks.rs` with DDL-5e98.1.10, DDL-5e98.1.18; `tests/doctor_env.rs` with DDL-5e98.1.10, DDL-5e98.1.18. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 7 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes add-tool-environments` reports no `no-toml` finding for these 7 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test upgrade_command -- diverge_ && cargo test --test doctor_env -- diverge_ clean_`\n**Baseline:** 0/7 scenarios implemented; `ah check --changes add-tool-environments` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes add-tool-environments` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Canary upgrade* passes as an automated test bound in espectacular\n- [ ] Scenario *Divergence resolved* passes as an automated test bound in espectacular\n- [ ] Scenario *Undeclared divergence* passes as an automated test bound in espectacular\n- [ ] Scenario *Declared divergence* passes as an automated test bound in espectacular\n- [ ] Scenario *Fleet upgrade* passes as an automated test bound in espectacular\n- [ ] Scenario *Clean environment* passes as an automated test bound in espectacular\n- [ ] Scenario *Divergence reported* passes as an automated test bound in espectacular\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.1.16\n- DDL-5e98.1.10\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
             "estimated_minutes": 90,
+            "heartbeat_at": "2026-12-14T18:27:16Z",
             "id": "DDL-5e98.1.9",
             "issue_type": "feature",
             "labels": [
               "afk",
               "complexity:m"
             ],
+            "lease_expires_at": "2026-12-14T18:32:16Z",
             "metadata": {
               "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
               "files": [
@@ -1192,11 +916,13 @@
             "parent": "DDL-5e98.1",
             "priority": 1,
             "spec_id": "openspec/changes/add-tool-environments",
-            "status": "open",
+            "started_at": "2026-12-14T18:27:16Z",
+            "status": "in_progress",
             "title": "Canary upgrades are declared divergences that doctor understands",
-            "updated_at": "2026-12-14T15:31:19Z"
+            "updated_at": "2026-12-14T18:27:16Z"
           },
           {
+            "assignee": "charly vibes",
             "comment_count": 0,
             "created_at": "2026-12-14T15:19:59Z",
             "created_by": "charly vibes",
@@ -1238,12 +964,14 @@
             "dependent_count": 1,
             "description": "## Parent\n\nDDL-5e98.1 — `openspec/changes/add-tool-environments`\n\n## What to build\n\n`ddl install <tool>` installs the declared (or fleet-pin) version into the store and records it in the nearest lock — or the global one with `--global` — leaving every other environment unchanged; reinstalling verifies the stored artifact against the lock. Idempotent.\n\n**Context:** slice E8 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-tool-environments` — tasks.md 5.4, 5.7 (install); spec bootstrap § Install Command, tool-environments § Global Default Environment (Explicit global target)\n\n**Files / Systems:**\n- `src/commands/install.rs`\n- `src/installer/install.rs`\n- `tests/install_command.rs`\n\n**Co-modifies:** `src/installer/install.rs` with DDL-5e98.1.2, DDL-5e98.1.16. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 5 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes add-tool-environments` reports no `no-toml` finding for these 5 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test install_command -- env_`\n**Baseline:** 0/5 scenarios implemented; `ah check --changes add-tool-environments` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes add-tool-environments` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Install known tool* passes as an automated test bound in espectacular\n- [ ] Scenario *Install unknown tool* passes as an automated test bound in espectacular\n- [ ] Scenario *Reinstall already installed tool* passes as an automated test bound in espectacular\n- [ ] Scenario *Install does not affect other environments* passes as an automated test bound in espectacular\n- [ ] Scenario *Explicit global target* passes as an automated test bound in espectacular\n- [ ] running `ddl install wai` twice produces no diff on the second run\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.1.2\n- DDL-5e98.1.7\n- DDL-5e98.1.15\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead\n- change `fetch_latest_release` behaviour for callers outside the upgrade path",
             "estimated_minutes": 90,
+            "heartbeat_at": "2026-12-14T18:27:15Z",
             "id": "DDL-5e98.1.8",
             "issue_type": "feature",
             "labels": [
               "afk",
               "complexity:l"
             ],
+            "lease_expires_at": "2026-12-14T18:32:15Z",
             "metadata": {
               "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
               "files": [
@@ -1257,11 +985,13 @@
             "parent": "DDL-5e98.1",
             "priority": 1,
             "spec_id": "openspec/changes/add-tool-environments",
-            "status": "open",
+            "started_at": "2026-12-14T18:27:15Z",
+            "status": "in_progress",
             "title": "ddl install changes only the nearest environment",
-            "updated_at": "2026-12-14T15:31:18Z"
+            "updated_at": "2026-12-14T18:27:15Z"
           },
           {
+            "assignee": "charly vibes",
             "comment_count": 0,
             "created_at": "2026-12-14T15:19:58Z",
             "created_by": "charly vibes",
@@ -1287,12 +1017,14 @@
             "dependent_count": 1,
             "description": "## Parent\n\nDDL-5e98.1 — `openspec/changes/add-tool-environments`\n\n## What to build\n\n`[dev] <tool> = { bin, build }` in `.ddl/tools.toml` makes the shim run the incremental build then the built binary, only inside that repo; `DDL_DEV_SKIP_BUILD=1` skips the build; a failed build exits with its code and never falls back to the store. Dogfood with `[dev] ddl` in this repo.\n\n**Context:** slice E6 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-tool-environments` — tasks.md 4.1-4.3; spec tool-environments § Dev Override; design D6\n\n**Files / Systems:**\n- `src/shim.rs`\n- `src/dot_ddl/tools_toml.rs`\n- `tests/dev_override.rs`\n- `.ddl/tools.toml`\n\n**Co-modifies:** `src/shim.rs` with DDL-5e98.1.3, DDL-5e98.1.4, DDL-5e98.1.5, DDL-5e98.3.3, DDL-5e98.1.15, DDL-5e98.1.19. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 4 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes add-tool-environments` reports no `no-toml` finding for these 4 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test dev_override`\n**Baseline:** 0/4 scenarios implemented; `ah check --changes add-tool-environments` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes add-tool-environments` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Tool repository runs its own HEAD* passes as an automated test bound in espectacular\n- [ ] Scenario *Build skipped on request* passes as an automated test bound in espectacular\n- [ ] Scenario *Override does not leak* passes as an automated test bound in espectacular\n- [ ] Scenario *Override build fails* passes as an automated test bound in espectacular\n- [ ] inside this repo `ddl --version` reports the HEAD build; outside it reports the locked version\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.1.3\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
             "estimated_minutes": 90,
+            "heartbeat_at": "2026-12-14T18:27:15Z",
             "id": "DDL-5e98.1.6",
             "issue_type": "feature",
             "labels": [
               "afk",
               "complexity:m"
             ],
+            "lease_expires_at": "2026-12-14T18:32:15Z",
             "metadata": {
               "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
               "files": [
@@ -1307,11 +1039,13 @@
             "parent": "DDL-5e98.1",
             "priority": 1,
             "spec_id": "openspec/changes/add-tool-environments",
-            "status": "open",
+            "started_at": "2026-12-14T18:27:15Z",
+            "status": "in_progress",
             "title": "Tool repository runs its own HEAD through a dev override",
-            "updated_at": "2026-12-14T15:31:17Z"
+            "updated_at": "2026-12-14T18:27:15Z"
           },
           {
+            "assignee": "charly vibes",
             "comment_count": 0,
             "created_at": "2026-12-14T15:19:57Z",
             "created_by": "charly vibes",
@@ -1337,12 +1071,14 @@
             "dependent_count": 0,
             "description": "## Parent\n\nDDL-5e98.1 — `openspec/changes/add-tool-environments`\n\n## What to build\n\nShims are `.exe` hardlinks (copy fallback), the store lives under `%LOCALAPPDATA%\\ddl\\`, and the shim and store test suites pass on a `windows-latest` CI job. Covers the bootstrap *Windows binary placement* scenario.\n\n**Context:** slice E5 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-tool-environments` — tasks.md 3.7; design D2, Risks (Windows)\n\n**Files / Systems:**\n- `.github/workflows/ci.yml`\n- `src/shim.rs`\n- `src/store.rs`\n- `tests/shim_resolution.rs`\n- `tests/tool_store.rs`\n\n**Co-modifies:** `src/shim.rs` with DDL-5e98.1.3, DDL-5e98.1.4, DDL-5e98.1.6, DDL-5e98.3.3, DDL-5e98.1.15, DDL-5e98.1.19; `src/store.rs` with DDL-5e98.1.2, DDL-5e98.1.11; `tests/shim_resolution.rs` with DDL-5e98.1.3, DDL-5e98.1.4, DDL-5e98.3.3, DDL-5e98.1.15, DDL-5e98.1.19. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 1 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes add-tool-environments` reports no `no-toml` finding for these 1 scenarios; `just ci` exits 0.\n**Meter:** CI job `windows-latest` running `cargo test --test shim_resolution --test tool_store`\n**Baseline:** 0/1 scenarios implemented; `ah check --changes add-tool-environments` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes add-tool-environments` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Windows binary placement* passes as an automated test bound in espectacular\n- [ ] the `windows-latest` job is green on the PR\n- [ ] no symlinks or junctions are created\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.1.3\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
             "estimated_minutes": 90,
+            "heartbeat_at": "2026-12-14T18:27:14Z",
             "id": "DDL-5e98.1.5",
             "issue_type": "feature",
             "labels": [
               "afk",
               "complexity:m"
             ],
+            "lease_expires_at": "2026-12-14T18:32:14Z",
             "metadata": {
               "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
               "files": [
@@ -1358,59 +1094,10 @@
             "parent": "DDL-5e98.1",
             "priority": 1,
             "spec_id": "openspec/changes/add-tool-environments",
-            "status": "open",
+            "started_at": "2026-12-14T18:27:14Z",
+            "status": "in_progress",
             "title": "Shims and the tool store work on Windows",
-            "updated_at": "2026-12-14T15:31:17Z"
-          },
-          {
-            "comment_count": 0,
-            "created_at": "2026-12-14T15:19:56Z",
-            "created_by": "charly vibes",
-            "dependencies": [
-              {
-                "created_at": "2026-12-14T15:20:19Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1.3",
-                "issue_id": "DDL-5e98.1.4",
-                "metadata": "{}",
-                "type": "blocks"
-              },
-              {
-                "created_at": "2026-12-14T15:19:57Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1",
-                "issue_id": "DDL-5e98.1.4",
-                "metadata": "{}",
-                "type": "parent-child"
-              }
-            ],
-            "dependency_count": 1,
-            "dependent_count": 1,
-            "description": "## Parent\n\nDDL-5e98.1 — `openspec/changes/add-tool-environments`\n\n## What to build\n\n`ddl sync|install|upgrade|gc` are handled by the shim's own ddl even when the repo locks an older ddl; a `ddl` declaration below the environment floor makes `ddl sync` exit 1 without writing the lock.\n\n**Context:** slice E4 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-tool-environments` — tasks.md 3.5; spec tool-environments § Environment Commands Run on the Resolver; design D5\n\n**Files / Systems:**\n- `src/main.rs`\n- `src/shim.rs`\n- `src/platform/tool.rs`\n- `tests/shim_resolution.rs`\n\n**Co-modifies:** `src/shim.rs` with DDL-5e98.1.3, DDL-5e98.1.5, DDL-5e98.1.6, DDL-5e98.3.3, DDL-5e98.1.15, DDL-5e98.1.19; `src/platform/tool.rs` with DDL-5e98.2.2, DDL-5e98.2.3, DDL-5e98.3.2, DDL-5e98.3.3, DDL-5e98.3.8; `tests/shim_resolution.rs` with DDL-5e98.1.3, DDL-5e98.1.5, DDL-5e98.3.3, DDL-5e98.1.15, DDL-5e98.1.19. Rebase before claiming; expect conflicts there.\n\n## Verifiable Value Claim\n\n**Must (hard gate):** 0 failing tests across the 2 scenario tests listed below. Each test name starts with one of the Meter's filter prefixes and is bound to its scenario in espectacular, so `ah check --changes add-tool-environments` reports no `no-toml` finding for these 2 scenarios; `just ci` exits 0.\n**Meter:** `cargo test --test shim_resolution -- resolver_commands_`\n**Baseline:** 0/2 scenarios implemented; `ah check --changes add-tool-environments` exits 1 at 3d239dc because of unbound scenarios across the change.\n**Regression suite:** `just ci`; `ah check --changes add-tool-environments` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] Scenario *Older ddl locked* passes as an automated test bound in espectacular\n- [ ] Scenario *ddl below the environment floor* passes as an automated test bound in espectacular\n- [ ] Automated tests cover the slice end-to-end\n- [ ] New source files carry a Purpose/Responsibilities/Rationale header; changed files update Rationale (see `file-headers`)\n- [ ] Matching `tasks.md` checkboxes ticked\n\n## Blocked by\n\n- DDL-5e98.1.3\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
-            "estimated_minutes": 90,
-            "id": "DDL-5e98.1.4",
-            "issue_type": "feature",
-            "labels": [
-              "afk",
-              "complexity:l"
-            ],
-            "metadata": {
-              "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
-              "files": [
-                "src/main.rs",
-                "src/shim.rs",
-                "src/platform/tool.rs",
-                "tests/shim_resolution.rs"
-              ],
-              "slice": "E4"
-            },
-            "owner": "charly.vibes@proton.me",
-            "parent": "DDL-5e98.1",
-            "priority": 1,
-            "spec_id": "openspec/changes/add-tool-environments",
-            "status": "open",
-            "title": "Environment commands always run on the resolver ddl",
-            "updated_at": "2026-12-14T15:31:17Z"
+            "updated_at": "2026-12-14T18:27:14Z"
           },
           {
             "comment_count": 0,
@@ -1911,6 +1598,7 @@
             "updated_at": "2026-12-14T15:49:09Z"
           },
           {
+            "assignee": "charly vibes",
             "comment_count": 0,
             "created_at": "2026-12-14T15:20:12Z",
             "created_by": "charly vibes",
@@ -1976,12 +1664,14 @@
             "dependent_count": 0,
             "description": "## Parent\n\nDDL-5e98.3 — `openspec/changes/relocate-tool-state-into-dot-ddl`\n\n## What to build\n\nRelocate bd and dont in dulce-de-leche through a PR; verify `bd ready`, that a commit runs the beads hooks, and that `bd export -o .ddl/beads/issues.jsonl && git add .ddl/beads/issues.jsonl` works without `-f`. Update fleet-incidents (phase-1 symlink record), `docs/ecosystem-map.md:247`, README layout. Human review of the tracker move.\n\n**Context:** slice R7 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/relocate-tool-state-into-dot-ddl` — tasks.md 6.1-6.2; design Migration Plan step 1\n\n**Files / Systems:**\n- `.beads/issues.jsonl`\n- `.ddl/beads/issues.jsonl`\n- `.dont/`\n- `AGENTS.md`\n- `docs/src/fleet-incidents.md`\n- `docs/ecosystem-map.md`\n- `README.md`\n\n## Verifiable Value Claim\n\n**Must (hard gate):** every acceptance criterion below holds, confirmed by a human reviewer.\n**Meter:** `git add .ddl/beads/issues.jsonl` exits 0 with no `-f`; `ddl doctor` root-clean check passes for bd and dont\n**Baseline:** not started at 3d239dc.\n**Regression suite:** `just ci`; `ah check --changes relocate-tool-state-into-dot-ddl` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] `bd ready` lists the same issue count before and after\n- [ ] `mdbook build` and `ah check` pass\n\n## Blocked by\n\n- DDL-5e98.3.4\n- DDL-5e98.3.9\n- DDL-5e98.3.10\n- DDL-5e98.3.5\n- DDL-5e98.3.6\n- DDL-5e98.3.11\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
             "estimated_minutes": 90,
+            "heartbeat_at": "2026-12-14T19:41:58Z",
             "id": "DDL-5e98.3.7",
             "issue_type": "task",
             "labels": [
               "complexity:m",
               "hitl"
             ],
+            "lease_expires_at": "2026-12-14T19:46:58Z",
             "metadata": {
               "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
               "files": [
@@ -1999,9 +1689,10 @@
             "parent": "DDL-5e98.3",
             "priority": 2,
             "spec_id": "openspec/changes/relocate-tool-state-into-dot-ddl",
-            "status": "open",
+            "started_at": "2026-12-14T19:41:58Z",
+            "status": "in_progress",
             "title": "This repository runs with bd and dont relocated and no git add -f",
-            "updated_at": "2026-12-14T15:31:26Z"
+            "updated_at": "2026-12-14T19:41:58Z"
           },
           {
             "assignee": "charly vibes",
@@ -5002,41 +4693,41 @@
       },
       {
         "name": "git",
-        "observed_at": "2026-12-14T17:27:34.095430229+00:00",
+        "observed_at": "2026-12-14T19:42:39.517885115+00:00",
         "staleness": "fresh",
         "payload": {
-          "ahead": null,
-          "behind": null,
+          "ahead": 1,
+          "behind": 0,
           "branch": "feat/ddl-5e98-epic",
-          "dirty_files": 98,
-          "upstream_detail": "no upstream configured for this branch"
+          "dirty_files": 28,
+          "upstream_detail": null
         }
       },
       {
         "name": "openspec",
-        "observed_at": "2026-12-14T17:27:34.256465174+00:00",
+        "observed_at": "2026-12-14T19:42:39.699331138+00:00",
         "staleness": "fresh",
         "payload": {
           "active_changes": 9,
           "changes": [
             {
-              "completedTasks": 12,
-              "lastModified": "2026-12-14T17:19:05.229Z",
-              "name": "add-progressive-agent-docs",
-              "status": "in-progress",
-              "totalTasks": 22
-            },
-            {
-              "completedTasks": 15,
-              "lastModified": "2026-12-14T17:02:35.394Z",
+              "completedTasks": 29,
+              "lastModified": "2026-12-14T19:14:53.622Z",
               "name": "add-tool-environments",
               "status": "in-progress",
               "totalTasks": 36
             },
             {
-              "completedTasks": 8,
-              "lastModified": "2026-12-14T17:00:11.814Z",
+              "completedTasks": 19,
+              "lastModified": "2026-12-14T19:06:55.976Z",
               "name": "relocate-tool-state-into-dot-ddl",
+              "status": "in-progress",
+              "totalTasks": 22
+            },
+            {
+              "completedTasks": 16,
+              "lastModified": "2026-12-14T18:11:43.520Z",
+              "name": "add-progressive-agent-docs",
               "status": "in-progress",
               "totalTasks": 22
             },

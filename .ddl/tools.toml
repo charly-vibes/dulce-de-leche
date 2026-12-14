@@ -16,3 +16,9 @@ pretender = "0.12.0"
 sad = "0.2.0"
 testaruda = "0.5.11"
 wai = "2026.11.17"
+
+# Dev override (DDL-5e98.1.6): inside this repository `ddl` runs the HEAD
+# build, not the locked release — the tool-repository dogfood. Environment
+# commands (`sync`, `install`, `upgrade`, `gc`) always run the resolver.
+[dev]
+ddl = { bin = "target/release/ddl", build = "cargo build --release --quiet" }
