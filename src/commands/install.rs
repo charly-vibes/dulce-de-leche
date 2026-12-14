@@ -75,8 +75,22 @@ pub(crate) fn lock_path(env: &EnvTarget, ddl_home: &Path) -> PathBuf {
 }
 
 /// A caller-mistake rejection: prints and exits 2 (the sync convention —
-/// a wrong invocation is not a ddl failure).
+/// a wrong invocation is not a ddl failure), and records the scratch
+/// error for `ddl feedback bug --from-last-error` (genesis feedback reads
+/// it from $XDG_CACHE_HOME; found missing on CI where the feedback tests
+/// exercise the real reject path).
 pub(crate) fn reject(msg: &str, json: bool) -> ! {
+    genesis::feedback::scratch::write_scratch_best_effort(
+        "ddl",
+        &genesis::feedback::scratch::ErrorRecord {
+            ts: chrono::Utc::now().to_rfc3339(),
+            argv: std::env::args().collect(),
+            exit: 2,
+            footer: None,
+            kind: "error".to_string(),
+            message: Some(msg.to_string()),
+        },
+    );
     output::print_error(msg, json);
     std::process::exit(2);
 }

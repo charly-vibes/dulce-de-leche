@@ -37,10 +37,10 @@ const LEGACY_LOCK: &str = ".ddl/lock.json";
 const LEGACY_PINS: &str = "versions.ddl.toml";
 
 /// A declaration error: prints and exits 2 (caller mistake, not a ddl
-/// failure).
+/// failure) — delegates to the recording reject (the scratch record feeds
+/// `ddl feedback bug --from-last-error`).
 fn reject(msg: &str, json: bool) -> ! {
-    output::print_error(msg, json);
-    process::exit(2);
+    super::install::reject(msg, json)
 }
 
 /// Validate declared `(key, version)` pairs: normalize keys to registry

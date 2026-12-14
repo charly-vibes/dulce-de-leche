@@ -1,9 +1,14 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-14T21:15:46Z",
+  "adopted_at": "2026-12-14T21:35:52Z",
   "finding_ids": [
-    "tests/doctor_root.rs::::file_lines",
-    "tests/doctor_root.rs::::unwraps",
-    "tests/doctor_root.rs::tracked_dir::params_max"
+    "src/commands/install.rs::::file_lines",
+    "src/commands/install.rs::::unwraps",
+    "src/commands/install.rs::ensure_with_fallback::params_max",
+    "src/commands/install.rs::install_into_environment::abc_max",
+    "src/commands/install.rs::install_into_environment::function_lines_max",
+    "src/commands/install.rs::verify_stored_entry::params_max",
+    "src/commands/sync.rs::sync_declaration::function_lines_max",
+    "src/commands/sync.rs::validate::function_lines_max"
   ]
 }
