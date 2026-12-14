@@ -8,3 +8,5 @@ compatibility-cache.json
 manifest.json.lock
 e2e/
 gates/
+dont/
+beads.gate.lock
