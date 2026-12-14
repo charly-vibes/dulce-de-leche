@@ -90,7 +90,10 @@ jobs:
           DO_NOT_TRACK: "1"
         run: |
           bd --version >/dev/null
-          wai status >/dev/null
+          # No `wai status`: this branch relocated .wai/ into .ddl/wai/, and
+          # released wai (2026.11.17) has no native .ddl/<tool>/ lookup —
+          # that ships with the owned-tool releases (DDL-5e98.3.8) and is
+          # verified by the in-repo dogfood until then.
           testaruda --version >/dev/null
           openspec validate --all >/dev/null
           pretender check --mode guidance >/dev/null
