@@ -395,6 +395,16 @@ fn test_init_gates_leaves_doctor_repo_checks_clean() {
         })
         .map(|d| format!("{} {}: {}", d["check"], d["level"], d["detail"]))
         .collect();
+    // CI visibility: testaruda truncates runner stderr, so the failing
+    // findings ride a file the workflow prints on failure. Written from
+    // the process cwd (the repo root when cargo test runs there); a
+    // missing target/ just drops the dump.
+    let _ = std::fs::write(
+        "target/doctor-clean-dump.txt",
+        format!(
+            "init-gates doctor findings (ddl.repo.*, ddl.repo.env carved out per DDL-ge3q):\n{repo_findings:?}\n"
+        ),
+    );
     assert!(
         repo_findings.is_empty(),
         "ddl init -y --gates must leave ddl doctor clean for ddl.repo.* checks:\n{repo_findings:?}"
