@@ -341,7 +341,7 @@ pub enum ToolStatus {
 /// works regardless of whether the DdlDir was created with a relative or absolute path.
 pub fn migrated_tools(ddl_dir: &DdlDir) -> Vec<(String, PathBuf)> {
     let mut result = Vec::new();
-    for (tool_name, legacy_path_str) in LEGACY_CONFIGS {
+    for (tool_name, legacy_path_str) in config::legacy_config_pairs() {
         let legacy_path = PathBuf::from(legacy_path_str);
         if is_symlink(&legacy_path)
             && let Ok(target) = std::fs::read_link(&legacy_path)

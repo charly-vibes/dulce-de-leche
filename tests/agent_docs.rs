@@ -2,9 +2,13 @@
 //! one ddl-managed block merging the former `DDL`, `SESSION-PROTOCOL` and
 //! `BEADS-SEMANTICS` blocks, a 4 KB render-time budget with per-section
 //! sizes on failure, byte-identical prose outside managed blocks, and
-//! idempotent rendering.
+//! idempotent rendering. DDL-5e98.2.3 adds the always-on sources: an
+//! `agents-doc` guide's `<!-- always -->` section and, for tools ddl
+//! cannot change, registry-owned lines — rendered verbatim under the
+//! tool's name in the root block; a tool with neither source keeps its
+//! block in the root.
 //!
-//! Meter filters: `root_`, `budget_`, `idempotent_`.
+//! Meter filters: `root_`, `budget_`, `idempotent_`, `always_`, `sources_`.
 
 use dulce_de_leche::agent_docs::{ToolSection, render_ddl_block, render_root_agents_md};
 use dulce_de_leche::installer::{beads_semantics_block, ensure_agents_block};
@@ -413,5 +417,199 @@ fn index_trigger_source_declared_line_beats_registry_default() {
     assert_ne!(
         captured_line, declared_line,
         "declared and default triggers differ for this fixture"
+    );
+}
+
+// ===================== Tool always-on lines inline =====================
+
+/// The exact always-on line the spec's scenario names (design D1: ddl
+/// never rewrites what a tool says about itself — the section is copied
+/// verbatim).
+const WAI_ALWAYS_LINE: &str = "Push, deploy, or release — always get explicit authorization";
+
+/// An `agents-doc` output with a `trigger:` line and one `<!-- always -->
+/// … <!-- /always -->` section (design D2's contract).
+fn wai_agents_doc_with_always() -> String {
+    format!(
+        "trigger: Read when picking the next task or writing a plan.\n\
+         \n\
+         ## wai\n\
+         \n\
+         <!-- always -->\n\
+         {WAI_ALWAYS_LINE}\n\
+         <!-- /always -->\n\
+         \n\
+         ## Sessions\n\
+         \n\
+         Plan every session before running tools.\n"
+    )
+}
+
+#[test]
+fn always_always_section_renders_verbatim_under_tool_name() {
+    let guide = Guide::from_agents_doc("wai", &wai_agents_doc_with_always(), "0.13.1");
+
+    // The always section is extracted for the root block...
+    let section = dulce_de_leche::agent_docs::always_section("wai", Some(&guide))
+        .expect("an agents-doc always section is an always-on source");
+    assert_eq!(section.tool, "wai");
+    assert_eq!(section.body, WAI_ALWAYS_LINE);
+
+    // ...while the guide itself stays the tool's output verbatim, markers
+    // included (ddl never rewrites tool text).
+    assert!(
+        guide.body.contains(WAI_ALWAYS_LINE),
+        "guide body keeps the tool's own text:\n{}",
+        guide.body
+    );
+
+    // Rendered verbatim under the tool's name in the root block.
+    let block = render_ddl_block(std::slice::from_ref(&section), &[]).unwrap();
+    let heading = format!("## wai\n\n{WAI_ALWAYS_LINE}");
+    assert!(
+        block.contains(&heading),
+        "always-on line must sit verbatim under the tool heading:\n{block}"
+    );
+
+    // And the section survives the guide's round-trip through disk, so a
+    // later sync re-renders it from the written guide.
+    let temp = tempfile::tempdir().unwrap();
+    write_guide(&temp.path().join(".ddl/agents"), &guide).unwrap();
+    let read_back = read_guides(&temp.path().join(".ddl/agents"));
+    let round_tripped = read_back.iter().find(|g| g.tool == "wai").unwrap();
+    let section = dulce_de_leche::agent_docs::always_section("wai", Some(round_tripped))
+        .expect("always section survives the round-trip");
+    assert_eq!(section.body, WAI_ALWAYS_LINE);
+}
+
+// ===================== Always-on sources =====================
+
+#[test]
+fn sources_external_tool_with_registry_lines() {
+    // WHEN root AGENTS.md holds a BEGIN BEADS INTEGRATION block (bd is
+    // external — ddl cannot change it, the registry owns its lines).
+    let mut root = String::from("# Repo\n\n");
+    root.push_str(
+        "<!-- BEADS:START -->\n\
+         <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ca08a54f -->\n\
+         bd is the tracker. `bd ready` lists available work.\n\
+         <!-- END BEADS INTEGRATION -->\n\
+         <!-- BEADS:END -->\n\n",
+    );
+    root.push_str("## Owner prose\n\nKeep this.\n");
+
+    // bd implements no agents-doc, so its always-on lines come from the
+    // registry (spec § Always-On Sources).
+    let bd = dulce_de_leche::platform::find_tool("bd").expect("bd in registry");
+    assert!(
+        !bd.always.trim().is_empty(),
+        "the registry owns bd's always-on lines"
+    );
+    let section = dulce_de_leche::agent_docs::always_section("bd", None).expect("registry source");
+
+    // THEN the block moves to .ddl/agents/bd.md as the captured guide...
+    let temp = tempfile::tempdir().unwrap();
+    let agents_dir = temp.path().join(".ddl/agents");
+    let block_start = root.find("<!-- BEGIN BEADS INTEGRATION").unwrap();
+    let block_end = root.find("<!-- END BEADS INTEGRATION").unwrap();
+    let body = root[block_start..block_end]
+        .split_once("-->\n")
+        .expect("block body")
+        .1;
+    write_guide(
+        &agents_dir,
+        &Guide::from_captured("bd", body, Some("0.14.2")),
+    )
+    .unwrap();
+    assert!(agents_dir.join("bd.md").exists(), "guide written");
+
+    // ...and the root block carries ddl's registry-owned bd lines.
+    let index = index_lines(&read_guides(&agents_dir));
+    let stripped = dulce_de_leche::agent_docs::remove_block_spans(
+        &root,
+        "<!-- BEADS:START -->",
+        "<!-- BEADS:END -->",
+    );
+    let rendered =
+        render_root_agents_md(Some(&stripped), std::slice::from_ref(&section), &index).unwrap();
+    assert!(
+        !rendered.contains("BEGIN BEADS INTEGRATION"),
+        "the foreign block is re-homed out of the root:\n{rendered}"
+    );
+    assert!(
+        rendered.contains("## bd\n\n") && rendered.contains(bd.always.trim()),
+        "registry-owned bd lines under the tool heading:\n{rendered}"
+    );
+    assert!(
+        rendered.contains("the live bd database is per-machine"),
+        "tracker storage semantics among bd's registry lines:\n{rendered}"
+    );
+    assert!(
+        rendered.contains("bd export -o .beads/issues.jsonl && git add -f .beads/issues.jsonl"),
+        "session-close export among bd's registry lines:\n{rendered}"
+    );
+    assert!(
+        rendered.contains(".ddl/agents/bd.md"),
+        "the guide is indexed:\n{rendered}"
+    );
+    assert!(
+        rendered.contains("## Owner prose\n\nKeep this."),
+        "owner prose intact:\n{rendered}"
+    );
+}
+
+#[test]
+fn sources_owned_tool_without_agents_doc_keeps_block_in_root() {
+    // WHEN podras does not implement agents-doc and its PODRAS block
+    // carries an always-on rule, it has NEITHER source: no agents-doc
+    // always section (captured guides have none) and no registry lines.
+    let podras = dulce_de_leche::platform::find_tool("podras").expect("podras in registry");
+    assert!(
+        podras.always.trim().is_empty(),
+        "podras owns no registry always lines — it must declare them itself"
+    );
+
+    let mut root = String::from("# Repo\n\n");
+    root.push_str(
+        "<!-- PODRAS:START -->\n\
+         ## Brief\n\
+         \n\
+         Never silently change focus or unpark an item\n\
+         <!-- PODRAS:END -->\n\n",
+    );
+    root.push_str("## Owner prose\n\nKeep this.\n");
+
+    // The block is captured into the guide...
+    let temp = tempfile::tempdir().unwrap();
+    let agents_dir = temp.path().join(".ddl/agents");
+    let start = root.find("<!-- PODRAS:START -->").unwrap();
+    let end = root.find("<!-- PODRAS:END -->").unwrap();
+    let body = root[start..end].split_once("-->\n").expect("block body").1;
+    write_guide(&agents_dir, &Guide::from_captured("podras", body, None)).unwrap();
+
+    // ...but there is no always-on section to render.
+    let captured = read_guides(&agents_dir);
+    let podras_guide = captured.iter().find(|g| g.tool == "podras").unwrap();
+    assert!(
+        dulce_de_leche::agent_docs::always_section("podras", Some(podras_guide)).is_none(),
+        "a tool with neither source renders no root section"
+    );
+
+    // THEN the sync leaves the PODRAS block in root AGENTS.md unchanged,
+    // and the captured copy is listed in the index.
+    let index = index_lines(&captured);
+    let rendered = render_root_agents_md(Some(&root), &[], &index).unwrap();
+    let span = &root[start..=end + "<!-- PODRAS:END -->".len() - 1];
+    assert!(
+        rendered.contains(span),
+        "PODRAS block stays in the root byte-identical:\n{rendered}"
+    );
+    assert!(
+        rendered.contains("Never silently change focus or unpark an item"),
+        "the always-on rule stays visible in the root:\n{rendered}"
+    );
+    assert!(
+        rendered.contains(".ddl/agents/podras.md"),
+        "the captured guide is listed in the index:\n{rendered}"
     );
 }

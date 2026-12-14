@@ -257,6 +257,35 @@ for tools not yet recorded in `.ddl/manifest.json`; it never runs `openspec
 update` — that rewrites the repo's committed `.agents/skills/openspec-*`
 files and is an explicit, pin-driven per-repo migration.
 
+**Placement — the writer owns the artifact, ddl owns where it lives.** A
+tool's instructions are split by ddl into two artifacts it maintains: the
+root block's always-on lines (the rules that must apply every session,
+rendered verbatim under the tool's name) and the tool's guide
+`.ddl/agents/<tool>.md` (everything else, reached through the index in the
+root block).
+
+**The `agents-doc` contract.** A tool publishes both through one command:
+`<tool> agents-doc` prints markdown to stdout and exits 0 (the
+subprocess-protocol rule — ddl never links tools and never asks them to know
+ddl's paths). The output may start with a `trigger: <text>` line, which
+becomes the guide's index line, and may contain one
+`<!-- always -->` … `<!-- /always -->` section, whose content is copied
+verbatim into the root block under the tool's name. ddl calls the tool
+through the environment (`add-tool-environments`), so the guide matches the
+locked version; the guide ends in a provenance footer (generator, tool
+version, source, content sha) and is regenerated when the locked version
+changes. ddl never edits what a tool says about itself — guides are copied
+or captured, never rewritten.
+
+**Always-on sources.** A tool's always-on lines come from the `always`
+section of its `agents-doc` output or, for tools ddl cannot change, from
+lines ddl's registry owns (`src/platform/tool.rs`): bd's registry lines are
+the tracker storage semantics and the session-close export; openspec's is
+the spec-change workflow rule. A tool with neither source keeps its whole
+block in the root, reported as informational — the root shrinks only as
+fast as tools declare what must stay visible, and that is deliberate
+(add-progressive-agent-docs design D1).
+
 ## 5. Motivation & status block (the "why / how mature")
 
 Every tool README starts with the standard block, immediately after the

@@ -25,6 +25,12 @@
 //! `trigger:` line, else the registry default); a guide whose footer
 //! version differs from the environment's resolved version is stale and
 //! regenerated on the next sync.
+//!
+//! DDL-5e98.2.3 adds the always-on sources (spec § Always-On Sources): a
+//! guide from `agents-doc` may carry one `<!-- always -->` section, and
+//! for tools ddl cannot change the registry owns the lines instead; the
+//! section is rendered verbatim under the tool's name in the root block,
+//! while a tool with neither source keeps its block in the root.
 
 use std::fmt;
 
@@ -53,6 +59,44 @@ pub const BEADS_SEMANTICS_END_MARKER: &str = "<!-- BEADS-SEMANTICS:END -->";
 
 /// The root block's size budget in bytes (design.md D4).
 pub const BUDGET_BYTES: usize = 4096;
+
+/// START marker of the `always` section an `agents-doc` output may carry
+/// (design D2 of add-progressive-agent-docs): at most one per output.
+pub const ALWAYS_SECTION_START_MARKER: &str = "<!-- always -->";
+
+/// END marker of the `always` section.
+pub const ALWAYS_SECTION_END_MARKER: &str = "<!-- /always -->";
+
+/// The text between the always markers, verbatim; `None` when the output
+/// has no complete always section.
+fn extract_always_section(output: &str) -> Option<String> {
+    let start = output.find(ALWAYS_SECTION_START_MARKER)? + ALWAYS_SECTION_START_MARKER.len();
+    let end = start + output[start..].find(ALWAYS_SECTION_END_MARKER)?;
+    let body = output[start..end].trim();
+    Some(body.to_string()).filter(|b| !b.is_empty())
+}
+
+/// The root block's always-on section for `tool` (spec § Always-On
+/// Sources): the `always` section of its `agents-doc` guide when the tool
+/// declares one, else the lines ddl's registry owns for it. `None` when
+/// the tool has neither source — its managed block then stays in the root
+/// (informational, doctor reports it).
+pub fn always_section(tool: &str, guide: Option<&Guide>) -> Option<ToolSection> {
+    if let Some(body) = guide.and_then(|g| g.always.as_deref()) {
+        return Some(ToolSection {
+            tool: tool.to_string(),
+            body: body.to_string(),
+        });
+    }
+    let body = crate::platform::find_tool(tool)?.always.trim();
+    if body.is_empty() {
+        return None;
+    }
+    Some(ToolSection {
+        tool: tool.to_string(),
+        body: body.to_string(),
+    })
+}
 
 /// One tool's always-on lines, rendered verbatim under a `## {tool}`
 /// heading (design.md D1: ddl never rewrites what a tool says about
@@ -334,6 +378,10 @@ pub struct Guide {
     /// The tool's declared read-when trigger (`trigger:` line). `None` for
     /// captured guides, which fall back to the registry default.
     pub trigger: Option<String>,
+    /// The tool's own always-on lines (DDL-5e98.2.3): the verbatim content
+    /// of the guide's `<!-- always -->` section, when it declares one.
+    /// `None` for captured guides and for outputs without the section.
+    pub always: Option<String>,
     /// The tool version the guide was generated from, when known.
     pub version: Option<String>,
     pub source: GuideSource,
@@ -354,6 +402,7 @@ impl Guide {
             tool: tool.to_string(),
             body: output.trim().to_string(),
             trigger,
+            always: extract_always_section(output),
             version: Some(version.to_string()),
             source: GuideSource::AgentsDoc,
         }
@@ -365,6 +414,7 @@ impl Guide {
             tool: tool.to_string(),
             body: block_body.trim().to_string(),
             trigger: None,
+            always: None,
             version: version.map(str::to_string),
             source: GuideSource::Captured,
         }
@@ -496,6 +546,7 @@ pub fn read_guides(agents_dir: &std::path::Path) -> Vec<Guide> {
             tool: tool.to_string(),
             body: guide_body(&text).to_string(),
             trigger,
+            always: extract_always_section(&text),
             version: provenance.version,
             source,
         });

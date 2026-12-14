@@ -22,6 +22,7 @@ pub mod platform;
 pub mod repo_status;
 pub mod setup_wizard;
 pub mod skills;
+pub mod store;
 
 // Re-export DdlConfig for use in tests and by downstream consumers.
 pub use dot_ddl::DdlConfig;

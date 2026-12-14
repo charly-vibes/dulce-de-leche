@@ -1,4 +1,7 @@
-//! Staged extraction and atomic binary replacement (DDL-4oi, SEC-01).
+//! Staged extraction and atomic binary replacement (DDL-4oi, SEC-01), plus
+//! the store-entry staging used by the shared tool store (DDL-5e98.1.2,
+//! design D3: the store is never written in place — an entry is built in
+//! exclusive staging and renamed into place).
 
 use super::*;
 use crate::error::{DdlError, Result};
@@ -321,6 +324,40 @@ pub(crate) fn extract_zip_staged(
     Err(DdlError::InstallFailed(format!(
         "Binary '{tool_name}' not found in zip archive from {url}"
     )))
+}
+
+/// Stage a store-entry install (DDL-5e98.1.2): extract the expected binary
+/// from `bytes` into `staging/bin/<tool name>`, marked executable, with the
+/// same regular-file-only, traversal-safe, size-bounded guards as the
+/// direct install (DDL-4oi). Archive format is detected from the bytes
+/// (gzip magic → tar.gz, otherwise zip).
+pub(crate) fn stage_entry_binary(
+    bytes: &[u8],
+    staging: &Path,
+    tool_name: &str,
+    url: &str,
+) -> Result<PathBuf> {
+    let staged = if bytes.starts_with(&[0x1f, 0x8b]) {
+        extract_tar_gz_staged(bytes, staging, tool_name, url)?
+    } else {
+        extract_zip_staged(bytes, staging, tool_name, url)?
+    };
+    make_executable(&staged)?;
+    let bin_dir = staging.join("bin");
+    std::fs::create_dir_all(&bin_dir).map_err(DdlError::Io)?;
+    let dest = bin_dir.join(binary_file_name(tool_name));
+    std::fs::rename(&staged, &dest).map_err(DdlError::Io)?;
+    Ok(dest)
+}
+
+/// Executable file name for a tool (`<tool>` on POSIX, `<tool>.exe` on
+/// Windows, where executability is carried by the extension).
+pub(crate) fn binary_file_name(tool_name: &str) -> String {
+    if cfg!(windows) {
+        format!("{tool_name}.exe")
+    } else {
+        tool_name.to_string()
+    }
 }
 
 /// Mark a staged binary executable (POSIX mode 0o755; a no-op on Windows,

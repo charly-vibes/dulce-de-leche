@@ -1,0 +1,9 @@
+id = "owned-tool-without-agents-doc"
+description = "a tool with neither an agents-doc always section nor registry lines keeps its block in the root, captured into the index"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "sources_owned_tool_without_agents_doc_keeps_block_in_root", timeout_seconds = 120 }]

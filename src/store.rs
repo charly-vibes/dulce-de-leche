@@ -1,0 +1,839 @@
+//! The shared tool store — `<ddl home>/store/<tool>/<version>/<target>/`
+//! (DDL-5e98.1.2, openspec add-tool-environments § Shared Tool Store,
+//! design D3).
+//!
+//! Purpose: install each locked `(tool, version, target)` exactly once into
+//! a machine-global store, verify it against the lock's sha256 where one is
+//! recorded, and never modify an entry after it is installed.
+//! Responsibilities: resolve the ddl home and store paths; fetch (release
+//! archive or fleet bundle), verify, stage and rename-in a release entry;
+//! run the cargo `--root` and npm `--prefix` method installs into entries
+//! and label them `Unverified-build`; parse a fleet bundle's manifest into
+//! per-tool artifact sources; and walk a parsed `.ddl/tools.lock` so `ddl
+//! sync` can bring the store up to the lock.
+//! Rationale (D3): an entry is materialized in an exclusive staging
+//! directory on the entry's own filesystem and renamed into place, so an
+//! entry appears atomically and complete or not at all; a checksum mismatch
+//! is refused before any rename, leaving the store untouched; entries are
+//! keyed by `(tool, version, target)`, so two environments locking the same
+//! version share one store entry and a populated store needs no fetch at
+//! all — which is what makes an offline sync succeed; cargo and npm builds
+//! are not reproducible across machines, so their entries carry no
+//! cross-machine sha256 and are labeled `Unverified-build`, mirroring the
+//! existing `VerificationStatus` labels.
+
+use std::collections::BTreeMap;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use serde::{Deserialize, Serialize};
+
+use crate::dot_ddl::{ToolTarget, ToolsLock};
+use crate::error::{DdlError, Result};
+use crate::installer::{
+    ExecutionScope, InstallMethod, VerificationStatus, apply_child_policy, binary_file_name,
+    fetch_release_asset, make_executable, new_staging_dir, npm_command, sha256_hex,
+    stage_entry_binary, verbose_print, verify_checksum, verify_download,
+};
+use crate::platform::{Platform, find_tool};
+
+/// The store directory under the ddl home.
+pub const STORE_DIR: &str = "store";
+
+/// The identity record written into every store entry.
+pub const IDENTITY_FILE: &str = "identity.json";
+
+/// The binary directory inside a store entry (the shim-facing layout).
+pub const BIN_DIR: &str = "bin";
+
+/// The label designating a cargo/npm-built entry (design D3): no
+/// cross-machine sha256 exists for a from-source build.
+pub const UNVERIFIED_BUILD: &str = "Unverified-build";
+
+/// The provenance recorded on entries served from a fleet bundle.
+const BUNDLE_PROVENANCE: &str = "fleet-bundle";
+
+/// Where ddl's fleet bundle assets are published (the release-asset
+/// target token replaces `{target}`, e.g. `linux_amd64`).
+const FLEET_BUNDLE_URL: &str = "https://github.com/charly-vibes/dulce-de-leche/releases/download/";
+
+/// Upper bound for a fleet bundle's `fleet-manifest.json`.
+const MANIFEST_MAX_BYTES: u64 = 1024 * 1024;
+
+/// ddl's home directory: `DDL_HOME` when set, `%LOCALAPPDATA%\ddl` on
+/// Windows (design D3, tasks 3.7), `~/.ddl` elsewhere.
+pub fn ddl_home() -> Result<PathBuf> {
+    if let Ok(home) = std::env::var("DDL_HOME") {
+        return Ok(PathBuf::from(home));
+    }
+    if cfg!(windows) {
+        let local = std::env::var("LOCALAPPDATA").map_err(|_| {
+            DdlError::PrerequisiteMissing(
+                "%LOCALAPPDATA% not set — it must point at AppData\\Local".to_string(),
+            )
+        })?;
+        return Ok(PathBuf::from(local).join("ddl"));
+    }
+    let home = dirs::home_dir().ok_or_else(|| {
+        DdlError::PrerequisiteMissing("no home directory — set DDL_HOME or $HOME".to_string())
+    })?;
+    Ok(home.join(".ddl"))
+}
+
+/// The store root under a ddl home.
+pub fn store_root(ddl_home: &Path) -> PathBuf {
+    ddl_home.join(STORE_DIR)
+}
+
+/// The store entry path for a locked `(tool, version, target)` triple
+/// (design D3 layout).
+pub fn entry_path(store_root: &Path, tool: &str, version: &str, target: &str) -> PathBuf {
+    store_root.join(tool).join(version).join(target)
+}
+
+/// The shim-facing binary path inside an entry (`bin/<tool>`).
+pub fn entry_binary(entry: &Path, tool: &str) -> PathBuf {
+    entry.join(BIN_DIR).join(binary_file_name(tool))
+}
+
+/// An entry is installed once its identity record exists — the rename into
+/// place is atomic, so the record never appears in an incomplete entry.
+pub fn entry_installed(entry: &Path) -> bool {
+    entry.join(IDENTITY_FILE).is_file()
+}
+
+/// The install identity recorded in an entry's `identity.json` (design D3:
+/// the `LockEntry` fields, plus the verification label).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StoreIdentity {
+    pub tool: String,
+    pub version: String,
+    pub target: String,
+    /// sha256 of the verified artifact the entry was installed from. Absent
+    /// for cargo/npm entries (design D3: no cross-machine digest exists).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
+    /// The artifact source (release asset URL or bundle source label).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    /// Where the identity was verified from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provenance: Option<String>,
+    /// sha256 of the verified contract.json, where one exists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contract_sha256: Option<String>,
+    /// Install method for cargo/npm entries ("cargo install", "npm
+    /// install"); absent for release installs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method: Option<String>,
+    /// Verification label: the matched `VerificationStatus` label, or
+    /// [`UNVERIFIED_BUILD`] for cargo/npm entries.
+    pub verification: String,
+}
+
+/// Where a store entry's bytes come from.
+#[derive(Debug, Clone)]
+pub enum ArtifactSource {
+    /// A release archive fetched from `url` and verified against the
+    /// recorded `sha256` where the lock records one (DDL-yts policy
+    /// otherwise).
+    Release {
+        url: String,
+        sha256: Option<String>,
+        provenance: Option<String>,
+        contract_sha256: Option<String>,
+    },
+    /// A tool archive already extracted from a verified fleet bundle
+    /// (task 2.4): digest-bound by the bundle manifest, no further fetch.
+    FleetBundle {
+        archive: Vec<u8>,
+        archive_sha256: String,
+        source: String,
+        contract_sha256: Option<String>,
+    },
+    /// A cargo-only tool: `cargo install --root <entry>` (design D3).
+    Cargo { crate_name: String, version: String },
+    /// An npm tool: `npm install --prefix <entry>` (design D3).
+    Npm { package: String, version: String },
+}
+
+/// Outcome of an entry ensure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntryOutcome {
+    /// The entry was fetched, verified and renamed into place.
+    Installed,
+    /// The entry already existed and was left untouched (install once,
+    /// share everywhere).
+    Present,
+}
+
+/// What a fleet bundle offers for one tool.
+#[derive(Debug, Clone)]
+pub enum BundleLookup {
+    /// The tool's archive, extracted and digest-bound to the manifest.
+    Artifact(ArtifactSource),
+    /// The bundle does not serve this tool (absent from the manifest,
+    /// pinned version disagreement, digest mismatch, unreadable bundle);
+    /// the reason labels the per-tool fallback.
+    Miss(&'static str),
+}
+
+/// Report of a lock-to-store walk.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct StoreReport {
+    /// `"<tool> <version>"` triples installed by this walk.
+    pub installed: Vec<String>,
+    /// `"<tool> <version>"` triples already present in the store.
+    pub present: Vec<String>,
+    /// `"<tool> <version>"` triples with no entry for the machine's target.
+    pub skipped: Vec<String>,
+}
+
+fn entry_label(tool: &str, version: &str) -> String {
+    format!("{tool} {version}")
+}
+
+/// Reject lock-supplied path components — a hostile lock must not be able
+/// to steer a store write outside `<store>/<tool>/<version>/<target>/`.
+fn validate_component(value: &str, what: &str) -> Result<()> {
+    let hostile = value.is_empty()
+        || value == "."
+        || value == ".."
+        || value.contains('/')
+        || value.contains('\\');
+    if hostile {
+        return Err(DdlError::InstallFailed(format!(
+            "invalid store {what} {value:?} — store entries are <tool>/<version>/<target>"
+        )));
+    }
+    Ok(())
+}
+
+/// Install the locked `(tool, version, target)` once into the store: an
+/// installed entry is returned as [`EntryOutcome::Present`] and never
+/// touched; a missing entry is fetched, verified and renamed into place.
+pub fn ensure_entry(
+    store_root: &Path,
+    tool: &str,
+    version: &str,
+    target: &str,
+    source: &ArtifactSource,
+    verbose: bool,
+) -> Result<EntryOutcome> {
+    validate_component(tool, "tool name")?;
+    validate_component(version, "version")?;
+    validate_component(target, "target")?;
+    let entry = entry_path(store_root, tool, version, target);
+    if entry_installed(&entry) {
+        return Ok(EntryOutcome::Present);
+    }
+    match source {
+        ArtifactSource::Release {
+            url,
+            sha256,
+            provenance,
+            contract_sha256,
+        } => ensure_release_entry(
+            &entry,
+            tool,
+            version,
+            target,
+            url,
+            sha256.as_deref(),
+            provenance.as_deref(),
+            contract_sha256.as_deref(),
+            verbose,
+        ),
+        ArtifactSource::FleetBundle {
+            archive,
+            archive_sha256,
+            source: label,
+            contract_sha256,
+        } => ensure_bundle_entry(
+            &entry,
+            &BundleBinding {
+                tool,
+                version,
+                target,
+                archive_sha256,
+                source: label,
+                contract_sha256: contract_sha256.as_deref(),
+            },
+            archive,
+        ),
+        ArtifactSource::Cargo {
+            crate_name,
+            version: at,
+        } => {
+            let args = cargo_entry_args(crate_name, at, &entry);
+            ensure_cargo_entry(store_root, tool, version, target, &args)
+        }
+        ArtifactSource::Npm {
+            package,
+            version: at,
+        } => {
+            let args = npm_entry_args(package, at, &entry);
+            ensure_npm_entry(store_root, tool, version, target, &args)
+        }
+    }
+}
+
+/// Fetch, verify and rename-in a release entry. Verification runs before
+/// any store mutation: a mismatch discards the staging directory and leaves
+/// the store untouched (*Checksum mismatch refused*).
+#[allow(clippy::too_many_arguments)]
+fn ensure_release_entry(
+    entry: &Path,
+    tool: &str,
+    version: &str,
+    target: &str,
+    url: &str,
+    recorded_sha256: Option<&str>,
+    provenance: Option<&str>,
+    contract_sha256: Option<&str>,
+    verbose: bool,
+) -> Result<EntryOutcome> {
+    verbose_print(
+        verbose,
+        &format!("store: fetching {tool} {version} from {url}"),
+    );
+    let bytes = fetch_release_asset(url, tool)?;
+    let verification = match recorded_sha256 {
+        Some(expected) => {
+            verify_checksum(&bytes, expected, tool, url)?;
+            VerificationStatus::Verified
+        }
+        None => match find_tool(tool) {
+            Some(tool_descriptor) => verify_download(url, &bytes, tool_descriptor, verbose)?,
+            None => {
+                return Err(DdlError::InstallFailed(format!(
+                    "no sha256 recorded in the lock for {tool} and {tool} is not a managed tool — refusing an unverified store install"
+                )));
+            }
+        },
+    };
+    let identity = StoreIdentity {
+        tool: tool.to_string(),
+        version: version.to_string(),
+        target: target.to_string(),
+        sha256: Some(sha256_hex(&bytes)),
+        source: Some(url.to_string()),
+        provenance: provenance.map(str::to_string),
+        contract_sha256: contract_sha256.map(str::to_string),
+        method: None,
+        verification: verification.label().to_string(),
+    };
+    install_staged_entry(entry, tool, &bytes, &identity, url)?;
+    Ok(EntryOutcome::Installed)
+}
+
+/// A bundle-manifest binding for one (tool, version, target) archive.
+struct BundleBinding<'a> {
+    tool: &'a str,
+    version: &'a str,
+    target: &'a str,
+    archive_sha256: &'a str,
+    source: &'a str,
+    contract_sha256: Option<&'a str>,
+}
+
+/// Verify a bundle-served archive against its manifest binding once more at
+/// the entry boundary, then rename it into place.
+fn ensure_bundle_entry(
+    entry: &Path,
+    binding: &BundleBinding<'_>,
+    archive: &[u8],
+) -> Result<EntryOutcome> {
+    let BundleBinding {
+        tool,
+        version,
+        target,
+        archive_sha256,
+        source,
+        contract_sha256,
+    } = *binding;
+    let actual = sha256_hex(archive);
+    if actual != archive_sha256.to_lowercase() {
+        return Err(DdlError::ChecksumMismatch {
+            tool: tool.to_string(),
+            expected: archive_sha256.to_lowercase(),
+            actual,
+            url: source.to_string(),
+        });
+    }
+    let identity = StoreIdentity {
+        tool: tool.to_string(),
+        version: version.to_string(),
+        target: target.to_string(),
+        sha256: Some(archive_sha256.to_lowercase()),
+        source: Some(source.to_string()),
+        provenance: Some(BUNDLE_PROVENANCE.to_string()),
+        contract_sha256: contract_sha256.map(str::to_string),
+        method: None,
+        verification: VerificationStatus::Verified.label().to_string(),
+    };
+    install_staged_entry(entry, tool, archive, &identity, source)?;
+    Ok(EntryOutcome::Installed)
+}
+
+/// The verify-then-rename core: extract into an exclusive staging directory
+/// beside the entry, write the identity record, then rename the whole
+/// directory into place (design D3: the store is never written in place).
+/// The staged directory is removed on every outcome, so a failed install
+/// leaves no staging residue and a won race discards its staging copy.
+fn install_staged_entry(
+    entry: &Path,
+    tool: &str,
+    bytes: &[u8],
+    identity: &StoreIdentity,
+    url: &str,
+) -> Result<()> {
+    let parent = entry
+        .parent()
+        .ok_or_else(|| DdlError::InstallFailed("store entry has no parent".to_string()))?;
+    std::fs::create_dir_all(parent).map_err(DdlError::Io)?;
+    let staging = new_staging_dir(parent, tool)?;
+    let result = (|| -> Result<()> {
+        stage_entry_binary(bytes, &staging, tool, url)?;
+        let rendered = serde_json::to_string_pretty(identity).map_err(DdlError::Serde)?;
+        std::fs::write(staging.join(IDENTITY_FILE), rendered).map_err(DdlError::Io)?;
+        match std::fs::rename(&staging, entry) {
+            Ok(()) => Ok(()),
+            Err(e)
+                if e.kind() == std::io::ErrorKind::AlreadyExists
+                    || e.kind() == std::io::ErrorKind::DirectoryNotEmpty =>
+            {
+                // A concurrent install won the rename; the immutable entry
+                // wins and this staging copy is discarded.
+                Ok(())
+            }
+            Err(e) => Err(DdlError::Io(e)),
+        }
+    })();
+    let _ = std::fs::remove_dir_all(&staging);
+    result
+}
+
+/// The `cargo install` arguments for a cargo-only entry (design D3:
+/// `--root` pointed into the entry, exact version, locked graph).
+pub fn cargo_entry_args(crate_name: &str, version: &str, entry: &Path) -> Vec<String> {
+    vec![
+        "install".to_string(),
+        "--root".to_string(),
+        entry.display().to_string(),
+        crate_name.to_string(),
+        "--version".to_string(),
+        version.to_string(),
+        "--locked".to_string(),
+    ]
+}
+
+/// Install a cargo-built entry: run `cargo` with the given arguments (which
+/// must place the binary under `<entry>/bin` via `--root`), then record the
+/// [`UNVERIFIED_BUILD`] identity (design D3).
+///
+/// A `cargo`-owned entry is written by cargo itself; the identity record is
+/// written only after a successful run, so an entry counts as installed
+/// only when the build and the binary placement both succeeded.
+pub fn ensure_cargo_entry(
+    store_root: &Path,
+    tool: &str,
+    version: &str,
+    target: &str,
+    args: &[String],
+) -> Result<EntryOutcome> {
+    validate_component(tool, "tool name")?;
+    validate_component(version, "version")?;
+    validate_component(target, "target")?;
+    let entry = entry_path(store_root, tool, version, target);
+    if entry_installed(&entry) {
+        return Ok(EntryOutcome::Present);
+    }
+    InstallMethod::Cargo.check_prerequisites()?;
+    run_package_manager("cargo", Command::new("cargo"), args, "cargo install")?;
+    let binary = entry_binary(&entry, tool);
+    if !binary.is_file() {
+        return Err(DdlError::InstallFailed(format!(
+            "cargo install produced no {} under {} — cannot record the store entry",
+            binary_file_name(tool),
+            entry.join(BIN_DIR).display()
+        )));
+    }
+    write_method_identity(&entry, tool, version, target, InstallMethod::Cargo)?;
+    Ok(EntryOutcome::Installed)
+}
+
+/// The `npm install` arguments for an npm entry (design D3: `--prefix`
+/// pointed into the entry, the exact locked `<package>@<version>`).
+pub fn npm_entry_args(package: &str, version: &str, entry: &Path) -> Vec<String> {
+    vec![
+        "install".to_string(),
+        "--prefix".to_string(),
+        entry.display().to_string(),
+        format!("{package}@{version}"),
+    ]
+}
+
+/// Install an npm-built entry: run `npm` with the given arguments (which
+/// must install under `<entry>` via `--prefix`), bind the shim-facing
+/// `bin/<tool>` from npm's `.bin` entry, then record the
+/// [`UNVERIFIED_BUILD`] identity (design D3).
+pub fn ensure_npm_entry(
+    store_root: &Path,
+    tool: &str,
+    version: &str,
+    target: &str,
+    args: &[String],
+) -> Result<EntryOutcome> {
+    validate_component(tool, "tool name")?;
+    validate_component(version, "version")?;
+    validate_component(target, "target")?;
+    let entry = entry_path(store_root, tool, version, target);
+    if entry_installed(&entry) {
+        return Ok(EntryOutcome::Present);
+    }
+    InstallMethod::Npm.check_prerequisites()?;
+    run_package_manager("npm", npm_command("npm"), args, "npm install")?;
+    bind_npm_bin(&entry, tool)?;
+    write_method_identity(&entry, tool, version, target, InstallMethod::Npm)?;
+    Ok(EntryOutcome::Installed)
+}
+
+/// Run a package-manager child under the restricted-privilege policy
+/// (DDL-uu8), inheriting stdio so build output stays visible.
+fn run_package_manager(
+    program: &str,
+    mut command: Command,
+    args: &[String],
+    what: &str,
+) -> Result<()> {
+    apply_child_policy(&mut command, ExecutionScope::PackageBuild, &[])
+        .map_err(|e| DdlError::InstallFailed(format!("{what} rejected by child policy: {e}")))?;
+    let status = command
+        .args(args)
+        .stdout(std::process::Stdio::inherit())
+        .stderr(std::process::Stdio::inherit())
+        .status()
+        .map_err(|e| DdlError::InstallFailed(format!("Failed to run {program}: {e}")))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(DdlError::InstallFailed(format!(
+            "{what} exited with code {}",
+            status.code().unwrap_or(-1)
+        )))
+    }
+}
+
+/// Bind the shim-facing `bin/<tool>` from npm's `.bin` entry (design D3:
+/// "the shim executes `<entry>/bin/<name>`"). The copy follows npm's
+/// symlink to the real file, so the entry holds no links.
+fn bind_npm_bin(entry: &Path, tool: &str) -> Result<()> {
+    let bin_dir = entry.join(BIN_DIR);
+    std::fs::create_dir_all(&bin_dir).map_err(DdlError::Io)?;
+    let source = entry
+        .join("node_modules")
+        .join(".bin")
+        .join(binary_file_name(tool));
+    if !source.is_file() {
+        return Err(DdlError::InstallFailed(format!(
+            "npm produced no {} under {} — cannot bind the store entry's bin",
+            binary_file_name(tool),
+            entry.join("node_modules/.bin").display()
+        )));
+    }
+    let dest = bin_dir.join(binary_file_name(tool));
+    std::fs::copy(&source, &dest).map_err(DdlError::Io)?;
+    make_executable(&dest)
+}
+
+/// Record the `Unverified-build` identity of a cargo/npm entry.
+fn write_method_identity(
+    entry: &Path,
+    tool: &str,
+    version: &str,
+    target: &str,
+    method: InstallMethod,
+) -> Result<()> {
+    let identity = StoreIdentity {
+        tool: tool.to_string(),
+        version: version.to_string(),
+        target: target.to_string(),
+        sha256: None,
+        source: None,
+        provenance: None,
+        contract_sha256: None,
+        method: Some(method.to_string()),
+        verification: UNVERIFIED_BUILD.to_string(),
+    };
+    let rendered = serde_json::to_string_pretty(&identity).map_err(DdlError::Serde)?;
+    std::fs::write(entry.join(IDENTITY_FILE), rendered).map_err(DdlError::Io)
+}
+
+/// Resolve a lock's per-target entry into the artifact source the store
+/// installs from (design D3: release sources install from their URL;
+/// `method`-tagged targets install via cargo/npm).
+fn source_from_lock_target(tool: &str, version: &str, target: &ToolTarget) -> ArtifactSource {
+    match target.method.as_deref() {
+        Some(m) if m == InstallMethod::Npm.to_string() => ArtifactSource::Npm {
+            package: registry_package(tool),
+            version: version.to_string(),
+        },
+        Some(m) if m == InstallMethod::Cargo.to_string() => ArtifactSource::Cargo {
+            crate_name: crate_name(tool),
+            version: version.to_string(),
+        },
+        _ => match &target.source {
+            Some(url) => ArtifactSource::Release {
+                url: url.clone(),
+                sha256: target.sha256.clone(),
+                provenance: target.provenance.clone(),
+                contract_sha256: target.contract_sha256.clone(),
+            },
+            None => ArtifactSource::Cargo {
+                crate_name: crate_name(tool),
+                version: version.to_string(),
+            },
+        },
+    }
+}
+
+/// The registry package for a tool (its npm package, falling back to the
+/// crate name for registry-style entries).
+fn registry_package(tool: &str) -> String {
+    match find_tool(tool) {
+        Some(t) => t.npm_package.unwrap_or(t.crate_name).to_string(),
+        None => tool.to_string(),
+    }
+}
+
+/// The crates.io package for a tool.
+fn crate_name(tool: &str) -> String {
+    match find_tool(tool) {
+        Some(t) if !t.crate_name.is_empty() => t.crate_name.to_string(),
+        _ => tool.to_string(),
+    }
+}
+
+/// Parse a fleet bundle into the artifact source for one tool
+/// (add-fleet-bundle-distribution): the tool's embedded archive is read,
+/// digest-bound against `fleet-manifest.json`, and version-checked against
+/// the lock. Any refusal is a [`BundleLookup::Miss`] carrying the reason —
+/// the per-tool source is used instead, never a partial trust.
+pub fn fleet_bundle_source(bundle: &[u8], source: &str, tool: &str, version: &str) -> BundleLookup {
+    let (manifest, archive) = match read_bundle_entries(bundle, tool) {
+        Ok(found) => found,
+        Err(reason) => return BundleLookup::Miss(reason),
+    };
+    let Some(entry) = manifest.tools.get(tool) else {
+        return BundleLookup::Miss("the tool is not in the bundle manifest");
+    };
+    if entry.version != version {
+        return BundleLookup::Miss("the bundle pins a different version than the lock");
+    }
+    let Some(archive) = archive else {
+        return BundleLookup::Miss("the tool's archive is missing from the bundle");
+    };
+    let actual = sha256_hex(&archive);
+    if actual != entry.archive_sha256.to_lowercase() {
+        return BundleLookup::Miss("the archive diverges from its manifest binding");
+    }
+    BundleLookup::Artifact(ArtifactSource::FleetBundle {
+        archive,
+        archive_sha256: actual,
+        source: source.to_string(),
+        contract_sha256: entry.contract_sha256.clone(),
+    })
+}
+
+/// The `fleet-manifest.json` schema (canonical JSON, sorted keys).
+#[derive(Debug, Deserialize)]
+struct FleetBundleManifest {
+    tools: BTreeMap<String, FleetBundleEntry>,
+}
+
+#[derive(Debug, Deserialize)]
+struct FleetBundleEntry {
+    version: String,
+    archive_sha256: String,
+    #[serde(default)]
+    contract_sha256: Option<String>,
+}
+
+/// Read `fleet-manifest.json` and the tool's embedded archive from a
+/// bundle: regular files only, size-bounded, refusing to guess.
+fn read_bundle_entries(
+    bundle: &[u8],
+    tool: &str,
+) -> std::result::Result<(FleetBundleManifest, Option<Vec<u8>>), &'static str> {
+    let decoder = flate2::read::GzDecoder::new(bundle);
+    let mut archive = tar::Archive::new(decoder);
+    let mut manifest: Option<FleetBundleManifest> = None;
+    let mut tool_archive: Option<Vec<u8>> = None;
+    let mut entries = match archive.entries() {
+        Ok(entries) => entries,
+        Err(_) => return Err("the bundle is not a readable tar.gz"),
+    };
+    let archive_prefix = format!("{tool}_");
+    loop {
+        let next = match entries.next() {
+            Some(Ok(entry)) => entry,
+            Some(Err(_)) => return Err("the bundle could not be read"),
+            None => break,
+        };
+        let mut entry = next;
+        let path = match entry.path() {
+            Ok(p) => p.to_path_buf(),
+            Err(_) => return Err("the bundle could not be read"),
+        };
+        if !entry.header().entry_type().is_file() {
+            return Err("the bundle carries a non-regular entry");
+        }
+        let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+            return Err("a bundle entry has no usable name");
+        };
+        if name == "fleet-manifest.json" {
+            let bytes = match read_bounded(&mut entry, MANIFEST_MAX_BYTES) {
+                Ok(bytes) => bytes,
+                Err(_) => return Err("fleet-manifest.json could not be read"),
+            };
+            match serde_json::from_slice(&bytes) {
+                Ok(parsed) => manifest = Some(parsed),
+                Err(_) => return Err("fleet-manifest.json is malformed"),
+            }
+        } else if name.starts_with(&archive_prefix) && name.ends_with(".tar.gz") {
+            match read_bounded(&mut entry, crate::installer::MAX_RELEASE_ASSET_BYTES) {
+                Ok(bytes) => tool_archive = Some(bytes),
+                Err(_) => return Err("the tool's archive could not be read"),
+            }
+        }
+    }
+    match manifest {
+        Some(manifest) => Ok((manifest, tool_archive)),
+        None => Err("fleet-manifest.json is missing from the bundle"),
+    }
+}
+
+/// Read a bundle entry fully, bounded by `max` bytes.
+fn read_bounded<R: std::io::Read>(entry: &mut R, max: u64) -> std::io::Result<Vec<u8>> {
+    let mut bounded = entry.take(max.saturating_add(1));
+    let mut bytes = Vec::new();
+    bounded.read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > max {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "bundle entry exceeds its size budget",
+        ));
+    }
+    Ok(bytes)
+}
+
+/// Bring the store up to the lock for this machine's target: every locked
+/// tool's current-target entry is ensured, consulting the published fleet
+/// bundle first (task 2.4). Installed entries are never re-fetched, so a
+/// populated store succeeds offline (*Offline sync with populated store*).
+pub fn ensure_locked_entries(
+    lock: &ToolsLock,
+    ddl_home: &Path,
+    verbose: bool,
+) -> Result<StoreReport> {
+    ensure_locked_entries_from_bundle(lock, ddl_home, fetch_published_bundle, verbose)
+}
+
+/// [`ensure_locked_entries`] with the bundle fetch injected (the
+/// tests/fleet_pins.rs seam): the closure maps the lock's target key to the
+/// bundle source label and bytes, or errors when no bundle is available.
+pub fn ensure_locked_entries_from_bundle(
+    lock: &ToolsLock,
+    ddl_home: &Path,
+    mut bundle_fetch: impl FnMut(&str) -> Result<(String, Vec<u8>)>,
+    verbose: bool,
+) -> Result<StoreReport> {
+    let root = store_root(ddl_home);
+    let mut report = StoreReport::default();
+    let Some(target) = current_target_key() else {
+        report.skipped = lock
+            .tools
+            .iter()
+            .map(|(name, tool)| entry_label(name, &tool.version))
+            .collect();
+        return Ok(report);
+    };
+    // The bundle serves every tool, so it is fetched at most once per walk;
+    // an unavailable bundle falls back to the per-tool sources (labeled).
+    let mut bundle_memo: Option<Option<(String, std::sync::Arc<Vec<u8>>)>> = None;
+    for (name, tool_lock) in &lock.tools {
+        let entry = entry_path(&root, name, &tool_lock.version, &target);
+        if entry_installed(&entry) {
+            report.present.push(entry_label(name, &tool_lock.version));
+            continue;
+        }
+        let bundle = match bundle_memo.clone() {
+            Some(cached) => cached,
+            None => {
+                let resolved = match bundle_fetch(&target) {
+                    Ok((label, bytes)) => Some((label, std::sync::Arc::new(bytes))),
+                    Err(DdlError::NoReleaseBinary { .. }) => {
+                        verbose_print(
+                            verbose,
+                            &format!("no fleet bundle for {target} — using per-tool sources"),
+                        );
+                        None
+                    }
+                    Err(e) => {
+                        eprintln!("  ⚠ bundle-fetch-failed: {e} — using per-tool sources");
+                        None
+                    }
+                };
+                bundle_memo = Some(resolved.clone());
+                resolved
+            }
+        };
+        let Some(lock_target) = tool_lock.targets.get(&target) else {
+            report.skipped.push(entry_label(name, &tool_lock.version));
+            continue;
+        };
+        let bundle_source = bundle.and_then(|(label, bytes)| {
+            match fleet_bundle_source(&bytes, &label, name, &tool_lock.version) {
+                BundleLookup::Artifact(artifact) => Some(artifact),
+                BundleLookup::Miss(reason) => {
+                    verbose_print(
+                        verbose,
+                        &format!("fleet bundle: {name}: {reason} — using the per-tool source"),
+                    );
+                    None
+                }
+            }
+        });
+        let source = bundle_source
+            .unwrap_or_else(|| source_from_lock_target(name, &tool_lock.version, lock_target));
+        ensure_entry(&root, name, &tool_lock.version, &target, &source, verbose)?;
+        report.installed.push(entry_label(name, &tool_lock.version));
+    }
+    Ok(report)
+}
+
+/// The lock's target key for the machine ddl runs on (the `tools.lock`
+/// naming, e.g. `darwin-arm64`).
+fn current_target_key() -> Option<String> {
+    let platform = Platform::detect()?;
+    Some(format!(
+        "{}-{}",
+        platform.os.as_str(),
+        platform.arch.as_str()
+    ))
+}
+
+/// The published fleet bundle asset URL for a lock target key
+/// (`fleet-<ddl-version>-<target>.tar.gz`, release-asset token naming).
+fn fetch_published_bundle(target: &str) -> Result<(String, Vec<u8>)> {
+    let asset_target = target.replace('-', "_");
+    let url = format!(
+        "{FLEET_BUNDLE_URL}v{}/fleet-{}-{asset_target}.tar.gz",
+        crate::VERSION,
+        crate::VERSION
+    );
+    let bytes = fetch_release_asset(&url, "ddl")?;
+    Ok((url, bytes.to_vec()))
+}

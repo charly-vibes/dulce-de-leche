@@ -7,7 +7,7 @@ in a separate commit.
 ## 1. Root block renderer
 
 - [x] 1.1 Red/green: one ddl block renderer merging `DDL`, `SESSION-PROTOCOL` and `BEADS-SEMANTICS` content; the old blocks are removed on render (*Single block after init*); verify with `cargo test --test agent_docs root_`
-- [ ] 1.2 Red/green: tools' always-on lines rendered verbatim under the tool name (*Tool always-on lines inline*); verify with `cargo test --test agent_docs always_`
+- [x] 1.2 Red/green: tools' always-on lines rendered verbatim under the tool name (*Tool always-on lines inline*); verify with `cargo test --test agent_docs always_`
 - [x] 1.3 Red/green: render fails with exit 1 and per-section sizes over 4 KB, writing nothing (*Budget exceeded*); verify with `cargo test --test agent_docs budget_`
 - [x] 1.4 Red/green: prose outside blocks byte-identical; second run byte-identical (*Prose outside blocks preserved*, *Idempotent rendering*); verify with `cargo test --test agent_docs idempotent_`
 
@@ -15,10 +15,10 @@ in a separate commit.
 
 - [x] 2.1 Red/green: `agents-doc` guide generation through the environment with a provenance footer, an optional `trigger:` line and an optional `always` section (*Guide from the tool's own contract*, *Trigger source*); verify with a fixture tool in `cargo test --test agent_docs guide_`
 - [x] 2.2 Red/green: captured guide from a tool-written block with `source=captured` (*Captured guide*); verify with `cargo test --test agent_docs captured_`
-- [ ] 2.3 Red/green: registry-owned always-on lines for bd and openspec; a tool with no always-on source keeps its block in the root (*External tool with registry lines*, *Owned tool without agents-doc*); verify with `cargo test --test agent_docs sources_`
+- [x] 2.3 Red/green: registry-owned always-on lines for bd and openspec; a tool with no always-on source keeps its block in the root (*External tool with registry lines*, *Owned tool without agents-doc*); verify with `cargo test --test agent_docs sources_`
 - [x] 2.4 Red/green: index lists exactly the guides present (*Index matches guides*); verify with `cargo test --test agent_docs index_`
 - [x] 2.5 Red/green: guide regenerated when the locked version changes; doctor warns on a footer/resolved version mismatch (*Version change refreshes guide*); verify with `cargo test --test agent_docs refresh_`
-- [ ] 2.6 Registry: add a default trigger line per managed tool and the bd/openspec always-on lines in `src/platform/tool.rs`; keep `tests/tool_registry_drift.rs` green
+- [x] 2.6 Registry: add a default trigger line per managed tool and the bd/openspec always-on lines in `src/platform/tool.rs`; keep `tests/tool_registry_drift.rs` green
 
 ## 3. `ddl agents sync` and harness entry files
 

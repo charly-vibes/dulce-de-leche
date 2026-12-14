@@ -1,0 +1,9 @@
+id = "offline-sync-with-populated-store"
+description = ""
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "offline_sync_with_populated_store", timeout_seconds = 120 }]

@@ -14,10 +14,10 @@ in a separate commit.
 
 ## 2. Shared tool store
 
-- [ ] 2.1 Red/green: staged, verify-then-rename install of a release binary into `store/<tool>/<version>/<target>/` with `identity.json`; checksum mismatch leaves the store untouched (*Checksum mismatch refused*); verify with `cargo test --test tool_store`
-- [ ] 2.2 Red/green: cargo-only and npm tools install with `--root` and `--prefix` into store entries and are labeled `Unverified-build` (design D3); verify with a fixture crate in `cargo test --test tool_store method_`
-- [ ] 2.3 Red/green: two environments locking the same version share one store entry; offline sync with a populated store succeeds with network disabled (*Two repos share one artifact*, *Offline sync with populated store*); verify with `cargo test --test tool_store -- share_ offline_`
-- [ ] 2.4 Wire the fleet bundle (`add-fleet-bundle-distribution`) as an artifact source for the store when present; verify with a bundle fixture test in `tool_store`
+- [x] 2.1 Red/green: staged, verify-then-rename install of a release binary into `store/<tool>/<version>/<target>/` with `identity.json`; checksum mismatch leaves the store untouched (*Checksum mismatch refused*); verify with `cargo test --test tool_store`
+- [x] 2.2 Red/green: cargo-only and npm tools install with `--root` and `--prefix` into store entries and are labeled `Unverified-build` (design D3); verify with a fixture crate in `cargo test --test tool_store method_`
+- [x] 2.3 Red/green: two environments locking the same version share one store entry; offline sync with a populated store succeeds with network disabled (*Two repos share one artifact*, *Offline sync with populated store*); verify with `cargo test --test tool_store -- share_ offline_`
+- [x] 2.4 Wire the fleet bundle (`add-fleet-bundle-distribution`) as an artifact source for the store when present; verify with a bundle fixture test in `tool_store`
 
 ## 3. Shim resolver
 

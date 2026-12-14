@@ -6,8 +6,8 @@ in a separate commit. Groups 2–4 depend on `add-tool-environments` groups 1–
 
 ## 1. Registry relocation data
 
-- [ ] 1.1 Red/green: `relocation` field (dir name, env var, floor or `env-only`) on `MANAGED_TOOLS`; bd and dont `env-only`, openspec and lefthook marked non-relocatable; `LEGACY_CONFIGS` derived from it (design D3); verify with `cargo test --test tool_registry_drift` and `cargo test relocation_`
-- [ ] 1.2 Docs: regenerate `docs/capability-matrix.md` with a relocation column; verify that the registry drift test is green
+- [x] 1.1 Red/green: `relocation` field (dir name, env var, floor or `env-only`) on `MANAGED_TOOLS`; bd and dont `env-only`, openspec and lefthook marked non-relocatable; `LEGACY_CONFIGS` derived from it (design D3); verify with `cargo test --test tool_registry_drift` and `cargo test relocation_`
+- [x] 1.2 Docs: regenerate `docs/capability-matrix.md` with a relocation column; verify that the registry drift test is green
 
 ## 2. `.ddl/.gitignore` ownership
 

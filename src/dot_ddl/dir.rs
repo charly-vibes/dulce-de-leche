@@ -245,7 +245,7 @@ impl DdlDir {
     /// Detect legacy config directories that can be migrated.
     pub fn detect_legacy_configs(&self) -> Vec<(&'static str, PathBuf)> {
         let mut found = Vec::new();
-        for &(tool_name, legacy_path_str) in LEGACY_CONFIGS {
+        for (tool_name, legacy_path_str) in config::legacy_config_pairs() {
             let legacy_path = PathBuf::from(legacy_path_str);
             if legacy_path.exists() {
                 found.push((tool_name, legacy_path));
