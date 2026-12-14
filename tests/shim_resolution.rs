@@ -481,6 +481,10 @@ fn spawn_bounded(mut cmd: Command, deadline: std::time::Duration) -> Option<std:
 /// dispatch-capable shape a cargo-method entry produces when the locked
 /// ddl is built from this crate.
 fn install_ddl_store_entry(fx: &Fixture, version: &str) {
+    // A stub, not a copy of the real binary: the copy prints the crate's
+    // own version, which drifts every release bump (caught on Windows CI —
+    // the store entry for "0.13.0" printed "ddl 0.14.0"). The marker pins
+    // the assertion to the entry, not to the crate version.
     let entry = dulce_de_leche::store::entry_path(
         &dulce_de_leche::store::store_root(&fx.home),
         "ddl",
@@ -489,7 +493,7 @@ fn install_ddl_store_entry(fx: &Fixture, version: &str) {
     );
     let bin = entry.join("bin");
     fs::create_dir_all(&bin).unwrap();
-    fs::copy(env!("CARGO_BIN_EXE_ddl"), bin.join(shim_file_name("ddl"))).unwrap();
+    write_stub(&bin, "ddl", "DDL-LOCKED-SELF", 0);
     fs::write(entry.join("identity.json"), "{}").unwrap();
 }
 
@@ -519,8 +523,8 @@ fn self_locked_ddl_does_not_re_enter_resolution() {
     let text = out_text(&out);
     assert_eq!(out.status.code(), Some(0), "text: {text}");
     assert!(
-        text.contains("0.13.0"),
-        "the repo-locked ddl must run its own CLI, got: {text}"
+        text.contains("DDL-LOCKED-SELF"),
+        "the shim must exec the locked store entry, got: {text}"
     );
     assert!(!text.contains("PATH-POISON"));
 }
@@ -584,7 +588,22 @@ fn bd_env_fixture(fx: &Fixture) -> PathBuf {
     );
     let repo = repo_dir(fx);
     write_lock(&repo, &lock_for("1.3.4"));
-    repo.canonicalize().unwrap()
+    // Canonicalize (macOS /var → /private/var) then strip the Windows
+    // verbatim prefix: the shim injects the plain absolute path, so the
+    // expectation must be prefix-free on both platforms (caught on
+    // Windows CI — canonicalize() returns \\?\C:\... there).
+    let canonical = repo.canonicalize().unwrap();
+    #[cfg(windows)]
+    {
+        let plain = canonical
+            .as_os_str()
+            .to_string_lossy()
+            .trim_start_matches(r"\\?\")
+            .to_string();
+        return PathBuf::from(plain);
+    }
+    #[cfg(not(windows))]
+    canonical
 }
 
 /// Scenario: Env-only tool through the shim (spec dot-ddl § Native

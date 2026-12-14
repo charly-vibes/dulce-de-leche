@@ -50,13 +50,29 @@ jobs:
         uses: extractions/setup-just@dd310ad5a97d8e7b41793f8ef055398d51ad4de6 # v2.0.0
 
       # §4 dogfood matrix (DDL-5e98.1.12): the committed .ddl/tools.lock is
-      # the install source. Build ddl from source, then a locked sync applies
-      # exactly the locked versions — it refuses drift and puts the shims dir
-      # on GITHUB_PATH. mdbook is not a managed tool and stays a direct pin.
+      # the install source. Build ddl from source; `ddl sync --locked`
+      # verifies the environment applies without drift, then the locked
+      # release-download tools are provisioned through `ddl install`
+      # (checksum-verified into the shared store) and the shims dir leads
+      # PATH for the job. crates.io / npm / cargo-channel tools keep their
+      # native pinned installs — they are not release-downloadable; mdbook
+      # is not a managed tool and stays a direct pin. (The first CI run on
+      # this conversion caught that `sync --locked` verifies but does not
+      # provision — the fresh runner had no bd.)
       - name: Build ddl (the syncer)
         run: cargo build --release --bin ddl
-      - name: Install ecosystem tools via locked sync (§4, from .ddl/tools.lock)
+      - name: Verify locked environment (§4, from .ddl/tools.lock)
         run: target/release/ddl sync --locked
+      - name: Provision release-download tools via ddl install (§4, checksum-verified)
+        run: |
+          for tool in bd kaya sad podras; do
+            target/release/ddl install "$tool"
+          done
+          echo "$HOME/.ddl/shims" >> "$GITHUB_PATH"
+      - name: Install crates.io tools (pinned — cargo channel, not release-downloadable)
+        run: cargo install --locked pretender@0.12.0 wai-cli@2026.11.17 dont-cli@0.2.2 testaruda@0.5.11
+      - name: Install openspec (pinned — npm channel)
+        run: npm install -g @fission-ai/openspec@2.1.0
       - name: Install pytest (pinned — python adapter of the DDL-85p test runner)
         run: pip install pytest==9.0.3
       - name: Install mdbook (pinned — docs build runs in the record gates, DDL-csx.6)
