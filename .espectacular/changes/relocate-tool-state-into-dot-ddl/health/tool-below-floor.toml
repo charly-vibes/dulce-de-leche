@@ -1,0 +1,9 @@
+id = "tool-below-floor"
+description = "doctor reports a tool whose locked version is below its relocation floor as informational only, naming the floor version"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "clean_tool_below_floor_reports_informational", timeout_seconds = 120 }]

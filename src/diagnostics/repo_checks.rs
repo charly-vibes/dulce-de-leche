@@ -14,17 +14,27 @@
 //!   they guard the tracked brief/export/record contract and
 //!   `ddl doctor --strict` exits non-zero on repo-scope findings
 //!
+//! - relocate-tool-state-into-dot-ddl (DDL-5e98.3.6): the root-clean check
+//!   warns on legacy root state whose locked version meets its floor,
+//!   reports below-floor tools informationally, and FAILS on the D5
+//!   corruption hazards — tracked state at both locations, machine-local
+//!   state left behind, and a hooksPath the relocation commit orphaned
+//!
 //! Rationale: (DDL-ehu) agent instrumentation is verified against what each
 //! tool itself publishes — a managed `AGENTS.md` block or a published
 //! artifact — and only for tools the repo uses. ddl checks presence; it never
 //! re-creates an artifact its writer retired (openspec's block since 1.0.0).
+//! (DDL-5e98.3.6) relocation truth comes from the one registry
+//! ([`crate::platform::tool::Relocation`]) — legacy state dirs, floors, and
+//! the `ddl migrate --local` fix all derive from it, never a second table.
 
 use super::*;
-use crate::dot_ddl::{DdlConfig, EnvSignal};
+use crate::dot_ddl::{DdlConfig, EnvSignal, ToolsLock};
 use crate::gates::{
     BeadRecord, CLOSED, FIELD_FOUND_BY, FOUND_BY_VALUES, ISSUES_JSONL, extract_citations,
     is_default_or_vague, parse_issues,
 };
+use crate::platform::{MANAGED_TOOLS, Relocation, Tool};
 use genesis::doctor::DoctorCheck;
 use genesis::suite_linter::{LintResult, Severity};
 use std::collections::HashSet;
@@ -466,6 +476,196 @@ impl DoctorCheck for RepoDdlIgnoreCheck {
                 Severity::Error,
                 format!("remove `{pattern}` from {source} — machine-local ignores belong in .ddl/.gitignore"),
             ));
+        }
+        Ok(findings)
+    }
+}
+
+/// A managed tool's legacy root state dir (`".wai"`), `None` for
+/// non-relocatable tools: the registry's phase-1 legacy config when it
+/// carries one, else the relocation dir dotted — bd's tracked `.beads/`
+/// store is phase-2 relocation state, so the registry deliberately lists no
+/// phase-1 config for it (platform::tool `Relocation` docs).
+fn legacy_state_dir(tool: &Tool) -> Option<String> {
+    let dir = tool.relocation.dir()?;
+    Some(match tool.relocation.legacy() {
+        Some(legacy) => legacy.to_string(),
+        None => format!(".{dir}"),
+    })
+}
+
+/// Tracked paths under any of `prefixes` in one `git ls-files` pass — the
+/// tracked-vs-untracked split decides between the D5 failure shapes.
+fn tracked_under(
+    root: &Path,
+    prefixes: &[String],
+) -> std::result::Result<Vec<String>, Box<dyn std::error::Error>> {
+    if prefixes.is_empty() {
+        return Ok(vec![]);
+    }
+    let out = std::process::Command::new("git")
+        .arg("ls-files")
+        .arg("--")
+        .args(prefixes)
+        .current_dir(root)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .output()
+        .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+    Ok(if out.status.success() {
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .map(str::to_string)
+            .collect()
+    } else {
+        vec![]
+    })
+}
+
+/// The top-level entries a legacy dir still holds — directories with a
+/// trailing `/`, capped, so the left-behind failure names what `ddl
+/// migrate --local` still has to move.
+fn leftover_entries(dir: &Path) -> String {
+    const CAP: usize = 5;
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return "unreadable contents".to_string();
+    };
+    let mut names: Vec<String> = entries
+        .flatten()
+        .map(|entry| {
+            let name = entry.file_name().to_string_lossy().to_string();
+            match entry.file_type().map(|t| t.is_dir()) {
+                Ok(true) => format!("{name}/"),
+                _ => name,
+            }
+        })
+        .collect();
+    if names.len() > CAP {
+        let rest = names.len() - CAP;
+        names.truncate(CAP);
+        names.push(format!("+{rest} more"));
+    }
+    names.join(", ")
+}
+
+/// The root-clean relocation check (spec health § Root Clean Check, dot-ddl
+/// § Native Relocation "Both locations present" / "Machine-local state left
+/// behind", design D5; DDL-5e98.3.6).
+///
+/// Per relocatable tool with its legacy root state dir still on disk:
+/// tracked state at BOTH locations FAILs (D5 — the tool reads only
+/// `.ddl/<dir>/` and ddl never merges); `.ddl/<dir>/` tracked with only
+/// untracked or ignored leftovers at the legacy path FAILs naming them and
+/// `ddl migrate --local` (the clone that pulled the relocation commit has
+/// not finished); otherwise a locked version meeting the tool's floor WARNs
+/// toward `ddl migrate`, a version below it reports informationally
+/// (advisory, renders pass-level) naming the floor. A leftover
+/// `versions.ddl.toml` beside `.ddl/tools.toml` warns; a root with every
+/// relocatable tool moved and the pins file retired passes.
+pub struct RepoRootCleanCheck;
+
+impl DoctorCheck for RepoRootCleanCheck {
+    fn name(&self) -> &'static str {
+        "ddl.repo.root-clean"
+    }
+    fn description(&self) -> &'static str {
+        "Check legacy root tool state against the .ddl/ relocation"
+    }
+    fn run(
+        &self,
+        repo_root: &Path,
+    ) -> std::result::Result<Vec<LintResult>, Box<dyn std::error::Error>> {
+        let Some(root) = find_git_root(repo_root) else {
+            return Ok(vec![]);
+        };
+        let lock = ToolsLock::load(&root.join(".ddl").join("tools.lock"))
+            .ok()
+            .flatten();
+        let mut findings = Vec::new();
+
+        if root.join("versions.ddl.toml").exists() && root.join(".ddl/tools.toml").exists() {
+            findings.push(LintResult::with_fix(
+                "versions.ddl.toml still pins tools at the root while .ddl/tools.toml is the \
+                 tracked pin source — retire the legacy pins file with ddl migrate",
+                Severity::Warning,
+                "ddl migrate",
+            ));
+        }
+
+        for tool in MANAGED_TOOLS {
+            let Some(dir) = tool.relocation.dir() else {
+                continue;
+            };
+            let Some(legacy) = legacy_state_dir(tool) else {
+                continue;
+            };
+            let legacy_path = root.join(&legacy);
+            if !legacy_path.exists() {
+                continue;
+            }
+            let name = tool.name;
+            let tracked = tracked_under(&root, &[legacy.to_string(), format!(".ddl/{dir}")])?;
+            let at = |prefix: &str| {
+                tracked
+                    .iter()
+                    .any(|p| p == prefix || p.starts_with(&format!("{prefix}/")))
+            };
+            let (legacy_tracked, ddl_tracked) = (at(&legacy), at(&format!(".ddl/{dir}")));
+            if ddl_tracked {
+                let verdict = if legacy_tracked {
+                    LintResult::with_fix(
+                        format!(
+                            "{name} state is tracked in BOTH {legacy}/ and .ddl/{dir}/ — the \
+                             tool reads only .ddl/{dir}/ and ddl does not merge the two \
+                             locations"
+                        ),
+                        Severity::Error,
+                        "keep one location and remove the other by hand — merging tool state \
+                         (databases, ledgers) would corrupt it",
+                    )
+                } else {
+                    LintResult::with_fix(
+                        format!(
+                            "{legacy}/ still holds machine-local state ({}) left behind after \
+                             the tracked {name} state moved to .ddl/{dir}/ — this clone has \
+                             not finished the move; finish it with ddl migrate --local",
+                            leftover_entries(&legacy_path)
+                        ),
+                        Severity::Error,
+                        "ddl migrate --local",
+                    )
+                };
+                findings.push(verdict);
+                continue;
+            }
+            let relocatable_now = match lock.as_ref().and_then(|l| l.tools.get(name)) {
+                Some(entry) => tool.relocation_dir(&entry.version).is_some(),
+                None => matches!(tool.relocation, Relocation::EnvOnly { .. }),
+            };
+            if relocatable_now {
+                findings.push(LintResult::with_fix(
+                    format!(
+                        "{legacy}/ still holds {name} state at the root and {name}'s locked \
+                         version meets its relocation floor — relocate it into .ddl/{dir}/ \
+                         with ddl migrate"
+                    ),
+                    Severity::Warning,
+                    "ddl migrate",
+                ));
+            } else {
+                let Relocation::At { floor, .. } = tool.relocation else {
+                    continue;
+                };
+                findings.push(LintResult::new(
+                    format!(
+                        "{legacy}/ holds {name} state at the root — informational: {name} \
+                         relocates into .ddl/{dir}/ once its locked version reaches floor \
+                         {floor}; nothing to migrate yet"
+                    ),
+                    Severity::Advisory,
+                ));
+            }
         }
         Ok(findings)
     }
@@ -1258,7 +1458,11 @@ impl DoctorCheck for IncitacionesSkillsCheck {
 /// resolves it), expands `~/`, resolves a relative value against the repo
 /// root (git's hook lookup behavior), and flags a value whose directory does
 /// not exist at `Severity::Error` — with no hooksPath at all (the common
-/// state) it emits nothing.
+/// state) it emits nothing. Extended (DDL-sl9, relocate-tool-state-into-dot-ddl
+/// task 5.3): a missing dir at or under a relocatable tool's legacy root
+/// state path is the clone that pulled the relocation commit, so the fix is
+/// `ddl migrate --local` — that command sets `core.hooksPath` to the new
+/// location; any other stale value keeps the manual config fix.
 pub struct RepoHooksPathCheck;
 
 impl DoctorCheck for RepoHooksPathCheck {
@@ -1302,14 +1506,29 @@ impl DoctorCheck for RepoHooksPathCheck {
         if target.exists() {
             return Ok(vec![]);
         }
+        let relocation = MANAGED_TOOLS.iter().any(|tool| {
+            legacy_state_dir(tool).is_some_and(|legacy| target.starts_with(root.join(&legacy)))
+        });
         Ok(vec![LintResult::with_fix(
-            format!(
-                "core.hooksPath '{value}' points nowhere — no git hook (gates, \
-                 bd validation, record capture) runs in this checkout"
-            ),
+            if relocation {
+                format!(
+                    "core.hooksPath '{value}' points nowhere — the hooks moved into .ddl/ with \
+                     the relocation and this clone still points at the legacy path; no git \
+                     hook runs in this checkout"
+                )
+            } else {
+                format!(
+                    "core.hooksPath '{value}' points nowhere — no git hook (gates, \
+                     bd validation, record capture) runs in this checkout"
+                )
+            },
             Severity::Error,
-            "fix: git config core.hooksPath <existing dir> or unset it \
-             (per-clone risk — a copied .git/config carried the stale value)",
+            if relocation {
+                "ddl migrate --local"
+            } else {
+                "fix: git config core.hooksPath <existing dir> or unset it \
+                 (per-clone risk — a copied .git/config carried the stale value)"
+            },
         )])
     }
 }
@@ -2006,6 +2225,46 @@ mod tests {
             .unwrap();
         let out = run_check(&RepoHooksPathCheck, &root);
         assert!(out.is_empty(), "existing hooks dir must pass: {out:?}");
+    }
+
+    #[test]
+    fn hooks_path_nowhere_outside_legacy_keeps_config_fix() {
+        let (_t, root) = git_repo();
+        std::process::Command::new("git")
+            .args(["config", "core.hooksPath", "gone-hooks"])
+            .current_dir(&root)
+            .status()
+            .unwrap();
+        let out = run_check(&RepoHooksPathCheck, &root);
+        assert_eq!(out.len(), 1, "still flagged: {out:?}");
+        assert!(
+            out[0]
+                .fix
+                .as_deref()
+                .unwrap_or("")
+                .contains("git config core.hooksPath"),
+            "a stale non-relocation hooksPath keeps the config fix: {out:?}"
+        );
+    }
+
+    #[test]
+    fn hooks_path_missing_under_legacy_dir_names_migrate_local() {
+        let (_t, root) = git_repo();
+        std::process::Command::new("git")
+            .args(["config", "core.hooksPath", ".beads/hooks"])
+            .current_dir(&root)
+            .status()
+            .unwrap();
+        let out = run_check(&RepoHooksPathCheck, &root);
+        assert_eq!(out.len(), 1, "flagged: {out:?}");
+        assert!(
+            out[0].fix.as_deref() == Some("ddl migrate --local"),
+            "relocation orphan names ddl migrate --local: {out:?}"
+        );
+        assert!(
+            out[0].message.contains(".beads/hooks"),
+            "names the stale path: {out:?}"
+        );
     }
 
     // DDL-9kz.6.1: ddl.repo.just-ci

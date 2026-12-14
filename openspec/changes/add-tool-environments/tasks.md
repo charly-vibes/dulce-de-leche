@@ -21,8 +21,8 @@ in a separate commit.
 
 ## 3. Shim resolver
 
-- [ ] 3.1 Red/green: shim resolves the nearest lock, passes argv, stdio and exit code through unchanged, and prefers a nested repository's lock (*Repository lock selects the version*, *Nested repository wins*); verify with `cargo test --test shim_resolution`
-- [ ] 3.2 Red/green: exit 127 with remediation for a version missing from the store and for a tool absent from an existing repository lock, never consulting the global environment or the next binary on PATH (*Locked version not in store*, *Tool not in repository lock*); verify with a PATH-poisoned fixture in `shim_resolution`
+- [x] 3.1 Red/green: shim resolves the nearest lock, passes argv, stdio and exit code through unchanged, and prefers a nested repository's lock (*Repository lock selects the version*, *Nested repository wins*); verify with `cargo test --test shim_resolution`
+- [x] 3.2 Red/green: exit 127 with remediation for a version missing from the store and for a tool absent from an existing repository lock, never consulting the global environment or the next binary on PATH (*Locked version not in store*, *Tool not in repository lock*); verify with a PATH-poisoned fixture in `shim_resolution`
 - [ ] 3.3 Red/green: global default environment used only when no repository lock exists, seeded from the fleet pins (*Outside any repository*, *Tool absent everywhere*); verify with `cargo test --test shim_resolution global_`
 - [ ] 3.4 Red/green: lock schema guard refuses a newer schema; the `ddl` shim runs the repo-locked ddl for ordinary commands (*Newer lock schema*, *Repository locks a different ddl*); verify with `cargo test --test shim_resolution -- schema_ self_`
 - [ ] 3.5 Red/green: `sync`, `install`, `upgrade` and `gc` run on the resolver's ddl even when an older ddl is locked; a `ddl` declaration below the environment floor makes `ddl sync` exit 1 without writing (*Older ddl locked*, *ddl below the environment floor*); verify with `cargo test --test shim_resolution resolver_commands_`
@@ -55,12 +55,12 @@ in a separate commit.
 
 ## 7. Store garbage collection
 
-- [ ] 7.1 Red/green: `ddl sync` records environments in `environments.toml`; `ddl gc` keeps entries locked in the working tree or on any local branch, drops vanished environments and reports reclaimed space (*Unused entries collected*); verify with a two-branch fixture in `cargo test --test store_gc`
+- [x] 7.1 Red/green: `ddl sync` records environments in `environments.toml`; `ddl gc` keeps entries locked in the working tree or on any local branch, drops vanished environments and reports reclaimed space (*Unused entries collected*); verify with a two-branch fixture in `cargo test --test store_gc`
 
 ## 8. Pilot, docs and fleet contract
 
-- [ ] 8.1 Replace this repository's blanket `.ddl/` ignore (`.gitignore:39-40`) with the `.ddl/.gitignore` list specified by `relocate-tool-state-into-dot-ddl` (*Gitignore creation*); verify that `git check-ignore .ddl/tools.lock` exits 1 and `git check-ignore .ddl/gates/run.json` exits 0
-- [ ] 8.2 Amend `docs/design.md` (§ orchestrator vs package manager, line 403): version selection plus store is in scope, resolution stays out. Update `docs/standardization.md` §4: the lock replaces `versions.ddl.toml` as the CI source and the fleet pins are published. Verify with `mdbook build` and `ah check`
+- [x] 8.1 Replace this repository's blanket `.ddl/` ignore (`.gitignore:39-40`) with the `.ddl/.gitignore` list specified by `relocate-tool-state-into-dot-ddl` (*Gitignore creation*); verify that `git check-ignore .ddl/tools.lock` exits 1 and `git check-ignore .ddl/gates/run.json` exits 0
+- [x] 8.2 Amend `docs/design.md` (§ orchestrator vs package manager, line 403): version selection plus store is in scope, resolution stays out. Update `docs/standardization.md` §4: the lock replaces `versions.ddl.toml` as the CI source and the fleet pins are published. Verify with `mdbook build` and `ah check`
 - [ ] 8.3 Move `tests/standard_conformance.rs` to "lock exists and `ddl sync --locked` is a no-op"; convert this repository's CI install steps to `ddl sync --locked`; verify with a green CI run
 - [ ] 8.4 Canary: lock one consumer repository (sunshine) and one tool repository (specodelic, with `[dev] spk`); verify `ddl doctor` reports `ddl.repo.env` pass in both and their `cargo run` gate workaround can be removed; verify that the first authorized release serves `fleet-pins.toml`
 

@@ -154,9 +154,14 @@ light theme reuses the same tokens. Applied per-repo by vendoring
 ## 4. Dogfooding matrix
 
 Every in-org tool repo's CI installs and runs a defined subset of the ecosystem
-on itself. **Installs are pinned:** each repo commits a `versions.ddl.toml`
-(checked by the conformance test) and installs via that pin, never `latest` —
-a broken release of any tool must not break CI of the whole fleet.
+on itself. **Installs are pinned:** each repo declares exact versions in
+`.ddl/tools.toml` (hand-edited, committed), and `ddl sync` resolves them into
+the committed `.ddl/tools.lock`, which replaces `versions.ddl.toml` as the CI
+source — CI installs via `ddl sync --locked`, never `latest`, so a broken
+release of any tool cannot break CI of the whole fleet. The resolved fleet
+pins are published as `fleet-pins.toml` next to `compatibility.json` on the
+release pages, generated from this repository's `.ddl/tools.toml`; repos
+upgrade to them with `ddl upgrade` (`--fleet` for the lockstep rollout).
 
 Rows are in-org repos only; external consumers (bd, openspec, turu) appear as
 **columns** and are installed only where a repo genuinely consumes them.

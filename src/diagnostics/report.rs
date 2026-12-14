@@ -226,6 +226,10 @@ pub(crate) fn register_repo_checks(runner: &mut genesis::doctor::DoctorRunner) {
     // Committed `.ddl/` state hidden by a root/global ignore rule
     // (relocate-tool-state-into-dot-ddl task 2.3): fail, naming the rule.
     runner.register(Box::new(crate::diagnostics::RepoDdlIgnoreCheck));
+    // Root-clean relocation check (relocate-tool-state-into-dot-ddl tasks
+    // 5.1-5.3): legacy root state, leftover pins file, the D5
+    // both-locations and left-behind failures.
+    runner.register(Box::new(crate::diagnostics::RepoRootCleanCheck));
     runner.register(Box::new(RepoBeadsExportCheck));
     runner.register(Box::new(RepoBeadsValidationCheck));
     // EGRP G10 measurement (DDL-8e1k): advisory, rides on the export

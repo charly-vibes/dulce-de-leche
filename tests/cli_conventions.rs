@@ -17,7 +17,10 @@ const CMD_TIMEOUT: Duration = Duration::from_secs(60);
 const ALL_COMMANDS: &[&str] = &[
     "init",
     "install",
+    "agents",
     "catalog",
+    "sync",
+    "gc",
     "feedback",
     "status",
     "gates",

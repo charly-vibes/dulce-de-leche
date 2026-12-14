@@ -34,9 +34,9 @@ in a separate commit. Groups 2–4 depend on `add-tool-environments` groups 1–
 
 ## 5. Doctor root-clean check
 
-- [ ] 5.1 Red/green: warn for relocatable legacy paths and a leftover `versions.ddl.toml`, informational below floor, pass when clean (health *Root Clean Check* scenarios); verify with `cargo test --test doctor_root clean_`
-- [ ] 5.2 Red/green: both-locations failure for tracked state; left-behind machine-local state fails naming `ddl migrate --local` (*Both locations present*, *Machine-local state left behind*, design D5); verify with `cargo test --test doctor_root -- both_ leftover_`
-- [ ] 5.3 Extend the DDL-sl9 check: a `core.hooksPath` pointing at a missing directory fails with `ddl migrate --local` as the fix; update the `just hooks` recipe to the relocated path; verify with `cargo test --test doctor_root hooks_path_`
+- [x] 5.1 Red/green: warn for relocatable legacy paths and a leftover `versions.ddl.toml`, informational below floor, pass when clean (health *Root Clean Check* scenarios); verify with `cargo test --test doctor_root clean_`
+- [x] 5.2 Red/green: both-locations failure for tracked state; left-behind machine-local state fails naming `ddl migrate --local` (*Both locations present*, *Machine-local state left behind*, design D5); verify with `cargo test --test doctor_root -- both_ leftover_`
+- [x] 5.3 Extend the DDL-sl9 check: a `core.hooksPath` pointing at a missing directory fails with `ddl migrate --local` as the fix; update the `just hooks` recipe to the relocated path; verify with `cargo test --test doctor_root hooks_path_`
 
 ## 6. Pilot and docs
 

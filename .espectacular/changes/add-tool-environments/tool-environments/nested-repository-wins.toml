@@ -1,0 +1,9 @@
+id = "nested-repository-wins"
+description = ""
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "resolve_nested_repository_wins", timeout_seconds = 120 }]

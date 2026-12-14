@@ -1,7 +1,12 @@
-//! Integration tests for doctor's committed-state ignore check (openspec
-//! change `relocate-tool-state-into-dot-ddl`, task 2.3): `ddl doctor`
-//! fails when a root or global ignore rule hides committed `.ddl/` state,
-//! naming the offending rule, its file, and the fix.
+//! Integration tests for doctor's relocation-state repo checks (openspec
+//! change `relocate-tool-state-into-dot-ddl`): task 2.3's committed-state
+//! ignore check (`ddl doctor` fails when a root or global ignore rule
+//! hides committed `.ddl/` state, naming the rule, its file, and the fix)
+//! and tasks 5.1–5.3's root-clean check (`ddl.repo.root-clean` warns on
+//! relocatable legacy paths and a leftover pins file, reports below-floor
+//! tools informationally, fails on tracked state at both locations and on
+//! machine-local state left behind, and extends the DDL-sl9 hooksPath
+//! check with `ddl migrate --local` as the relocation fix).
 
 mod common;
 
@@ -167,5 +172,234 @@ fn ignore_no_rule_leaves_committed_ddl_state_clean() {
     assert!(
         findings.iter().all(|f| f["level"] != "fail"),
         "no rule present — the check must not fail, got: {findings:?}"
+    );
+}
+
+// ── Root-clean relocation check (tasks 5.1–5.3) ─────────────────────────
+
+/// `.ddl/tools.lock` pinning `pins` — the doctor reads LOCKED versions from
+/// the lock (design D3), never PATH. The fleet floors are the unreleased
+/// `999.0.0`, so a fixture lock at `1000.0.0` models "locked version meets
+/// its floor" without touching the registry.
+fn write_tools_lock(root: &Path, pins: &[(&str, &str)]) {
+    let mut text = "# Tool lock — written by `ddl sync`; commit it.\nschema = 1\n".to_string();
+    for (tool, version) in pins {
+        text.push_str(&format!("\n[tools.{tool}]\nversion = \"{version}\"\n"));
+    }
+    std::fs::create_dir_all(root.join(".ddl")).unwrap();
+    std::fs::write(root.join(".ddl/tools.lock"), text).unwrap();
+}
+
+/// Create `dir`, write `file` inside, commit it — tracked state at a path
+/// (hookless commit via the shared `git` helper).
+fn tracked_dir(root: &Path, dir: &str, file: &str, contents: &str) {
+    let dir_path = root.join(dir);
+    std::fs::create_dir_all(&dir_path).unwrap();
+    std::fs::write(dir_path.join(file), contents).unwrap();
+    git(root, &["add", dir]);
+    git(root, &["commit", "-q", "-m", &format!("track {dir}")]);
+}
+
+fn root_clean_findings(repo: &[serde_json::Value]) -> Vec<&serde_json::Value> {
+    repo.iter()
+        .filter(|i| i["check"] == "ddl.repo.root-clean")
+        .collect()
+}
+
+fn hooks_path_findings(repo: &[serde_json::Value]) -> Vec<&serde_json::Value> {
+    repo.iter()
+        .filter(|i| i["check"] == "ddl.repo.hooks-path")
+        .collect()
+}
+
+/// `ddl doctor --json --strict` as (exit ok?, repo findings) — the JSON
+/// report is always emitted before --strict enforcement exits non-zero.
+fn strict_repo(root: &Path, global_dir: &Path) -> (bool, Vec<serde_json::Value>) {
+    let out = ddl_doctor(root, global_dir)
+        .args(["--strict"])
+        .assert()
+        .get_output()
+        .clone();
+    let envelope: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    (
+        out.status.code() == Some(0),
+        envelope["data"]["repo"]["checks"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default(),
+    )
+}
+
+/// health / Relocatable legacy path: `.wai/` at the root while wai's locked
+/// version meets its floor warns, naming `.wai/` and `ddl migrate`, and the
+/// finding does not change doctor's exit code (plain run stays green).
+#[test]
+fn clean_relocatable_legacy_path_warns() {
+    let (temp, global_dir) = fixture(None);
+    tracked_dir(temp.path(), ".wai", "plan.md", "# plan\n");
+    write_tools_lock(temp.path(), &[("wai", "1000.0.0")]);
+
+    let repo = repo_checks(&mut ddl_doctor(temp.path(), global_dir.path()));
+    let findings = root_clean_findings(&repo);
+    assert_eq!(findings.len(), 1, "one warn expected: {findings:?}");
+    assert_eq!(findings[0]["level"], "warn");
+    let detail = findings[0]["detail"].as_str().unwrap();
+    assert!(detail.contains(".wai/"), "names the legacy path: {detail}");
+    assert!(detail.contains("ddl migrate"), "names the fix: {detail}");
+    assert!(
+        findings[0]["fix"]
+            .as_str()
+            .unwrap_or("")
+            .contains("ddl migrate"),
+        "fix must name ddl migrate: {findings:?}"
+    );
+}
+
+/// health / Tool below floor: `.vampiro/` with vampiro's locked version
+/// below its relocation floor is informational only — advisory renders
+/// pass-level (DDL-c0a9.22), naming the floor version.
+#[test]
+fn clean_tool_below_floor_reports_informational() {
+    let (temp, global_dir) = fixture(None);
+    tracked_dir(temp.path(), ".vampiro", "config.toml", "x = 1\n");
+    write_tools_lock(temp.path(), &[("vampiro", "0.9.0")]);
+
+    let repo = repo_checks(&mut ddl_doctor(temp.path(), global_dir.path()));
+    let findings = root_clean_findings(&repo);
+    assert_eq!(findings.len(), 1, "one informational finding: {findings:?}");
+    assert_eq!(
+        findings[0]["level"], "pass",
+        "below floor is advisory, never a warn: {findings:?}"
+    );
+    let detail = findings[0]["detail"].as_str().unwrap();
+    assert!(
+        detail.contains(".vampiro/"),
+        "names the legacy path: {detail}"
+    );
+    assert!(
+        detail.contains("999.0.0"),
+        "names the floor version: {detail}"
+    );
+}
+
+/// health / Legacy pins file: `versions.ddl.toml` beside `.ddl/tools.toml`
+/// warns, naming `versions.ddl.toml` and `ddl migrate`.
+#[test]
+fn clean_legacy_pins_file_warns() {
+    let (temp, global_dir) = fixture(None);
+    std::fs::write(
+        temp.path().join("versions.ddl.toml"),
+        "[tools]\nwai = \"1.2.3\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        temp.path().join(".ddl/tools.toml"),
+        "[tools]\nwai = \"1.2.3\"\n",
+    )
+    .unwrap();
+
+    let repo = repo_checks(&mut ddl_doctor(temp.path(), global_dir.path()));
+    let findings = root_clean_findings(&repo);
+    assert_eq!(findings.len(), 1, "one warn expected: {findings:?}");
+    assert_eq!(findings[0]["level"], "warn");
+    let detail = findings[0]["detail"].as_str().unwrap();
+    assert!(
+        detail.contains("versions.ddl.toml"),
+        "names the pins file: {detail}"
+    );
+    assert!(detail.contains("ddl migrate"), "names the fix: {detail}");
+}
+
+/// health / Clean root: no legacy state, no leftover pins file — the
+/// root-clean check passes (exactly one pass-level entry).
+#[test]
+fn clean_root_passes() {
+    let (temp, global_dir) = fixture(None);
+    let repo = repo_checks(&mut ddl_doctor(temp.path(), global_dir.path()));
+    let findings = root_clean_findings(&repo);
+    assert_eq!(findings.len(), 1, "the check always renders: {findings:?}");
+    assert_eq!(
+        findings[0]["level"], "pass",
+        "clean root passes: {findings:?}"
+    );
+}
+
+/// dot-ddl / Both locations present: tracked state at BOTH `.wai/` and
+/// `.ddl/wai/` fails (design D5 — ddl does not merge), naming both paths.
+#[test]
+fn both_locations_present_fails() {
+    let (temp, global_dir) = fixture(None);
+    tracked_dir(temp.path(), ".wai", "plan.md", "# plan\n");
+    tracked_dir(temp.path(), ".ddl/wai", "plan.md", "# plan\n");
+
+    let (ok, repo) = strict_repo(temp.path(), global_dir.path());
+    assert!(!ok, "tracked state at both locations must fail --strict");
+    let findings = root_clean_findings(&repo);
+    assert_eq!(findings.len(), 1, "one fail expected: {findings:?}");
+    assert_eq!(findings[0]["level"], "fail");
+    let detail = findings[0]["detail"].as_str().unwrap();
+    assert!(detail.contains(".wai/"), "names the legacy path: {detail}");
+    assert!(
+        detail.contains(".ddl/wai/"),
+        "names the .ddl/ side: {detail}"
+    );
+}
+
+/// dot-ddl / Machine-local state left behind: `.ddl/beads/` tracked while
+/// `.beads/` holds only untracked files fails, naming the left-behind
+/// paths and `ddl migrate --local` (the clone's unfinished move).
+#[test]
+fn leftover_local_state_fails_naming_migrate_local() {
+    let (temp, global_dir) = fixture(None);
+    std::fs::create_dir_all(temp.path().join(".beads/embeddeddolt")).unwrap();
+    std::fs::write(temp.path().join(".beads/embeddeddolt/db"), "dolt\n").unwrap();
+    std::fs::write(temp.path().join(".beads/config.yaml"), "mode: no-db\n").unwrap();
+
+    let (ok, repo) = strict_repo(temp.path(), global_dir.path());
+    assert!(!ok, "left-behind machine-local state must fail --strict");
+    let findings = root_clean_findings(&repo);
+    assert_eq!(findings.len(), 1, "one fail expected: {findings:?}");
+    assert_eq!(findings[0]["level"], "fail");
+    let detail = findings[0]["detail"].as_str().unwrap();
+    assert!(
+        detail.contains(".beads/"),
+        "names the left-behind path: {detail}"
+    );
+    assert!(
+        detail.contains("embeddeddolt"),
+        "names the leftover: {detail}"
+    );
+    assert!(
+        detail.contains("ddl migrate --local"),
+        "names the fix command: {detail}"
+    );
+    assert_eq!(findings[0]["fix"], "ddl migrate --local");
+}
+
+/// Task 5.3, DDL-sl9 check extended: a `core.hooksPath` at a missing
+/// directory under a legacy state path fails naming `ddl migrate --local` —
+/// the clone that pulled the relocation commit still points at the old
+/// hooks location.
+#[test]
+fn hooks_path_missing_legacy_dir_fails_naming_migrate_local() {
+    let (temp, global_dir) = fixture(None);
+    git(temp.path(), &["config", "core.hooksPath", ".beads/hooks"]);
+
+    let (ok, repo) = strict_repo(temp.path(), global_dir.path());
+    assert!(!ok, "a hooksPath pointing nowhere must fail --strict");
+    let findings = hooks_path_findings(&repo);
+    assert_eq!(findings.len(), 1, "one fail expected: {findings:?}");
+    assert_eq!(findings[0]["level"], "fail");
+    let detail = findings[0]["detail"].as_str().unwrap();
+    assert!(
+        detail.contains(".beads/hooks"),
+        "names the stale path: {detail}"
+    );
+    assert!(
+        findings[0]["fix"]
+            .as_str()
+            .unwrap_or("")
+            .contains("ddl migrate --local"),
+        "fix must name ddl migrate --local: {findings:?}"
     );
 }

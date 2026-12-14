@@ -1,4 +1,9 @@
 //! Tool init commands, PATH wiring, and install reconciliation.
+//!
+//! Rationale (DDL-5e98.2.4): the repo-setup block writer and the per-tool
+//! init step both run `agent_docs::sync_agents`, so a managed block any
+//! tool (re-)writes into root `AGENTS.md`/`CLAUDE.md` is re-homed into its
+//! guide before the cascade ends (spec § Tool re-inserts its block).
 
 use super::*;
 use crate::dot_ddl::DdlDir;
@@ -200,15 +205,15 @@ pub(crate) fn repo_root() -> PathBuf {
     crate::diagnostics::find_git_root(Path::new(".")).unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// Render the merged ddl-managed block (DDL-5e98.2.1) into AGENTS.md at
-/// `repo_root`: the former `DDL`, `SESSION-PROTOCOL` and
-/// `BEADS-SEMANTICS` blocks become one block of at most 4 KB holding the
-/// always-on rules, the session-close ritual verbatim and the guide index.
-/// Returns `Ok(false)` when the file is already byte-identical
-/// (idempotent); renders before writing, so an over-budget render writes
-/// nothing and returns `Err`.
+/// Run `ddl agents sync` at `repo_root` (DDL-5e98.2.4): re-home foreign
+/// managed blocks into `.ddl/agents/<tool>.md` guides, collapse identical
+/// duplicates, park conflicting variants in `<tool>.conflict.md`, and
+/// render the merged ddl-managed block (DDL-5e98.2.1) with the guide
+/// index. Returns `Ok(false)` when nothing changed (idempotent); every
+/// file content is rendered before writing, so an over-budget render
+/// writes nothing and returns `Err`.
 pub fn ensure_agents_block(repo_root: &Path) -> Result<bool> {
-    crate::agent_docs::write_root_agents_md(&repo_root.join("AGENTS.md"), &[], &[])
+    Ok(crate::agent_docs::sync_agents(repo_root)?.changed())
 }
 
 /// Locate the session-protocol span in AGENTS.md text: `(text, begin,
@@ -537,6 +542,17 @@ pub fn run_tool_init(tool: &Tool, verbose: bool, non_interactive: bool) -> Resul
     // group) and the budget is named in the failure, which feeds the resume
     // summary and JSON diagnostics.
     let output = run_child_captured(&mut command, init_deadline_for(tool.name))?;
+
+    // DDL-5e98.2.4: the tool's init may have (re-)written its managed block
+    // into root AGENTS.md/CLAUDE.md — re-home it before the cascade moves
+    // on. Advisory like the repo-setup pass: a sync failure never fails the
+    // tool's init.
+    if let Err(e) = crate::agent_docs::sync_agents(&repo_root()) {
+        eprintln!(
+            "  ⚠ agents sync after {} init failed (advisory): {e}",
+            tool.name
+        );
+    }
 
     if output.status.success() {
         report_init_success(tool.name, &output);

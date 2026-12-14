@@ -1,0 +1,9 @@
+id = "clean-root"
+description = "the root-clean check passes when every relocatable tool's state is under .ddl/ and versions.ddl.toml is absent"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "clean_root_passes", timeout_seconds = 120 }]

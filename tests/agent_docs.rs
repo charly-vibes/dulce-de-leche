@@ -8,7 +8,15 @@
 //! tool's name in the root block; a tool with neither source keeps its
 //! block in the root.
 //!
-//! Meter filters: `root_`, `budget_`, `idempotent_`, `always_`, `sources_`.
+//! DDL-5e98.2.4 adds the block re-homing scenarios (spec § Block
+//! Re-homing): identical duplicates collapse into one guide, conflicting
+//! duplicates stay in place with every variant listed in
+//! `<tool>.conflict.md`, a re-inserted block is re-homed on the next sync,
+//! and re-homing leaves the working-tree diff without a commit — fixtures
+//! copied from this repository's AGENTS.md/CLAUDE.md shapes.
+//!
+//! Meter filters: `root_`, `budget_`, `idempotent_`, `always_`, `sources_`,
+//! `rehome_`.
 
 use dulce_de_leche::agent_docs::{ToolSection, render_ddl_block, render_root_agents_md};
 use dulce_de_leche::installer::{beads_semantics_block, ensure_agents_block};
@@ -555,6 +563,358 @@ fn sources_external_tool_with_registry_lines() {
     assert!(
         rendered.contains("## Owner prose\n\nKeep this."),
         "owner prose intact:\n{rendered}"
+    );
+}
+
+mod common;
+
+/// The bd block shape from this repository's AGENTS.md history (DDL-5e98.2.4
+/// fixtures): a `BEADS:START` wrapper around bd's own `BEGIN BEADS
+/// INTEGRATION` marker pair, tracker rules inside.
+fn wrapped_beads_block(hash: &str) -> String {
+    format!(
+        "<!-- BEADS:START -->\n\
+         <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:{hash} -->\n\
+         \n\
+         ## Beads Issue Tracker\n\
+         \n\
+         This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.\n\
+         \n\
+         ### Rules\n\
+         \n\
+         - Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists\n\
+         - Run `bd prime` for detailed command reference and session close protocol\n\
+         - Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files\n\
+         \n\
+         <!-- END BEADS INTEGRATION -->\n\
+         <!-- BEADS:END -->\n"
+    )
+}
+
+/// bd's bare block shape (no `BEADS:START` wrapper) from the same history
+/// (hash 7510c1e2): the outermost marker pair IS the bd marker pair.
+fn bare_beads_block(hash: &str) -> String {
+    format!(
+        "<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:{hash} -->\n\
+         \n\
+         ### Beads\n\
+         \n\
+         bd stores issues in the per-machine database; `.beads/issues.jsonl` is the committed export.\n\
+         <!-- END BEADS INTEGRATION -->\n"
+    )
+}
+
+/// The dont block shape from this repository's AGENTS.md, including its
+/// genesis provenance footer (generator, version, source, sha).
+fn dont_block() -> String {
+    "<!-- DONT:START -->\n\
+     <!-- dont: managed block -->\n\
+     See .dont/ for grounded-claim workflow.\n\
+     \n\
+     <!-- provenance: generator=pretender version=0.12.3 source=DONT sha=62570e95 -->\n\
+     <!-- DONT:END -->\n"
+        .to_string()
+}
+
+/// The podras block shape from this repository's AGENTS.md: podras has
+/// neither an agents-doc always section nor registry lines, so its block
+/// must stay in the root.
+fn podras_block() -> String {
+    "<!-- PODRAS:START -->\n\
+     ## Brief\n\
+     \n\
+     Never silently change focus or unpark an item\n\
+     <!-- PODRAS:END -->\n"
+        .to_string()
+}
+
+/// The wai block shape from this repository's AGENTS.md, where the block
+/// content starts on the SAME line as the START marker.
+fn wai_block() -> String {
+    "<!-- WAI:START --># Workflow Tools\n\
+     wai plans and tracks work sessions.\n\
+     <!-- WAI:END -->\n"
+        .to_string()
+}
+
+/// A root AGENTS.md copied from this repository's real multi-block shape:
+/// owner prose, the wrapped bd block (twice — the duplicate this repo
+/// carried), the dont/podras/wai foreign blocks, then more prose and the
+/// duplicate at the end.
+fn duplicate_beads_fixture() -> String {
+    let mut text =
+        String::from("# Project\n\n## Behavioral Constraints\n\nNever push without asking.\n\n");
+    text.push_str(&wrapped_beads_block("ca08a54f"));
+    text.push('\n');
+    text.push_str(&dont_block());
+    text.push('\n');
+    text.push_str(&podras_block());
+    text.push('\n');
+    text.push_str(&wai_block());
+    text.push('\n');
+    text.push_str("## Primary Objective\n\nShip the thing.\n\n");
+    text.push_str(&wrapped_beads_block("ca08a54f"));
+    text
+}
+
+#[test]
+fn rehome_duplicate_identical_blocks_collapse_into_one_guide() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    std::fs::write(root.join("AGENTS.md"), duplicate_beads_fixture()).unwrap();
+
+    let report = dulce_de_leche::agent_docs::sync_agents(root).unwrap();
+    assert!(
+        report.rehomed.iter().any(|t| t == "bd"),
+        "bd re-homed: {report:?}"
+    );
+    assert!(
+        !report.rehomed.iter().any(|t| t == "podras"),
+        "podras has no always-on source, its block stays: {report:?}"
+    );
+
+    let agents = std::fs::read_to_string(root.join("AGENTS.md")).unwrap();
+    assert!(
+        !agents.contains("BEADS:START"),
+        "both identical copies are removed from the root:\n{agents}"
+    );
+    assert!(
+        !agents.contains("BEGIN BEADS INTEGRATION"),
+        "no bd marker survives:\n{agents}"
+    );
+    assert_eq!(
+        agents.matches("## Primary Objective").count(),
+        1,
+        "owner prose intact:\n{agents}"
+    );
+
+    let guide = std::fs::read_to_string(root.join(".ddl/agents/bd.md")).unwrap();
+    assert!(
+        guide.contains("Use `bd` for ALL task tracking"),
+        "one copy becomes the bd guide:\n{guide}"
+    );
+    assert!(
+        !guide.contains("BEGIN BEADS INTEGRATION") && !guide.contains("BEADS:START"),
+        "the unit's own markers are not guide content:\n{guide}"
+    );
+    assert!(
+        guide.contains("source=captured"),
+        "captured footer:\n{guide}"
+    );
+
+    assert!(
+        agents.contains("## bd\n\n- Tracker storage"),
+        "registry-owned bd lines under the tool heading:\n{agents}"
+    );
+
+    // Tools without an always-on source keep their blocks byte-identical
+    // in the root, captured into guides and indexed.
+    for (marker, body) in [
+        ("<!-- DONT:START -->", dont_block()),
+        ("<!-- PODRAS:START -->", podras_block()),
+        ("<!-- WAI:START --># Workflow Tools", wai_block()),
+    ] {
+        assert!(
+            agents.contains(marker),
+            "{marker} stays in the root:\n{agents}"
+        );
+        assert!(
+            agents.contains(body.trim_end()),
+            "kept block byte-identical:\n{}",
+            body
+        );
+    }
+    let dont_guide = std::fs::read_to_string(root.join(".ddl/agents/dont.md")).unwrap();
+    assert!(
+        dont_guide.contains("See .dont/ for grounded-claim workflow."),
+        "captured copy of the staying block:\n{dont_guide}"
+    );
+    assert!(
+        dont_guide.contains("version=0.12.3"),
+        "the tool version that wrote the block is captured when known:\n{dont_guide}"
+    );
+    let wai_guide = std::fs::read_to_string(root.join(".ddl/agents/wai.md")).unwrap();
+    assert!(
+        wai_guide.contains("# Workflow Tools\nwai plans and tracks work sessions."),
+        "content on the START marker line is part of the block:\n{wai_guide}"
+    );
+    assert!(root.join(".ddl/agents/podras.md").exists());
+    for tool in ["bd", "dont", "podras", "wai"] {
+        assert!(
+            agents.contains(&format!(".ddl/agents/{tool}.md")),
+            "index lists the guide: {tool}"
+        );
+    }
+    assert_eq!(
+        agents.matches(".ddl/agents/").count(),
+        4,
+        "index lists exactly the guides present:\n{agents}"
+    );
+
+    // Second run produces no diff (fixture idempotency).
+    let before = std::fs::read_to_string(root.join("AGENTS.md")).unwrap();
+    let second = dulce_de_leche::agent_docs::sync_agents(root).unwrap();
+    assert!(!second.changed(), "second sync changes nothing: {second:?}");
+    assert_eq!(
+        std::fs::read_to_string(root.join("AGENTS.md")).unwrap(),
+        before,
+        "second run must be byte-identical"
+    );
+}
+
+#[test]
+fn rehome_conflicting_duplicates_stay_in_place_with_variants_listed() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut agents = String::from("# Repo\n\n");
+    agents.push_str(&wrapped_beads_block("ca08a54f"));
+    agents.push_str("\n## Owner prose\n\nKeep this.\n");
+    std::fs::write(root.join("AGENTS.md"), &agents).unwrap();
+    let mut claude = String::from("## Claude notes\n\n");
+    claude.push_str(&bare_beads_block("7510c1e2"));
+    claude.push_str("\nHarness-specific notes stay.\n");
+    std::fs::write(root.join("CLAUDE.md"), &claude).unwrap();
+
+    let report = dulce_de_leche::agent_docs::sync_agents(root).unwrap();
+    assert!(
+        report.conflicted.iter().any(|t| t == "bd"),
+        "conflicting variants are recorded: {report:?}"
+    );
+    assert!(
+        report.rehomed.is_empty(),
+        "nothing is re-homed while variants differ: {report:?}"
+    );
+
+    let agents_after = std::fs::read_to_string(root.join("AGENTS.md")).unwrap();
+    let claude_after = std::fs::read_to_string(root.join("CLAUDE.md")).unwrap();
+    assert!(
+        agents_after.contains("hash:ca08a54f"),
+        "the wrapped copy stays in place:\n{agents_after}"
+    );
+    assert!(
+        claude_after.contains("hash:7510c1e2"),
+        "the bare copy stays in place:\n{claude_after}"
+    );
+    assert!(
+        claude_after.contains("Harness-specific notes stay."),
+        "CLAUDE.md prose untouched:\n{claude_after}"
+    );
+
+    let conflict = std::fs::read_to_string(root.join(".ddl/agents/bd.conflict.md")).unwrap();
+    assert!(
+        conflict.contains("AGENTS.md:3"),
+        "file:line label:\n{conflict}"
+    );
+    assert!(conflict.contains("CLAUDE.md:3"), ":\n{conflict}");
+    assert!(
+        conflict.contains("Use `bd` for ALL task tracking"),
+        "every variant is listed:\n{conflict}"
+    );
+    assert!(
+        conflict.contains("bd stores issues in the per-machine database"),
+        ":\n{conflict}"
+    );
+
+    assert!(
+        !root.join(".ddl/agents/bd.md").exists(),
+        "no guide while the conflict stands"
+    );
+    assert!(
+        !agents_after.contains("## bd\n"),
+        "no bd section while its block stays in the root:\n{agents_after}"
+    );
+    assert!(
+        !agents_after.contains(".ddl/agents/bd.md"),
+        "no index entry for a guide that does not exist:\n{agents_after}"
+    );
+}
+
+#[test]
+fn rehome_tool_re_inserts_its_block_is_rehomed_on_next_sync() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    std::fs::write(root.join("AGENTS.md"), "# Repo\n\nOwner prose.\n").unwrap();
+    dulce_de_leche::agent_docs::sync_agents(root).unwrap();
+    assert!(!root.join(".ddl/agents/bd.md").exists());
+
+    // The tool's init re-inserts its block into the root; the next sync
+    // re-homes it (self-healing, design D3).
+    let mut agents = std::fs::read_to_string(root.join("AGENTS.md")).unwrap();
+    agents.push('\n');
+    agents.push_str(&wrapped_beads_block("ca08a54f"));
+    std::fs::write(root.join("AGENTS.md"), &agents).unwrap();
+
+    let report = dulce_de_leche::agent_docs::sync_agents(root).unwrap();
+    assert!(
+        report.rehomed.iter().any(|t| t == "bd"),
+        "re-inserted block re-homed: {report:?}"
+    );
+    let after = std::fs::read_to_string(root.join("AGENTS.md")).unwrap();
+    assert!(
+        !after.contains("BEGIN BEADS INTEGRATION"),
+        "block gone from the root:\n{after}"
+    );
+    assert!(
+        after.contains("## bd\n\n- Tracker storage"),
+        "registry lines rendered:\n{after}"
+    );
+    assert!(root.join(".ddl/agents/bd.md").exists(), "guide written");
+}
+
+#[test]
+fn rehome_re_homing_leaves_no_commit() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let git = |args: &[&str]| {
+        let mut cmd = std::process::Command::new("git");
+        cmd.args(args)
+            .current_dir(root)
+            .env("GIT_CONFIG_GLOBAL", common::hermetic_global_config());
+        cmd
+    };
+    assert!(git(&["init"]).status().unwrap().success());
+    std::fs::write(root.join("AGENTS.md"), duplicate_beads_fixture()).unwrap();
+    assert!(git(&["add", "-f", "AGENTS.md"]).status().unwrap().success());
+    assert!(
+        git(&[
+            "-c",
+            "user.email=ddl@example.test",
+            "-c",
+            "user.name=ddl test",
+            "commit",
+            "--no-verify",
+            "-q",
+            "-m",
+            "fixture"
+        ])
+        .status()
+        .unwrap()
+        .success()
+    );
+    let head_before = {
+        let out = git(&["rev-parse", "HEAD"]).output().unwrap();
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    };
+
+    dulce_de_leche::agent_docs::sync_agents(root).unwrap();
+
+    let head_after = {
+        let out = git(&["rev-parse", "HEAD"]).output().unwrap();
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    };
+    assert_eq!(head_before, head_after, "sync must not create a commit");
+    let log = {
+        let out = git(&["log", "--oneline"]).output().unwrap();
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    };
+    assert_eq!(log.lines().count(), 1, "exactly the fixture commit: {log}");
+    let status = {
+        let out = git(&["status", "--porcelain"]).output().unwrap();
+        String::from_utf8_lossy(&out.stdout).to_string()
+    };
+    assert!(
+        status.contains(" M AGENTS.md"),
+        "the changes stay in the working tree for review: {status:?}"
     );
 }
 

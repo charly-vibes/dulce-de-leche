@@ -1,0 +1,9 @@
+id = "conflicting-duplicates"
+description = "two BEADS blocks with different content exist in AGENTS.md and CLAUDE.md; both stay in place and every variant, labeled with its file and line, is written to .ddl/agents/bd.conflict.md"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "rehome_conflicting_duplicates_stay_in_place_with_variants_listed", timeout_seconds = 120 }]

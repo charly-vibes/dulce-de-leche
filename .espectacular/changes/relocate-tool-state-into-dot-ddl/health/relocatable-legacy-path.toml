@@ -1,0 +1,9 @@
+id = "relocatable-legacy-path"
+description = "doctor warns naming .wai/ and ddl migrate when a relocatable tool's legacy root state remains and its locked version meets the relocation floor; the finding does not change doctor's exit code"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "clean_relocatable_legacy_path_warns", timeout_seconds = 120 }]

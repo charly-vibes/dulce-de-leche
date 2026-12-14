@@ -1,0 +1,9 @@
+id = "duplicate-identical-blocks"
+description = "root AGENTS.md contains two identical BEADS blocks; both are removed from the root and one copy becomes the bd guide"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "rehome_duplicate_identical_blocks_collapse_into_one_guide", timeout_seconds = 120 }]

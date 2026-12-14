@@ -6,6 +6,13 @@
 //! - prerequisite ordering: openspec init runs BEFORE ah init
 //! - tools not on PATH but present at the .ddl/bin destination still init
 //! - tools without an init command are skipped silently
+//!
+//! DDL-5e98.2.4 adds the agents-sync cascade semantics (bootstrap § Init
+//! Leaves Other Tools' Instruction Artifacts Alone): `ddl init` runs
+//! `ddl agents sync` after each tool's init step, so a managed block a
+//! tool (re-)writes into root AGENTS.md is re-homed into
+//! `.ddl/agents/<tool>.md` before the cascade ends; the bootstrap
+//! tool-state scenarios are pinned in the same `rehome_` section.
 
 mod common;
 /// DDL-6zn.8: --tools accepts aliases (espectacular→ah) and fails loudly
@@ -686,5 +693,174 @@ fn hanging_init_child_budget_identified_in_json() {
         // a hard, meaningful bound.
         elapsed < Duration::from_secs(15),
         "hanging init child must be terminated within deadline + 1s; took {elapsed:?}"
+    );
+}
+// ===================== DDL-5e98.2.4: agents sync in the cascade =====================
+//
+// `ddl init` runs `ddl agents sync` after each tool's init step, so a block
+// the tool (re-)writes into root AGENTS.md is re-homed into
+// `.ddl/agents/<tool>.md` before the cascade ends.
+
+/// A bd stub whose `init` appends the wrapped BEADS block (this
+/// repository's historical shape) to root AGENTS.md and drops a marker
+/// file of its own outside the root instructions; `--version` prints a
+/// version like the real bd, writing nothing.
+const BD_REINSERT_STUB: &str = "if [ \"$1\" = init ]; then \
+    printf '%s\\n' \
+    '<!-- BEADS:START -->' \
+    '<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ca08a54f -->' \
+    'bd is the tracker; `bd ready` lists available work.' \
+    '<!-- END BEADS INTEGRATION -->' \
+    '<!-- BEADS:END -->' >> AGENTS.md; \
+    mkdir -p .beads && echo db > .beads/store.bdb; \
+    fi; \
+    echo 0.14.2; \
+    exit 0";
+
+#[test]
+fn rehome_init_re_homes_block_the_tool_wrote() {
+    let (mut cmd, temp) = ddl_cmd();
+    // dont observes, mid-cascade, whether bd's guide already exists: the
+    // sync must run after bd's init step, not only after the whole cascade.
+    stub_tools(
+        &mut cmd,
+        &temp,
+        &[
+            ("bd", BD_REINSERT_STUB),
+            (
+                "dont",
+                "if [ -f .ddl/agents/bd.md ]; then echo yes > saw-guide.txt; fi; exit 0",
+            ),
+            ("wai", "exit 0"),
+        ],
+    );
+    cmd.args(["init", "--tools", "bd,dont", "--no-install", "--human"]);
+    cmd.timeout(CMD_TIMEOUT);
+    cmd.assert().success();
+
+    let agents = read(temp.path(), "AGENTS.md");
+    assert!(
+        !agents.contains("BEGIN BEADS INTEGRATION"),
+        "the block the tool wrote is re-homed out of the root:\n{agents}"
+    );
+    let guide = read(temp.path(), ".ddl/agents/bd.md");
+    assert!(
+        guide.contains("`bd ready` lists available work."),
+        "the block's content moved into the guide unaltered:\n{guide}"
+    );
+    assert!(
+        guide.contains("source=captured"),
+        "captured footer:\n{guide}"
+    );
+    assert!(
+        agents.contains("## bd\n\n- Tracker storage"),
+        "registry-owned bd lines under the tool heading:\n{agents}"
+    );
+    assert!(
+        agents.contains(".ddl/agents/bd.md"),
+        "the guide is indexed:\n{agents}"
+    );
+    assert_eq!(
+        read(temp.path(), "saw-guide.txt").trim(),
+        "yes",
+        "the sync ran after bd's init step, before dont's init ran"
+    );
+
+    // The tool's own files outside root AGENTS.md/CLAUDE.md are untouched.
+    assert_eq!(read(temp.path(), ".beads/store.bdb").trim(), "db");
+}
+
+#[test]
+fn rehome_init_does_not_run_a_tools_migration_command() {
+    let (mut cmd, temp) = ddl_cmd();
+    // The tool's configuration directory already exists — the case where a
+    // tool's own repair/migration commands would be tempting.
+    std::fs::create_dir_all(temp.path().join(".dont")).unwrap();
+    std::fs::write(temp.path().join(".dont/project.json"), "{}").unwrap();
+    stub_tools(
+        &mut cmd,
+        &temp,
+        &[
+            ("dont", "printf '%s\\n' \"$@\" >> argv.log; exit 0"),
+            ("wai", "exit 0"),
+        ],
+    );
+    cmd.args(["init", "--tools", "dont", "--no-install", "--human"]);
+    cmd.timeout(CMD_TIMEOUT);
+    cmd.assert().success();
+
+    let argv = read(temp.path(), "argv.log");
+    let lines: Vec<&str> = argv.lines().collect();
+    assert_eq!(
+        lines.iter().filter(|l| **l == "init").count(),
+        1,
+        "exactly one declared init invocation: {lines:?}"
+    );
+    if let Some(extra) = lines.iter().find(|l| **l != "init" && **l != "--version") {
+        panic!(
+            "ddl must never run repair or migration subcommands on the tool's behalf; \
+             invoked `{extra}` (full argv log: {lines:?})"
+        );
+    }
+}
+
+#[test]
+fn rehome_init_does_not_re_create_a_retired_block() {
+    let (mut cmd, temp) = ddl_cmd();
+    // openspec 1.0.0 retired the OPENSPEC:START managed block; its init
+    // stub writes nothing, so nothing may bring the block back.
+    stub_tools(
+        &mut cmd,
+        &temp,
+        &[("openspec", "exit 0"), ("wai", "exit 0")],
+    );
+    cmd.args(["init", "--tools", "openspec", "--no-install", "--human"]);
+    cmd.timeout(CMD_TIMEOUT);
+    cmd.assert().success();
+
+    let agents = read(temp.path(), "AGENTS.md");
+    assert!(
+        !agents.contains("OPENSPEC"),
+        "a retired block is not re-created:\n{agents}"
+    );
+    assert!(
+        !temp.path().join(".ddl/agents/openspec.md").exists(),
+        "no guide is written for a retired block"
+    );
+}
+
+#[test]
+fn rehome_init_respects_recorded_tool_state() {
+    let (mut cmd, temp) = ddl_cmd();
+    stub_tools(&mut cmd, &temp, &[("dont", "exit 0"), ("wai", "exit 0")]);
+    cmd.args(["init", "--tools", "dont", "--no-install", "--human"]);
+    cmd.timeout(CMD_TIMEOUT);
+    cmd.assert().success();
+    let manifest = read(temp.path(), ".ddl/manifest.json");
+    assert!(
+        manifest.contains("\"dont\""),
+        "the first init records the tool: {manifest}"
+    );
+
+    // Second run with a failing, logging stub: the recorded state skips the
+    // tool — a re-run is the only case where init would run again.
+    let mut again = Command::cargo_bin("ddl").unwrap();
+    common::clean_git_env(&mut again);
+    again.env("HOME", temp.path().join("home"));
+    again.current_dir(temp.path());
+    stub_tools(
+        &mut again,
+        &temp,
+        &[
+            ("dont", "echo reran > reran.log; exit 1"),
+            ("wai", "exit 0"),
+        ],
+    );
+    again.args(["init", "--tools", "dont", "--no-install", "--human"]);
+    again.timeout(CMD_TIMEOUT);
+    again.assert().success();
+    assert!(
+        !temp.path().join("reran.log").exists(),
+        "recorded tool state must skip the tool's init"
     );
 }

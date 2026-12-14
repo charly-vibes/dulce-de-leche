@@ -16,7 +16,9 @@
 //!
 //! Rationale (DDL-5e98.1.1): the `Sync` subcommand is the entry point for
 //! the declared tool environment — exact versions, registry names, legacy
-//! import (docs/src/environments.md).
+//! import (docs/src/environments.md). DDL-5e98.2.4 adds the `Agents`
+//! subcommand group (`ddl agents sync` re-homes foreign managed blocks
+//! into per-tool guides) and the `Gc` subcommand (DDL-5e98.1.11).
 
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use genesis::guide::{CliFormat, CliVerbosity};
@@ -93,6 +95,20 @@ pub enum GatesCmd {
     Selftest,
 }
 
+/// `ddl agents` subcommands (DDL-5e98.2.4).
+#[derive(Subcommand, Debug)]
+pub enum AgentsCmd {
+    /// Re-home foreign managed blocks into per-tool guides: identical
+    /// duplicates collapse into one `.ddl/agents/<tool>.md`, conflicting
+    /// duplicates stay in place with every variant in
+    /// `<tool>.conflict.md`, nested wrappers move as one unit, and the
+    /// merged ddl-managed root block is re-rendered with the guide index.
+    /// Leaves the changes in the working tree for review; creates no
+    /// commit.
+    #[command(after_help = "Examples:\n  ddl agents sync\n  ddl agents sync --json")]
+    Sync,
+}
+
 /// dulce-de-leche (ddl) — orchestrate the charly-vibes tool ecosystem.
 ///
 /// One command to install, configure, and update every charly-vibes tool.
@@ -165,6 +181,19 @@ pub enum Commands {
     /// `versions.ddl.toml`
     #[command(after_help = "Examples:\n  ddl sync\n  ddl sync --json")]
     Sync,
+
+    /// Reclaim shared-store space no live environment references
+    /// (DDL-5e98.1.11)
+    #[command(after_help = "Examples:\n  ddl gc\n  ddl gc --json")]
+    Gc,
+
+    /// Agent-docs operations (DDL-5e98.2.4): re-home foreign managed
+    /// blocks into per-tool guides under .ddl/agents/
+    #[command(after_help = "Examples:\n  ddl agents sync\n  ddl agents sync --json")]
+    Agents {
+        #[command(subcommand)]
+        cmd: AgentsCmd,
+    },
 
     /// Submit a feedback issue to the ddl repository
     #[command(

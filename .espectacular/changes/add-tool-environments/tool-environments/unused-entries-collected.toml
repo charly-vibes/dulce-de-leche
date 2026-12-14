@@ -1,0 +1,13 @@
+id = "unused-entries-collected"
+description = ""
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [
+  { flags = "gc_unused_entries_collected", timeout_seconds = 120 },
+  { flags = "gc_drops_vanished_environments", timeout_seconds = 120 },
+  { flags = "gc_sync_records_environments", timeout_seconds = 120 },
+]

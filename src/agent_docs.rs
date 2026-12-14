@@ -31,6 +31,15 @@
 //! for tools ddl cannot change the registry owns the lines instead; the
 //! section is rendered verbatim under the tool's name in the root block,
 //! while a tool with neither source keeps its block in the root.
+//!
+//! DDL-5e98.2.4 adds block re-homing (spec § Block Re-homing): `sync_agents`
+//! moves each foreign managed block in root `AGENTS.md` or `CLAUDE.md` into
+//! its tool's guide when the tool has an always-on source — identical
+//! duplicates collapse into ONE guide, conflicting duplicates stay in place
+//! with every variant in `<tool>.conflict.md`, nested marker wrappers move
+//! as one unit — and re-renders the root block with the guide index. Every
+//! file content is computed before anything is written; no commit is
+//! created (the diff stays in the working tree for review).
 
 use std::fmt;
 
@@ -579,4 +588,436 @@ pub fn guide_is_stale(guide_text: &str, resolved_version: &str) -> bool {
         Some(p) => p.version.as_deref().map(|v| v != resolved_version) == Some(true),
         None => false,
     }
+}
+// ── Block re-homing (DDL-5e98.2.4, spec § Block Re-homing) ────────────
+
+/// One managed block found in a root file: a genesis
+/// `<!-- NAME:START -->` … `<!-- NAME:END -->` unit or bd's bare
+/// `<!-- BEGIN BEADS INTEGRATION … -->` pair. Nested marker pairs move as
+/// ONE unit with their enclosing block (design D3: the outermost marker
+/// pair owned by the tool is the unit moved).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RootBlock {
+    /// Registry tool the block belongs to.
+    pub tool: &'static str,
+    /// File the block sits in (`AGENTS.md` or `CLAUDE.md`), for conflict
+    /// labels.
+    pub file: &'static str,
+    /// 1-based line of the block's outermost START marker.
+    pub line: usize,
+    /// Byte span the block occupies in its file: from the START line's
+    /// beginning through the END line (inclusive), plus one following
+    /// blank line when present so removal leaves clean spacing.
+    pub span: std::ops::Range<usize>,
+    /// The block's content between the markers — the guide-capture body.
+    /// The unit's own marker lines are excluded; nested foreign blocks
+    /// (e.g. `BEADS-SEMANTICS` inside a `BEADS:START` wrapper) move with
+    /// the unit and stay verbatim.
+    pub body: String,
+}
+
+/// bd's bare block opens with `BEGIN BEADS INTEGRATION` instead of the
+/// genesis `NAME:START` convention; the pair is otherwise a managed block.
+const BD_BEGIN_PREFIX: &str = "BEGIN BEADS INTEGRATION";
+/// bd's bare block's END half.
+const BD_END_PREFIX: &str = "END BEADS INTEGRATION";
+
+/// The registry tool a block-marker name belongs to; `None` for ddl's own
+/// blocks (the renderer owns them) and for names no managed tool writes.
+fn block_tool(name: &str) -> Option<&'static str> {
+    match name {
+        "DDL" | "SESSION-PROTOCOL" | "BEADS-SEMANTICS" => return None,
+        "BEADS" | "BEADS INTEGRATION" => return Some("bd"),
+        "ah:managed" => return Some("ah"),
+        _ => {}
+    }
+    crate::platform::MANAGED_TOOLS
+        .iter()
+        .find(|t| {
+            name == t.name.to_uppercase()
+                || name.starts_with(&format!("{}:", t.name.to_uppercase()))
+        })
+        .map(|t| t.name)
+}
+
+/// Parse a line as a managed-block START marker: the block name and the
+/// byte offset just past its `-->` (content following on the same line,
+/// as this repository's `<!-- WAI:START --># Workflow Tools`, belongs to
+/// the block). Only lines whose first token is `<!--` are markers, so
+/// in-block prose and provenance footers never match.
+fn parse_start_line(line: &str) -> Option<(String, usize)> {
+    let indented = line.trim_start();
+    let after_indent = line.len() - indented.len();
+    let rest = indented.strip_prefix("<!--")?;
+    let after_open = after_indent + "<!--".len();
+    let body = rest.trim_start();
+    let after_ws = after_open + (rest.len() - body.len());
+    if let Some(tail) = body.strip_prefix(BD_BEGIN_PREFIX) {
+        let tail_ws = tail.len() - tail.trim_start().len();
+        let tail = tail.trim_start();
+        return tail.find("-->").map(|i| {
+            (
+                "BEADS INTEGRATION".to_string(),
+                after_ws + BD_BEGIN_PREFIX.len() + tail_ws + i + "-->".len(),
+            )
+        });
+    }
+    for suffix in [":START", ":start"] {
+        if let Some(i) = body.find(suffix) {
+            let after = &body[i + suffix.len()..];
+            let trimmed = after.trim_start();
+            let arrow_at = after_ws + i + suffix.len() + (after.len() - trimmed.len());
+            if trimmed.starts_with("-->") {
+                return Some((body[..i].trim_end().to_string(), arrow_at + "-->".len()));
+            }
+        }
+    }
+    None
+}
+
+/// Parse a line as a managed-block END marker: the block name and the byte
+/// offset of its `<!--` (content before it on the same line belongs to the
+/// block).
+fn parse_end_line(line: &str) -> Option<(String, usize)> {
+    let trimmed = line.trim_end();
+    let comment_at = trimmed.rfind("<!--")?;
+    let body = trimmed[comment_at + "<!--".len()..].trim_start();
+    if let Some(tail) = body.strip_prefix(BD_END_PREFIX) {
+        if tail.trim_start().starts_with("-->") {
+            return Some(("BEADS INTEGRATION".to_string(), comment_at));
+        }
+        return None;
+    }
+    let closing = body.strip_suffix("-->")?.trim_end();
+    for suffix in [":END", ":end"] {
+        if let Some(name) = closing.strip_suffix(suffix) {
+            return Some((name.trim_end().to_string(), comment_at));
+        }
+    }
+    None
+}
+
+/// Extend a block span over ONE following blank line, so removing the block
+/// leaves clean spacing behind (the blank line before it stays).
+fn blank_line_absorbed(start: usize, end: usize, text: &str) -> std::ops::Range<usize> {
+    let mut span = start..end;
+    if text[span.end..].starts_with('\n') {
+        span.end += 1;
+    }
+    span
+}
+
+/// Scan one root file's text for managed blocks, in file order. Each
+/// top-level marker pair is one unit; nested marker pairs move with it.
+/// Unclosed or stray markers are left alone — a broken pair stays where it
+/// is for a human (or doctor) to fix.
+fn scan_root_blocks(file: &'static str, text: &str) -> Vec<RootBlock> {
+    struct Open {
+        name: String,
+        tool: Option<&'static str>,
+        content_start: usize,
+        line: usize,
+        line_start: usize,
+        start_line: String,
+        nested: Vec<(Option<&'static str>, String)>,
+    }
+    let mut blocks: Vec<RootBlock> = Vec::new();
+    let mut stack: Vec<Open> = Vec::new();
+    let mut offset = 0usize;
+    for (idx, line) in text.split_inclusive('\n').enumerate() {
+        let line_no = idx + 1;
+        let line_start = offset;
+        offset += line.len();
+        if let Some((name, marker_end)) = parse_start_line(line) {
+            stack.push(Open {
+                tool: block_tool(&name),
+                name,
+                content_start: line_start + marker_end,
+                line: line_no,
+                line_start,
+                start_line: line.trim_end().to_string(),
+                nested: Vec::new(),
+            });
+            continue;
+        }
+        let Some((name, marker_begin)) = parse_end_line(line) else {
+            continue;
+        };
+        let Some(pos) = stack.iter().rposition(|o| o.name == name) else {
+            continue;
+        };
+        let mut closed = stack.remove(pos);
+        for absorbed in stack.drain(pos..) {
+            closed.nested.push((absorbed.tool, absorbed.start_line));
+            closed.nested.extend(absorbed.nested);
+        }
+        if stack.is_empty() {
+            // Top-level unit completes: its own END line is not body
+            // content, and nested same-tool marker lines are stripped so
+            // wrapped and bare copies of one block compare equal.
+            let content_end = line_start + marker_begin;
+            let nested_same_tool: Vec<&str> = closed
+                .nested
+                .iter()
+                .filter(|(t, _)| t.is_some() && *t == closed.tool)
+                .map(|(_, l)| l.as_str())
+                .collect();
+            let body = text[closed.content_start..content_end]
+                .lines()
+                .filter(|l| {
+                    let t = l.trim();
+                    t.is_empty() || !nested_same_tool.contains(&t)
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            if let Some(tool) = closed.tool {
+                blocks.push(RootBlock {
+                    tool,
+                    file,
+                    line: closed.line,
+                    span: blank_line_absorbed(closed.line_start, offset, text),
+                    body: body.trim().to_string(),
+                });
+            }
+        } else {
+            let top = stack.last_mut().unwrap();
+            top.nested.push((closed.tool, closed.start_line));
+            top.nested.extend(closed.nested);
+            top.nested
+                .push((block_tool(&name), line.trim_end().to_string()));
+        }
+    }
+    blocks
+}
+
+/// Remove the given sorted, disjoint byte spans from `text`.
+fn remove_spans(text: &str, spans: &[std::ops::Range<usize>]) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut cursor = 0usize;
+    for span in spans {
+        if span.start < cursor || span.end > text.len() {
+            continue;
+        }
+        out.push_str(&text[cursor..span.start]);
+        cursor = span.end;
+    }
+    out.push_str(&text[cursor..]);
+    out
+}
+
+/// Every conflicting variant, labeled with its file and line (spec §
+/// Conflicting duplicates); doctor warns until one variant remains.
+fn render_conflict_md(tool: &str, variants: &[&RootBlock]) -> String {
+    let mut text = format!(
+        "# {tool} — conflicting block variants\n\n\
+         `ddl agents sync` found more than one differing {tool} block; every copy \
+         stays in place until a human keeps one. Variants:\n"
+    );
+    for variant in variants {
+        text.push_str(&format!(
+            "\n## {}:{}\n\n{}\n",
+            variant.file, variant.line, variant.body
+        ));
+    }
+    text
+}
+
+/// Clear the conflict files sync owns (`<tool>.conflict.md`) so a resolved
+/// conflict stops being reported; current ones are written below.
+fn remove_conflict_files(agents_dir: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(agents_dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let is_conflict = path.extension().is_some_and(|x| x == "md")
+            && path
+                .file_stem()
+                .is_some_and(|s| s.to_string_lossy().ends_with(".conflict"));
+        if is_conflict && std::fs::remove_file(&path).is_err() {
+            eprintln!(
+                "  ⚠ could not remove stale conflict file {}",
+                path.display()
+            );
+        }
+    }
+}
+
+/// The tool version a captured block was written by, when the block
+/// carries a genesis provenance footer naming one.
+fn block_version(body: &str) -> Option<String> {
+    body.lines().find_map(|line| {
+        let trimmed = line.trim();
+        if !trimmed.starts_with("<!--") || !trimmed.contains("provenance") {
+            return None;
+        }
+        trimmed
+            .split_whitespace()
+            .find_map(|token| token.strip_prefix("version="))
+            .map(str::to_string)
+    })
+}
+
+fn read_optional(path: &std::path::Path) -> Result<Option<String>, crate::error::DdlError> {
+    if !path.exists() {
+        return Ok(None);
+    }
+    std::fs::read_to_string(path)
+        .map(Some)
+        .map_err(crate::error::DdlError::Io)
+}
+
+/// What one `ddl agents sync` run did (spec § Block Re-homing).
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct SyncReport {
+    /// Tools whose blocks were removed from the root into their guide.
+    pub rehomed: Vec<String>,
+    /// Tools whose differing variants stayed in place; every variant is
+    /// listed in `<tool>.conflict.md`.
+    pub conflicted: Vec<String>,
+    /// Guides written from captured block content.
+    pub captured: Vec<String>,
+    /// Root files rewritten (`AGENTS.md`, `CLAUDE.md`).
+    pub modified: Vec<String>,
+}
+
+impl SyncReport {
+    /// Whether the run left any working-tree change to review.
+    pub fn changed(&self) -> bool {
+        !self.modified.is_empty()
+    }
+}
+
+/// Re-home foreign managed blocks (spec § Block Re-homing): identical
+/// duplicates collapse into one guide under `.ddl/agents/<tool>.md`,
+/// conflicting duplicates stay in place with every variant in
+/// `<tool>.conflict.md`, nested wrappers move as one unit, and the merged
+/// ddl-managed root block is re-rendered with the guide index. A tool with
+/// an always-on source loses its root block; a tool with neither source
+/// keeps its block in the root, captured into its guide. Every file
+/// content is computed BEFORE anything is written, so a budget failure
+/// writes nothing. No commit is created — the diff stays in the working
+/// tree for review.
+pub fn sync_agents(repo_root: &std::path::Path) -> Result<SyncReport, crate::error::DdlError> {
+    let agents_path = repo_root.join("AGENTS.md");
+    let claude_path = repo_root.join("CLAUDE.md");
+    let agents_text = read_optional(&agents_path)?;
+    let claude_text = read_optional(&claude_path)?;
+
+    let mut blocks = Vec::new();
+    if let Some(text) = &agents_text {
+        blocks.extend(scan_root_blocks("AGENTS.md", text));
+    }
+    if let Some(text) = &claude_text {
+        blocks.extend(scan_root_blocks("CLAUDE.md", text));
+    }
+
+    let agents_dir = repo_root.join(".ddl").join("agents");
+    remove_conflict_files(&agents_dir);
+
+    let mut by_tool: std::collections::BTreeMap<&'static str, Vec<&RootBlock>> = Default::default();
+    for block in &blocks {
+        by_tool.entry(block.tool).or_default().push(block);
+    }
+
+    let existing = read_guides(&agents_dir);
+    let mut rehomed: Vec<String> = Vec::new();
+    let mut conflicted: Vec<String> = Vec::new();
+    let mut captured: Vec<Guide> = Vec::new();
+    let mut conflicts: Vec<(&'static str, String)> = Vec::new();
+    let mut removals: Vec<&RootBlock> = Vec::new();
+
+    for (tool, group) in &by_tool {
+        let identical = group.iter().all(|b| b.body == group[0].body);
+        if !identical {
+            conflicted.push((*tool).to_string());
+            conflicts.push((tool, render_conflict_md(tool, group)));
+            continue;
+        }
+        if !existing.iter().any(|g| g.tool == *tool) {
+            captured.push(Guide::from_captured(
+                tool,
+                &group[0].body,
+                block_version(&group[0].body).as_deref(),
+            ));
+        }
+        let guide = existing.iter().find(|g| g.tool == *tool);
+        if always_section(tool, guide).is_some() {
+            rehomed.push((*tool).to_string());
+            removals.extend(group.iter().copied());
+        } else {
+            // No always-on source: one copy of the block stays in the root
+            // (scan order: AGENTS.md before CLAUDE.md).
+            removals.extend(group.iter().skip(1).copied());
+        }
+    }
+
+    // The guide set after this run drives the index and the root block;
+    // render everything BEFORE writing so a failure writes nothing.
+    let mut combined = existing.clone();
+    combined.extend(captured.iter().cloned());
+    combined.sort_by(|a, b| a.tool.cmp(&b.tool));
+    let index = index_lines(&combined);
+    // A tool's always-on lines render while its block is OUT of the root:
+    // re-homed this run, or re-homed in an earlier run (guide present, no
+    // block found now). A tool whose block stays in the root (no source, or
+    // conflicting variants) keeps its lines visible in the block itself.
+    let sections: Vec<ToolSection> = combined
+        .iter()
+        .filter_map(|g| {
+            let rehomed_now = rehomed.iter().any(|t| t == &g.tool);
+            if by_tool.contains_key(g.tool.as_str()) && !rehomed_now {
+                return None;
+            }
+            always_section(&g.tool, existing.iter().find(|eg| eg.tool == g.tool))
+        })
+        .collect();
+
+    let mut report = SyncReport::default();
+
+    let stripped_agents = agents_text.as_deref().map(|text| {
+        let mut spans: Vec<std::ops::Range<usize>> = removals
+            .iter()
+            .filter(|b| b.file == "AGENTS.md")
+            .map(|b| b.span.clone())
+            .collect();
+        spans.sort_by_key(|s| s.start);
+        remove_spans(text, &spans)
+    });
+    let agents_rendered = render_root_agents_md(stripped_agents.as_deref(), &sections, &index)
+        .map_err(|e| crate::error::DdlError::Other(e.to_string()))?;
+    if agents_rendered != agents_text.as_deref().unwrap_or("") {
+        std::fs::write(&agents_path, &agents_rendered).map_err(crate::error::DdlError::Io)?;
+        report.modified.push("AGENTS.md".to_string());
+    }
+
+    if let Some(text) = &claude_text {
+        let mut spans: Vec<std::ops::Range<usize>> = removals
+            .iter()
+            .filter(|b| b.file == "CLAUDE.md")
+            .map(|b| b.span.clone())
+            .collect();
+        spans.sort_by_key(|s| s.start);
+        let stripped = remove_spans(text, &spans);
+        if stripped != *text {
+            std::fs::write(&claude_path, &stripped).map_err(crate::error::DdlError::Io)?;
+            report.modified.push("CLAUDE.md".to_string());
+        }
+    }
+
+    for guide in &captured {
+        write_guide(&agents_dir, guide).map_err(crate::error::DdlError::Io)?;
+        report.captured.push(guide.tool.clone());
+    }
+    if !conflicts.is_empty() {
+        std::fs::create_dir_all(&agents_dir).map_err(crate::error::DdlError::Io)?;
+    }
+    for (tool, content) in &conflicts {
+        let path = agents_dir.join(format!("{tool}.conflict.md"));
+        std::fs::write(path, content).map_err(crate::error::DdlError::Io)?;
+    }
+
+    report.rehomed = rehomed;
+    report.conflicted = conflicted;
+    Ok(report)
 }

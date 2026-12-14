@@ -22,8 +22,8 @@ in a separate commit.
 
 ## 3. `ddl agents sync` and harness entry files
 
-- [ ] 3.1 Red/green: `ddl agents sync` command; identical duplicates collapse into one guide; conflicting duplicates stay in place with every variant in `<tool>.conflict.md`; nested `BEADS:START` wrappers move as one unit; no commit is created (*Duplicate identical blocks*, *Conflicting duplicates*, *Re-homing leaves no commit*); verify with a fixture copied from this repository's AGENTS.md and CLAUDE.md
-- [ ] 3.2 Red/green: `ddl init` runs `ddl agents sync` after each tool's init; a re-inserted block is re-homed before the cascade ends (*Tool re-inserts its block*, bootstrap *Init re-homes a block the tool wrote*); verify with a fake tool that appends a block in `cargo test --test init_cascade rehome_`
+- [x] 3.1 Red/green: `ddl agents sync` command; identical duplicates collapse into one guide; conflicting duplicates stay in place with every variant in `<tool>.conflict.md`; nested `BEADS:START` wrappers move as one unit; no commit is created (*Duplicate identical blocks*, *Conflicting duplicates*, *Re-homing leaves no commit*); verify with a fixture copied from this repository's AGENTS.md and CLAUDE.md
+- [x] 3.2 Red/green: `ddl init` runs `ddl agents sync` after each tool's init; a re-inserted block is re-homed before the cascade ends (*Tool re-inserts its block*, bootstrap *Init re-homes a block the tool wrote*); verify with a fake tool that appends a block in `cargo test --test init_cascade rehome_`
 - [ ] 3.3 Red/green: `CLAUDE.md` reduced to `@AGENTS.md`; unique prose blocks the rewrite and is reported (*CLAUDE.md reduced to import*, *Unique prose protected*); verify with `cargo test --test agent_docs claude_`
 - [ ] 3.4 Idempotency: `ddl init` and `ddl agents sync` twice on the duplicate-block fixture, second run no diff (config.yaml apply guidance)
 

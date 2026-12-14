@@ -12,7 +12,10 @@
 //! TOML, schema 1, with the legacy `.ddl/lock.json` entry merged once as
 //! the current target, so two runs on an unchanged declaration leave the
 //! lock byte-identical. The store and install behavior belong to later
-//! slices (DDL-5e98.1.12).
+//! slices (DDL-5e98.1.12). Rationale (DDL-5e98.1.11): each served lock is
+//! recorded in `<ddl home>/environments.toml` — canonical path, sorted,
+//! deduplicated, byte-identical on re-record — so `ddl gc` knows which
+//! working trees and branches still need their store entries.
 
 use std::path::Path;
 use std::process;
@@ -120,6 +123,7 @@ fn write_lock(cwd: &Path, tools: &Declarations) -> Result<()> {
     let existing = ToolsLock::load(&cwd.join(LOCK))?;
     let lock = ToolsLock::resolve(tools, &legacy, existing.as_ref());
     lock.write(&cwd.join(LOCK))?;
+    crate::store::record_environment(&crate::store::ddl_home()?, &cwd.join(LOCK))?;
     println!("wrote {LOCK}");
     Ok(())
 }

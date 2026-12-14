@@ -1,0 +1,9 @@
+id = "locked-version-not-in-store"
+description = ""
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "missing_locked_version_not_in_store", timeout_seconds = 120 }]

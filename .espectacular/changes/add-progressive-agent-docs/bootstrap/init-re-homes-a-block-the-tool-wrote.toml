@@ -1,0 +1,9 @@
+id = "init-re-homes-a-block-the-tool-wrote"
+description = "a tool with an always-on source writes its managed block into root AGENTS.md during the init cascade; ddl moves the block's content into .ddl/agents/<tool>.md without altering it before the cascade ends, and the tool's own files outside the root instructions are untouched"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "rehome_init_re_homes_block_the_tool_wrote", timeout_seconds = 120 }]

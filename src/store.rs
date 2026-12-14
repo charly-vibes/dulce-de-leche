@@ -9,8 +9,10 @@
 //! archive or fleet bundle), verify, stage and rename-in a release entry;
 //! run the cargo `--root` and npm `--prefix` method installs into entries
 //! and label them `Unverified-build`; parse a fleet bundle's manifest into
-//! per-tool artifact sources; and walk a parsed `.ddl/tools.lock` so `ddl
-//! sync` can bring the store up to the lock.
+//! per-tool artifact sources; walk a parsed `.ddl/tools.lock` so `ddl
+//! sync` can bring the store up to the lock; keep the `<ddl
+//! home>/environments.toml` registry of environments `ddl sync` served;
+//! and garbage-collect entries no live lock references (DDL-5e98.1.11).
 //! Rationale (D3): an entry is materialized in an exclusive staging
 //! directory on the entry's own filesystem and renamed into place, so an
 //! entry appears atomically and complete or not at all; a checksum mismatch
@@ -20,9 +22,12 @@
 //! all — which is what makes an offline sync succeed; cargo and npm builds
 //! are not reproducible across machines, so their entries carry no
 //! cross-machine sha256 and are labeled `Unverified-build`, mirroring the
-//! existing `VerificationStatus` labels.
+//! existing `VerificationStatus` labels. Gc keeps every version the global
+//! default environment, a registered environment's working tree, or any of
+//! its local branches still locks, so reclaiming space can never break a
+//! branch that has not merged yet.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -836,4 +841,279 @@ fn fetch_published_bundle(target: &str) -> Result<(String, Vec<u8>)> {
     );
     let bytes = fetch_release_asset(&url, "ddl")?;
     Ok((url, bytes.to_vec()))
+}
+
+/// The environment registry beside the store: `<ddl
+/// home>/environments.toml` (DDL-5e98.1.11, tasks 7.1).
+pub const ENVIRONMENTS_FILE: &str = "environments.toml";
+
+/// The one schema version this ddl writes and reads for the registry.
+pub const ENVIRONMENTS_SCHEMA: i64 = 1;
+
+/// The environment registry file under a ddl home.
+pub fn environments_path(ddl_home: &Path) -> PathBuf {
+    ddl_home.join(ENVIRONMENTS_FILE)
+}
+
+/// The parsed `<ddl home>/environments.toml` (DDL-5e98.1.11): the
+/// canonical `.ddl/tools.lock` paths `ddl sync` has served on this
+/// machine, kept sorted and unique so the render is deterministic.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct Environments {
+    pub schema: i64,
+    #[serde(default)]
+    pub environments: BTreeSet<String>,
+}
+
+impl Environments {
+    /// Parse the registry from its TOML text.
+    pub fn parse(contents: &str) -> Result<Self> {
+        toml::from_str(contents).map_err(DdlError::Toml)
+    }
+
+    /// Render the registry as TOML: sorted lock paths, no timestamps —
+    /// two identical states render byte-identically.
+    pub fn render(&self) -> String {
+        let mut out = format!(
+            "# Environments `ddl sync` has served on this machine — written by ddl; read by `ddl gc`.\nschema = {ENVIRONMENTS_SCHEMA}\n"
+        );
+        let listed: Vec<String> = self
+            .environments
+            .iter()
+            .map(|lock| format!("\"{lock}\""))
+            .collect();
+        out.push_str(&format!("environments = [{}]\n", listed.join(", ")));
+        out
+    }
+}
+
+/// Load the environment registry; a missing file is an empty registry. A
+/// registry written by a newer ddl is refused: gc must never decide
+/// removals from a registry it cannot fully read.
+pub fn load_environments(path: &Path) -> Result<Environments> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(Environments::default());
+        }
+        Err(e) => return Err(DdlError::Io(e)),
+    };
+    let registry = Environments::parse(&text)?;
+    if registry.schema > ENVIRONMENTS_SCHEMA {
+        return Err(DdlError::InstallFailed(format!(
+            "environments.toml schema {} is newer than this ddl supports ({ENVIRONMENTS_SCHEMA}) — upgrade ddl",
+            registry.schema
+        )));
+    }
+    Ok(registry)
+}
+
+/// Record the environment a sync served (tasks 7.1): upsert the canonical
+/// lock path — sorted, deduplicated — writing the registry only when it
+/// changes, so re-syncing an unchanged environment is byte-identical.
+pub fn record_environment(ddl_home: &Path, lock_path: &Path) -> Result<()> {
+    let served = std::fs::canonicalize(lock_path)?
+        .to_string_lossy()
+        .into_owned();
+    let path = environments_path(ddl_home);
+    let mut registry = load_environments(&path)?;
+    if !registry.environments.insert(served) {
+        return Ok(());
+    }
+    registry.schema = ENVIRONMENTS_SCHEMA;
+    std::fs::create_dir_all(ddl_home)?;
+    crate::dot_ddl::write_bytes_atomic(&path, registry.render().as_bytes())
+}
+
+/// What gc removed (DDL-5e98.1.11).
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct GcReport {
+    /// `"<tool> <version> <target>"` entries removed.
+    pub dropped: Vec<String>,
+    /// Bytes reclaimed by the removals.
+    pub reclaimed_bytes: u64,
+    /// Entries kept because a live lock references their version.
+    pub kept: usize,
+    /// Environment records dropped because their working tree is gone.
+    pub pruned_environments: Vec<String>,
+}
+
+/// Garbage-collect the shared store (DDL-5e98.1.11, scenario *Unused
+/// entries collected*): keep every entry whose `(tool, version)` is locked
+/// by the global default environment, or by `.ddl/tools.lock` in the
+/// working tree or on any local branch of a registered environment;
+/// remove the rest; prune records whose working tree is gone. The keep set
+/// is read in full before the first removal, and an unreadable registry
+/// aborts before any store mutation.
+pub fn gc_store(store_root: &Path, ddl_home: &Path) -> Result<GcReport> {
+    let registry_path = environments_path(ddl_home);
+    let registry = load_environments(&registry_path)?;
+    let mut live: Vec<&str> = Vec::new();
+    let mut pruned = Vec::new();
+    for lock in &registry.environments {
+        if Path::new(lock).exists() {
+            live.push(lock.as_str());
+        } else {
+            pruned.push(lock.clone());
+        }
+    }
+    let mut keep = global_versions(ddl_home);
+    for lock in &live {
+        keep.extend(environment_versions(Path::new(lock)));
+    }
+    let mut report = GcReport::default();
+    for tool_dir in sorted_subdirs(store_root)? {
+        for version_dir in sorted_subdirs(&tool_dir)? {
+            for target_dir in sorted_subdirs(&version_dir)? {
+                if !entry_installed(&target_dir) {
+                    continue;
+                }
+                let tool = component(&tool_dir);
+                let version = component(&version_dir);
+                if keep.contains(&(tool.clone(), version.clone())) {
+                    report.kept += 1;
+                    continue;
+                }
+                let label = format!("{tool} {version} {}", component(&target_dir));
+                let bytes = tree_bytes(&target_dir);
+                std::fs::remove_dir_all(&target_dir)?;
+                report.dropped.push(label);
+                report.reclaimed_bytes += bytes;
+            }
+            let _ = std::fs::remove_dir(&version_dir);
+        }
+        let _ = std::fs::remove_dir(&tool_dir);
+    }
+    if !pruned.is_empty() {
+        let kept = Environments {
+            schema: ENVIRONMENTS_SCHEMA,
+            environments: live.iter().map(|lock| (*lock).to_string()).collect(),
+        };
+        crate::dot_ddl::write_bytes_atomic(&registry_path, kept.render().as_bytes())?;
+    }
+    report.pruned_environments = pruned;
+    Ok(report)
+}
+
+/// The global default environment's `(tool, version)` pairs (tasks 7.1):
+/// the fleet-pins cache when one exists, else the pins embedded in this
+/// ddl — gc never consults the network, so an offline gc still keeps the
+/// global pins' versions.
+fn global_versions(ddl_home: &Path) -> BTreeSet<(String, String)> {
+    let cached = std::fs::read_to_string(ddl_home.join(crate::fleet_pins::CACHE_FILE))
+        .ok()
+        .map(|text| crate::manifest::parse_fleet_pins(&text))
+        .filter(|pins| !pins.is_empty())
+        .unwrap_or_else(crate::fleet_pins::embedded_pins);
+    cached.into_iter().collect()
+}
+
+/// The `(tool, version)` pairs one environment keeps: its working-tree
+/// lock plus `.ddl/tools.lock` on every local branch (design D3: an
+/// unmerged branch's versions survive offline; a branch without a lock or
+/// a tree git cannot read simply contributes nothing).
+fn environment_versions(lock_path: &Path) -> BTreeSet<(String, String)> {
+    let mut keep = BTreeSet::new();
+    let Some(tree) = lock_path.parent().and_then(Path::parent) else {
+        return keep;
+    };
+    if let Ok(text) = std::fs::read_to_string(tree.join(".ddl/tools.lock")) {
+        keep.extend(lock_versions(&text));
+    }
+    for branch in local_branches(tree) {
+        if let Some(text) = branch_lock(tree, &branch) {
+            keep.extend(lock_versions(&text));
+        }
+    }
+    keep
+}
+
+/// The `(tool, version)` pairs a lock text pins; an unparsable lock
+/// contributes nothing rather than failing the whole gc.
+fn lock_versions(text: &str) -> BTreeSet<(String, String)> {
+    ToolsLock::parse(text)
+        .map(|lock| {
+            lock.tools
+                .into_iter()
+                .map(|(tool, entry)| (tool, entry.version))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The local branch names of the git repository at `tree`; no git, no
+/// repository, or a failing git yields none.
+fn local_branches(tree: &Path) -> Vec<String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(tree)
+        .args(["for-each-ref", "refs/heads", "--format=%(refname:short)"])
+        .output();
+    match output {
+        Ok(output) if output.status.success() => String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .filter(|line| !line.is_empty())
+            .map(str::to_string)
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// A branch's `.ddl/tools.lock` text, when the branch carries one.
+fn branch_lock(tree: &Path, branch: &str) -> Option<String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(tree)
+        .args(["show", &format!("{branch}:.ddl/tools.lock")])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    Some(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+/// The file-name component of a store path segment.
+fn component(path: &Path) -> String {
+    path.file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// The subdirectories of `dir`, sorted; an absent directory yields none
+/// (an absent store has nothing to collect).
+fn sorted_subdirs(dir: &Path) -> Result<Vec<PathBuf>> {
+    let mut out = Vec::new();
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(out),
+        Err(e) => return Err(DdlError::Io(e)),
+    };
+    for entry in entries {
+        let path = entry?.path();
+        if path.is_dir() {
+            out.push(path);
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+/// Total bytes of every file under `dir`, links not followed (a store
+/// entry holds no links by design).
+fn tree_bytes(dir: &Path) -> u64 {
+    let mut total = 0;
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return total;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            total += tree_bytes(&path);
+        } else if let Ok(meta) = std::fs::symlink_metadata(&path) {
+            total += meta.len();
+        }
+    }
+    total
 }

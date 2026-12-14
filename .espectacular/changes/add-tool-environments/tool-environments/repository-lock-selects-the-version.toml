@@ -1,0 +1,9 @@
+id = "repository-lock-selects-the-version"
+description = ""
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "resolve_repository_lock_selects_the_version", timeout_seconds = 120 }]
