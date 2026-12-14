@@ -1,0 +1,9 @@
+id = "version-change-refreshes-guide"
+description = "when the locked version changes, the guide is stale (footer version differs from the resolved version) and the next sync regenerates it"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "refresh_guide_when_locked_version_changes", timeout_seconds = 120 }]

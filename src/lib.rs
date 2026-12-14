@@ -13,6 +13,7 @@ pub mod diagnostics;
 pub mod dot_ddl;
 pub mod e2e;
 pub mod error;
+pub mod fleet_pins;
 pub mod gates;
 pub mod installer;
 pub mod manifest;

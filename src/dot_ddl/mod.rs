@@ -7,12 +7,15 @@
 //!   - <tool>/ — per-tool config directories (symlinks in Phase 1)
 //!   - tools.toml — the repository's declared tool environment
 //!     (DDL-5e98.1.1: exact versions, registry-name keys)
+//!   - tools.lock — the committed environment lock `ddl sync` writes
+//!     (DDL-5e98.1.14: schema 1, per-target sources and digests)
 
 mod config;
 mod dir;
 mod e2e_validation;
 mod env_signals;
 mod migrate;
+mod tools_lock;
 mod tools_toml;
 // pub(crate) (not private): the repo-status record writer reuses the
 // atomic staged-write and manifest-lock primitives (DDL-76lm).
@@ -23,6 +26,7 @@ pub use dir::*;
 pub use env_signals::*;
 pub use migrate::*;
 pub(crate) use persist::*;
+pub use tools_lock::*;
 pub use tools_toml::*;
 
 #[cfg(test)]

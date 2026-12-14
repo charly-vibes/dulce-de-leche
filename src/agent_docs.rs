@@ -16,8 +16,19 @@
 //! `add-progressive-agent-docs`). Budget enforcement at render time stops
 //! the block from regrowing; the per-section report tells the owning tool
 //! which `always` section to trim.
+//!
+//! DDL-5e98.2.2 adds the per-tool guide layer: `.ddl/agents/<tool>.md`
+//! generated from `<tool> agents-doc` or, for tools without that contract,
+//! from the captured managed block, each ending in a provenance footer
+//! (generator, tool version, source, content sha); the root index lists
+//! exactly the guides present with their read-when triggers (declared
+//! `trigger:` line, else the registry default); a guide whose footer
+//! version differs from the environment's resolved version is stale and
+//! regenerated on the next sync.
 
 use std::fmt;
+
+use sha2::{Digest, Sha256};
 
 /// START marker of the merged ddl-managed block. Reuses the `DDL` block
 /// name so existing checkers keyed on [`crate::DDL_AGENTS_MARKER`] keep
@@ -283,4 +294,238 @@ pub fn write_root_agents_md(
     }
     std::fs::write(path, rendered).map_err(crate::error::DdlError::Io)?;
     Ok(true)
+}
+
+/// Where a guide's content came from (spec § Tool Guides).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GuideSource {
+    /// The tool printed its own guide via `<tool> agents-doc` (design D2).
+    AgentsDoc,
+    /// ddl captured the managed block the tool's init wrote (design D2
+    /// fallback, for tools without the contract).
+    Captured,
+}
+
+impl GuideSource {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::AgentsDoc => "agents-doc",
+            Self::Captured => "captured",
+        }
+    }
+}
+
+/// Separator between a guide's body and its provenance footer.
+pub const GUIDE_FOOTER_SEPARATOR: &str = "---";
+/// Provenance footer's generator line value.
+pub const GUIDE_GENERATOR: &str = "ddl agents sync";
+
+/// One per-tool guide: the tool's instructions plus the provenance ddl
+/// needs to regenerate it when the locked version changes (spec § Tool
+/// Guides, § Guide Index).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Guide {
+    /// Tool name; the file is `<tool>.md` under `.ddl/agents/`.
+    pub tool: String,
+    /// The guide body: the tool's instructions verbatim (ddl never rewrites
+    /// tool text). For `agents-doc` guides this is the command's output
+    /// including its declared `trigger:` first line, when present.
+    pub body: String,
+    /// The tool's declared read-when trigger (`trigger:` line). `None` for
+    /// captured guides, which fall back to the registry default.
+    pub trigger: Option<String>,
+    /// The tool version the guide was generated from, when known.
+    pub version: Option<String>,
+    pub source: GuideSource,
+}
+
+impl Guide {
+    /// Build a guide from `<tool> agents-doc` stdout. A leading
+    /// `trigger: <text>` line becomes the index trigger; the guide body is
+    /// the tool's output verbatim — ddl never rewrites tool text (design
+    /// D1), so the declared trigger line stays in the guide too.
+    pub fn from_agents_doc(tool: &str, output: &str, version: &str) -> Self {
+        let trigger = output
+            .lines()
+            .next()
+            .and_then(|l| l.strip_prefix("trigger: "))
+            .map(|t| t.trim().to_string());
+        Self {
+            tool: tool.to_string(),
+            body: output.trim().to_string(),
+            trigger,
+            version: Some(version.to_string()),
+            source: GuideSource::AgentsDoc,
+        }
+    }
+
+    /// Build a guide from a captured managed block (the D2 fallback).
+    pub fn from_captured(tool: &str, block_body: &str, version: Option<&str>) -> Self {
+        Self {
+            tool: tool.to_string(),
+            body: block_body.trim().to_string(),
+            trigger: None,
+            version: version.map(str::to_string),
+            source: GuideSource::Captured,
+        }
+    }
+
+    /// The index line for this guide: `<trigger> — .ddl/agents/<tool>.md`.
+    /// The trigger is the tool's declared line, else the registry default
+    /// for that tool (spec § Trigger source).
+    pub fn index_line(&self) -> String {
+        let trigger = self.trigger.clone().unwrap_or_else(|| {
+            crate::platform::find_tool(&self.tool)
+                .map(|t| t.trigger.to_string())
+                .unwrap_or_else(|| format!("Read when working with {}.", self.tool))
+        });
+        format!("{trigger} — .ddl/agents/{}.md", self.tool)
+    }
+}
+
+/// Parse a written guide's provenance footer: tool, version, source and
+/// content sha. `None` when the text has no footer (not a ddl guide).
+pub fn parse_guide_provenance(text: &str) -> Option<GuideProvenance> {
+    let start = text.find(GUIDE_FOOTER_START_MARKER)?;
+    let footer = &text[start..];
+    let mut provenance = GuideProvenance {
+        tool: String::new(),
+        version: None,
+        source: String::new(),
+        sha: String::new(),
+    };
+    for line in footer.lines() {
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        match key.trim_start_matches("* ").trim() {
+            "tool" => provenance.tool = value.trim().to_string(),
+            "version" => provenance.version = Some(value.trim().to_string()),
+            "source" => provenance.source = value.trim().to_string(),
+            "sha" => provenance.sha = value.trim().to_string(),
+            _ => {}
+        }
+    }
+    Some(provenance)
+}
+
+/// Provenance parsed back from a written guide.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuideProvenance {
+    pub tool: String,
+    pub version: Option<String>,
+    /// `agents-doc` or `captured`.
+    pub source: String,
+    /// sha256 hex of the guide body the footer covers.
+    pub sha: String,
+}
+
+const GUIDE_FOOTER_START_MARKER: &str = "<!-- ddl-guide-provenance";
+
+/// sha256 hex of `text`, the guide body the footer's `sha` covers.
+fn content_sha(text: &str) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(text.as_bytes());
+    format!("{:x}", hasher.finalize())
+}
+
+/// Render a guide's markdown: the body, then the provenance footer naming
+/// generator, tool version, source and content sha (spec § Tool Guides).
+pub fn render_guide_md(guide: &Guide) -> String {
+    let mut text = format!("{}\n\n{}\n\n", guide.body.trim(), GUIDE_FOOTER_SEPARATOR);
+    text.push_str("<!-- ddl-guide-provenance\n");
+    text.push_str(&format!("generator={GUIDE_GENERATOR}\n"));
+    text.push_str(&format!("tool={}\n", guide.tool));
+    if let Some(version) = &guide.version {
+        text.push_str(&format!("version={version}\n"));
+    }
+    text.push_str(&format!("source={}\n", guide.source.as_str()));
+    text.push_str(&format!("sha={}\n", content_sha(guide.body.trim())));
+    text.push_str("-->\n");
+    text
+}
+
+/// Write the guide to `<agents_dir>/<tool>.md`, creating the directory.
+/// Returns the written path.
+pub fn write_guide(
+    agents_dir: &std::path::Path,
+    guide: &Guide,
+) -> std::io::Result<std::path::PathBuf> {
+    std::fs::create_dir_all(agents_dir)?;
+    let path = agents_dir.join(format!("{}.md", guide.tool));
+    std::fs::write(&path, render_guide_md(guide))?;
+    Ok(path)
+}
+
+/// Read every guide present in `agents_dir`, parsed back into [`Guide`]s
+/// (trigger from the body's `trigger:` line, provenance from the footer).
+/// Guides are returned sorted by tool name so the index is stable.
+pub fn read_guides(agents_dir: &std::path::Path) -> Vec<Guide> {
+    let Ok(entries) = std::fs::read_dir(agents_dir) else {
+        return Vec::new();
+    };
+    let mut guides: Vec<Guide> = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().is_none_or(|x| x != "md") {
+            continue;
+        }
+        let Some(tool) = path.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        // `<tool>.conflict.md` and friends are not guides; skip them.
+        if tool.contains('.') {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let Some(provenance) = parse_guide_provenance(&text) else {
+            continue;
+        };
+        let source = match provenance.source.as_str() {
+            "agents-doc" => GuideSource::AgentsDoc,
+            _ => GuideSource::Captured,
+        };
+        let trigger = text
+            .lines()
+            .next()
+            .and_then(|l| l.strip_prefix("trigger: "))
+            .map(|t| t.trim().to_string());
+        guides.push(Guide {
+            tool: tool.to_string(),
+            body: guide_body(&text).to_string(),
+            trigger,
+            version: provenance.version,
+            source,
+        });
+    }
+    guides.sort_by(|a, b| a.tool.cmp(&b.tool));
+    guides
+}
+
+/// A written guide's body: everything before the footer separator.
+fn guide_body(text: &str) -> &str {
+    match text.find(GUIDE_FOOTER_SEPARATOR) {
+        Some(i) => text[..i].trim_end(),
+        None => text,
+    }
+}
+
+/// One index line per guide, in [`read_guides`] order (spec § Guide Index:
+/// exactly the guides present).
+pub fn index_lines(guides: &[Guide]) -> Vec<String> {
+    guides.iter().map(Guide::index_line).collect()
+}
+
+/// Is a written guide stale — its footer version differing from the
+/// environment's resolved version? This is the regeneration trigger of
+/// spec § Version change refreshes guide: the next sync regenerates the
+/// guide when this returns true. A guide without a version footer cannot
+/// be version-checked and is never stale.
+pub fn guide_is_stale(guide_text: &str, resolved_version: &str) -> bool {
+    match parse_guide_provenance(guide_text) {
+        Some(p) => p.version.as_deref().map(|v| v != resolved_version) == Some(true),
+        None => false,
+    }
 }

@@ -165,3 +165,253 @@ fn root_rendered_block_for_this_repo_within_budget() {
         block.len()
     );
 }
+
+use std::os::unix::fs::PermissionsExt;
+use std::process::Command;
+
+use dulce_de_leche::agent_docs::{
+    Guide, GuideSource, index_lines, parse_guide_provenance, read_guides, write_guide,
+};
+
+/// A fixture `wai` on a scratch PATH that implements the `agents-doc`
+/// contract (D2): `agents-doc` prints a markdown guide starting with a
+/// `trigger:` line; `--version` prints the resolved version. Returns the
+/// scratch bin dir so the test can resolve the tool like the cascade does
+/// (environment when present, else PATH).
+fn fixture_wai(temp: &std::path::Path, version: &str) -> std::path::PathBuf {
+    let bin_dir = temp.join("fixture-bin");
+    std::fs::create_dir_all(&bin_dir).unwrap();
+    let stub = bin_dir.join("wai");
+    let script = format!(
+        "#!/bin/sh\n\
+         if [ \"$1\" = --version ]; then echo {version}; exit 0; fi\n\
+         if [ \"$1\" = agents-doc ]; then\n\
+         echo 'trigger: Read when picking the next task or writing a plan.'\n\
+         echo ''\n\
+         echo '## wai'\n\
+         echo 'Never park an item without saying why.'\n\
+         exit 0\n\
+         fi\n\
+         exit 64\n",
+        version = version
+    );
+    std::fs::write(&stub, script).unwrap();
+    std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+    bin_dir
+}
+
+/// Resolve the fixture tool's `agents-doc` output and version the way the
+/// cascade does: run `<tool>` from the fixture bin dir first, else PATH.
+fn run_agents_doc(bin_dir: &std::path::Path, tool: &str) -> (String, String) {
+    let output = Command::new(bin_dir.join(tool))
+        .arg("agents-doc")
+        .output()
+        .expect("fixture tool must run");
+    assert!(output.status.success(), "agents-doc must exit 0");
+    let version_out = Command::new(bin_dir.join(tool))
+        .arg("--version")
+        .output()
+        .expect("fixture tool must run");
+    (
+        String::from_utf8(output.stdout).unwrap(),
+        String::from_utf8(version_out.stdout).unwrap().trim().into(),
+    )
+}
+
+fn sha256_hex(text: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(text.as_bytes());
+    format!("{:x}", hasher.finalize())
+}
+
+// ===================== Guide from the tool's own contract =====================
+
+#[test]
+fn guide_from_the_tools_own_contract_via_path_fixture() {
+    let temp = tempfile::tempdir().unwrap();
+    let bin_dir = fixture_wai(temp.path(), "0.9.3");
+    let (output, version) = run_agents_doc(&bin_dir, "wai");
+
+    let guide = Guide::from_agents_doc("wai", &output, &version);
+    let path = write_guide(&temp.path().join(".ddl/agents"), &guide).unwrap();
+
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(
+        text.contains("Never park an item without saying why."),
+        "guide must hold the agents-doc body:\n{text}"
+    );
+    let footer = parse_guide_provenance(&text).expect("provenance footer must parse");
+    assert_eq!(footer.tool, "wai");
+    assert_eq!(footer.source, GuideSource::AgentsDoc.as_str());
+    assert_eq!(footer.version.as_deref(), Some("0.9.3"));
+    assert!(
+        text.contains("source=agents-doc"),
+        "footer must name the source literally:\n{text}"
+    );
+    assert_eq!(
+        footer.sha,
+        sha256_hex(guide_body_of(&text)),
+        "footer sha must be the content sha"
+    );
+    assert!(
+        text.contains("trigger: Read when picking the next task or writing a plan."),
+        "declared trigger line stays in the guide:\n{text}"
+    );
+}
+
+/// Body of a written guide: everything before the provenance footer,
+/// trimmed — the text the footer's sha covers.
+fn guide_body_of(text: &str) -> &str {
+    let end = text
+        .find(dulce_de_leche::agent_docs::GUIDE_FOOTER_SEPARATOR)
+        .expect("footer separator present");
+    text[..end].trim_end()
+}
+
+// ===================== Captured guide =====================
+
+#[test]
+fn captured_guide_from_tool_written_block() {
+    let temp = tempfile::tempdir().unwrap();
+    let guide = Guide::from_captured(
+        "bd",
+        "The live bd database is per-machine; never merge stores by hand.",
+        Some("0.14.2"),
+    );
+    let path = write_guide(&temp.path().join(".ddl/agents"), &guide).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+
+    assert!(
+        text.contains("never merge stores by hand."),
+        "captured guide holds the block content:\n{text}"
+    );
+    let footer = parse_guide_provenance(&text).expect("provenance footer must parse");
+    assert_eq!(footer.source, GuideSource::Captured.as_str());
+    assert_eq!(footer.version.as_deref(), Some("0.14.2"));
+    assert!(
+        text.contains("source=captured"),
+        "footer names the source:\n{text}"
+    );
+
+    // Version unknown: the footer names the source without a version.
+    let unknown = Guide::from_captured("bd", "never merge stores by hand.", None);
+    let unknown_path = write_guide(&temp.path().join(".ddl/agents2"), &unknown).unwrap();
+    let unknown_text = std::fs::read_to_string(unknown_path).unwrap();
+    let unknown_footer = parse_guide_provenance(&unknown_text).unwrap();
+    assert_eq!(unknown_footer.source, "captured");
+    assert_eq!(unknown_footer.version, None);
+}
+
+// ===================== Index matches guides =====================
+
+#[test]
+fn index_matches_guides_present_in_ddl_agents() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path().join(".ddl/agents");
+    let wai = Guide::from_agents_doc(
+        "wai",
+        "trigger: Read when planning.\n\n## wai\nPlan first.",
+        "0.9.3",
+    );
+    write_guide(&dir, &wai).unwrap();
+    let bd = Guide::from_captured("bd", "Live bd database is per-machine.", Some("0.14.2"));
+    write_guide(&dir, &bd).unwrap();
+
+    let guides = read_guides(&dir);
+    let lines = index_lines(&guides);
+    assert_eq!(lines.len(), 2, "index lists exactly the guides present");
+    let joined = lines.join("\n");
+    assert!(
+        joined.contains("wai") && joined.contains(".ddl/agents/wai.md"),
+        "{joined}"
+    );
+    assert!(
+        joined.contains("bd") && joined.contains(".ddl/agents/bd.md"),
+        "{joined}"
+    );
+    assert!(
+        !joined.contains("openspec"),
+        "no guide that does not exist: {joined}"
+    );
+
+    // The rendered root block lists exactly those lines.
+    let root = render_root_agents_md(Some("# Prose\n"), &[], &lines).unwrap();
+    for line in &lines {
+        assert!(root.contains(line), "index line in root block: {line}");
+    }
+
+    // A guide removed from disk disappears from the index on the next read.
+    std::fs::remove_file(dir.join("wai.md")).unwrap();
+    let lines_after = index_lines(&read_guides(&dir));
+    assert_eq!(lines_after.len(), 1);
+    assert!(lines_after[0].contains("bd"));
+}
+
+// ===================== Version change refreshes guide =====================
+
+#[test]
+fn refresh_guide_when_locked_version_changes() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path().join(".ddl/agents");
+    let old = Guide::from_agents_doc(
+        "wai",
+        "trigger: Read when planning.\n\n## wai\nPlan first.",
+        "0.9.0",
+    );
+    let path = write_guide(&dir, &old).unwrap();
+    let old_text = std::fs::read_to_string(&path).unwrap();
+
+    // Matching locked version: not stale.
+    assert!(!dulce_de_leche::agent_docs::guide_is_stale(
+        &old_text, "0.9.0"
+    ));
+    // Locked version changed: stale, the next sync regenerates.
+    assert!(dulce_de_leche::agent_docs::guide_is_stale(
+        &old_text, "0.9.1"
+    ));
+
+    let new = Guide::from_agents_doc(
+        "wai",
+        "trigger: Read when planning.\n\n## wai\nPlan first.",
+        "0.9.1",
+    );
+    write_guide(&dir, &new).unwrap();
+    let new_text = std::fs::read_to_string(&path).unwrap();
+    let footer = parse_guide_provenance(&new_text).unwrap();
+    assert_eq!(footer.version.as_deref(), Some("0.9.1"));
+    assert_ne!(old_text, new_text, "regenerated guide differs");
+    assert!(!dulce_de_leche::agent_docs::guide_is_stale(
+        &new_text, "0.9.1"
+    ));
+}
+
+// ===================== Trigger source =====================
+
+#[test]
+fn index_trigger_source_declared_line_beats_registry_default() {
+    let declared = Guide::from_agents_doc(
+        "wai",
+        "trigger: Read when planning.\n\n## wai\nPlan first.",
+        "0.9.3",
+    );
+    let declared_line = declared.index_line();
+    assert!(
+        declared_line.contains("Read when planning."),
+        "agents-doc trigger wins: {declared_line}"
+    );
+
+    let captured = Guide::from_captured("bd", "Live bd database is per-machine.", Some("0.14.2"));
+    let captured_line = captured.index_line();
+    let default = dulce_de_leche::platform::find_tool("bd")
+        .expect("bd in registry")
+        .trigger;
+    assert!(
+        captured_line.contains(default),
+        "captured guide uses the registry default trigger:\n{captured_line}\ndefault: {default}"
+    );
+    assert_ne!(
+        captured_line, declared_line,
+        "declared and default triggers differ for this fixture"
+    );
+}

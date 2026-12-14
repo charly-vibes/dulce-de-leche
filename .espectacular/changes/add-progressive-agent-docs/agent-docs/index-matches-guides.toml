@@ -1,0 +1,9 @@
+id = "index-matches-guides"
+description = "the root index lists exactly the guides present in .ddl/agents/ with their triggers and paths, and no guide that does not exist"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "index_matches_guides_present_in_ddl_agents", timeout_seconds = 120 }]

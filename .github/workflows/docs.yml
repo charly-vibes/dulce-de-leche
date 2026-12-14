@@ -84,6 +84,32 @@ jobs:
       - name: Build docs
         run: mdbook build
 
+      - name: Generate fleet-pins.toml from the repo declaration
+        # § Fleet Pins Source (add-tool-environments 5.2): the fleet pins are
+        # published next to compatibility.json, generated from the repo's
+        # `.ddl/tools.toml` — never hand-typed, or they drift from the pins
+        # CI actually installs. versions.ddl.toml remains the fallback until
+        # the declaration lands in a checkout.
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+
+          declaration = pathlib.Path(".ddl/tools.toml")
+          source, why = (declaration, "repo declaration .ddl/tools.toml") if declaration.exists() \
+              else (pathlib.Path("versions.ddl.toml"), "legacy versions.ddl.toml")
+          text = source.read_text()
+          if "[tools]" not in text:
+              sys.exit(f"{source}: no [tools] section")
+          out = pathlib.Path("book/fleet-pins.toml")
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_text(
+              "# Fleet pins — generated artifact (docs.yml, from " + str(source) + ").\n"
+              "# Do not hand-edit — edit the source file; the next docs build republishes.\n"
+              "# Source: " + why + "\n\n" + text
+          )
+          print(f"generated {out} from {source}")
+          PY
+
       - name: Render publication and research trees into the artifact (DDL-csx.6)
         run: python3 scripts/build-publications.py
 

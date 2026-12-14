@@ -7,20 +7,25 @@
 //! `.ddl/lock.json` entries merged as the current target), and reporting.
 //! Rationale: the rejection cases exit 2 — a declaration error is a caller
 //! mistake, not a ddl failure (exit 1) — and the import is one-time: once
-//! `.ddl/tools.toml` exists, the legacy file is no longer read. The store,
-//! lock-write and install behavior belong to later slices (DDL-5e98.1.12,
-//! .1.14).
+//! `.ddl/tools.toml` exists, the legacy file is no longer read. Sync then
+//! writes the committed `.ddl/tools.lock` (DDL-5e98.1.14): deterministic
+//! TOML, schema 1, with the legacy `.ddl/lock.json` entry merged once as
+//! the current target, so two runs on an unchanged declaration leave the
+//! lock byte-identical. The store and install behavior belong to later
+//! slices (DDL-5e98.1.12).
 
 use std::path::Path;
 use std::process;
 
 use crate::cli::Args;
-use crate::dot_ddl::{Declarations, ToolsToml, normalize_name, validate_version};
+use crate::dot_ddl::{Declarations, ToolsLock, ToolsToml, normalize_name, validate_version};
 use crate::error::Result;
 use crate::manifest::{InstallLock, parse_fleet_pins};
 use crate::output;
 
 const DECLARATION: &str = ".ddl/tools.toml";
+const LOCK: &str = ".ddl/tools.lock";
+const LEGACY_LOCK: &str = ".ddl/lock.json";
 const LEGACY_PINS: &str = "versions.ddl.toml";
 
 /// A declaration error: prints and exits 2 (caller mistake, not a ddl
@@ -98,10 +103,24 @@ fn sync_declaration(cwd: &Path, declaration: &Path, json: bool) -> Result<()> {
         std::fs::write(declaration, tools.render()).map_err(crate::error::DdlError::Io)?;
     }
     report_renames(&renames);
+    write_lock(cwd, &tools.tools)?;
     for (name, version) in &tools.tools {
         println!("resolved {name} {version}");
     }
     println!("{} tools declared in {DECLARATION}.", tools.tools.len());
+    Ok(())
+}
+
+/// Resolve the declaration into `.ddl/tools.lock` and write it (design
+/// D4): the legacy `.ddl/lock.json` entries merge once as the current
+/// target — an existing lock keeps its per-target entries, so later runs
+/// stay byte-identical even after the legacy file is gone.
+fn write_lock(cwd: &Path, tools: &Declarations) -> Result<()> {
+    let legacy = InstallLock::load(&cwd.join(LEGACY_LOCK))?;
+    let existing = ToolsLock::load(&cwd.join(LOCK))?;
+    let lock = ToolsLock::resolve(tools, &legacy, existing.as_ref());
+    lock.write(&cwd.join(LOCK))?;
+    println!("wrote {LOCK}");
     Ok(())
 }
 
@@ -124,6 +143,7 @@ fn import_legacy(cwd: &Path, declaration: &Path, _json: bool) -> Result<()> {
     let tools = validate(pinned, &mut renames);
     std::fs::write(declaration, tools.render()).map_err(crate::error::DdlError::Io)?;
     report_renames(&renames);
+    write_lock(cwd, &tools.tools)?;
     println!("Imported {LEGACY_PINS} into {DECLARATION}.");
     println!("{LEGACY_PINS} is no longer read now that {DECLARATION} exists.");
     Ok(())

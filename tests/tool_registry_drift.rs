@@ -335,3 +335,27 @@ fn docs_document_binary_crate_alias_pairs() {
         );
     }
 }
+
+// ── Guide trigger defaults (DDL-5e98.2.2) ─────────────────────────────
+
+/// Every registry tool needs a default read-when trigger for its guide
+/// index line: captured guides (tools without `agents-doc`) fall back to
+/// it (spec § Guide Index / Trigger source). An empty trigger would emit a
+/// blank index line that no drift test noticed.
+#[test]
+fn every_tool_has_default_guide_trigger() {
+    for tool in MANAGED_TOOLS {
+        assert!(
+            !tool.trigger.trim().is_empty(),
+            "tool `{}` lacks a default guide trigger — captured guides need \
+             a registry-owned read-when line",
+            tool.name
+        );
+        assert!(
+            tool.trigger.starts_with("Read "),
+            "tool `{}` default trigger should be a read-when line: `{}`",
+            tool.name,
+            tool.trigger
+        );
+    }
+}

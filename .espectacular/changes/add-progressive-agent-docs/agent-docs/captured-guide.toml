@@ -1,0 +1,9 @@
+id = "captured-guide"
+description = "a tool without agents-doc whose init wrote a managed block gets a guide with source=captured and the writing version, when known"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "captured_guide_from_tool_written_block", timeout_seconds = 120 }]
