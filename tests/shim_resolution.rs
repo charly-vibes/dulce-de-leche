@@ -617,8 +617,20 @@ fn env_inject_env_only_tool_through_the_shim() {
 
     let shim = shim_copy(&fx, "bd");
 
-    let out = run_shim(&shim, &repo, &fx, &["ready"]);
-    let text = out_text(&out);
+    // Bounded retry: a Windows runner's AV can transiently lock the
+    // freshly-written fixture stub, and the shim then reports the locked
+    // version "missing from the tool store" (127) — caught once on
+    // Windows CI after the same test passed ten consecutive runs.
+    let mut attempts = 0;
+    let (out, text) = loop {
+        let out = run_shim(&shim, &repo, &fx, &["ready"]);
+        let text = out_text(&out);
+        if out.status.code() == Some(6) || attempts >= 2 {
+            break (out, text);
+        }
+        attempts += 1;
+        std::thread::sleep(std::time::Duration::from_millis(300));
+    };
     assert_eq!(out.status.code(), Some(6), "text: {text}");
     // Join by component: `join(".ddl/beads")` embeds the literal slash and
     // renders mixed separators on Windows, which never matches the shim's

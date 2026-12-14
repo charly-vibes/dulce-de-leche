@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-14T22:27:34Z",
+  "adopted_at": "2026-12-14T22:36:32Z",
   "finding_ids": [
-    "tests/init_cascade.rs::::file_lines",
-    "tests/init_cascade.rs::::unwraps",
-    "tests/init_cascade.rs::cascade_never_invokes_openspec_update::abc_max",
-    "tests/init_cascade.rs::init_reaches_tool_only_at_ddl_bin_destination::abc_max",
-    "tests/init_cascade.rs::stub_all_tools::params_max",
-    "tests/init_cascade.rs::stub_tools::params_max"
+    "tests/shim_resolution.rs::::file_lines",
+    "tests/shim_resolution.rs::::lazy_cluster",
+    "tests/shim_resolution.rs::::unwraps",
+    "tests/shim_resolution.rs::install_store_entry::params_max",
+    "tests/shim_resolution.rs::run_shim::params_max",
+    "tests/shim_resolution.rs::write_stub::params_max"
   ]
 }
