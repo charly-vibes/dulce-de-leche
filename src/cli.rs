@@ -161,6 +161,15 @@ pub enum Commands {
         gates: bool,
     },
 
+    /// Apply the declared tool environment: validate `.ddl/tools.toml`
+    /// (exact versions, registry names) or import it from
+    /// `versions.ddl.toml`; `--locked` refuses drift without writing.
+    #[command(after_help = "Examples:\n  ddl sync\n  ddl sync --json\n  ddl sync --locked")]
+    Sync {
+        /// Refuse drift instead of writing a changed lock.
+        #[arg(long)]
+        locked: bool,
+    },
     /// Install a single tool by name
     #[command(
         after_help = "Examples:\n  ddl install wai\n  ddl install espectacular   # alias resolves to ah"
@@ -175,12 +184,6 @@ pub enum Commands {
     /// how to invoke it
     #[command(after_help = "Examples:\n  ddl catalog\n  ddl catalog --json")]
     Catalog,
-
-    /// Apply the declared tool environment — validate `.ddl/tools.toml`
-    /// (exact versions, registry names) or import it from
-    /// `versions.ddl.toml`
-    #[command(after_help = "Examples:\n  ddl sync\n  ddl sync --json")]
-    Sync,
 
     /// Reclaim shared-store space no live environment references
     /// (DDL-5e98.1.11)

@@ -305,125 +305,42 @@ fn s4_pinned_versions_file_committed() {
     }
 }
 
-/// §4 dogfooding matrix: required (✅) columns per consumer row.
-/// `◻ opt` and `—` (self) are excluded. `genesis` is absent: lib-crate
-/// carve-out (§4) — its CI installs no in-org family tools.
-/// `kaya` is currently required only in ddl (record gates, #109); the other
-/// rows adopt it via the fleet pin flip that this pin unblocks.
-const DOGFOOD_MATRIX: &[(&str, &[&str])] = &[
-    ("wai", &["pretender", "bd", "openspec", "dulce-de-leche"]),
-    (
-        "testaruda",
-        &["pretender", "wai", "bd", "openspec", "dulce-de-leche"],
-    ),
-    (
-        "dont",
-        &["pretender", "wai", "bd", "openspec", "dulce-de-leche"],
-    ),
-    ("pretender", &["wai", "bd", "openspec", "dulce-de-leche"]),
-    (
-        "vampiro",
-        &[
-            "pretender",
-            "wai",
-            "bd",
-            "openspec",
-            "dont",
-            "dulce-de-leche",
-        ],
-    ),
-    (
-        "specodelic",
-        &["pretender", "wai", "bd", "openspec", "dulce-de-leche"],
-    ),
-    (
-        "incitaciones",
-        &["pretender", "wai", "bd", "dulce-de-leche"],
-    ),
-    (
-        "espectacular",
-        &["pretender", "wai", "bd", "openspec", "dulce-de-leche"],
-    ),
-    ("whisper", &["pretender", "wai", "bd", "dulce-de-leche"]),
-    (
-        "sad",
-        &[
-            "pretender",
-            "wai",
-            "bd",
-            "openspec",
-            "espectacular",
-            "dulce-de-leche",
-        ],
-    ),
-    (
-        "dulce-de-leche",
-        &["pretender", "wai", "bd", "openspec", "dont", "kaya"],
-    ),
-    (
-        "funkalization",
-        &["pretender", "wai", "bd", "openspec", "dulce-de-leche"],
-    ),
-];
-
-/// The install reference each tool's pin must produce in `ci.yml`.
-/// One canonical install form per tool keeps fleet CI uniform and the
-/// assertion mechanical:
-/// - crates.io tools: `cargo install <pkg>@<pin>` (package name, not bin name)
-/// - npm tools: `<pkg>@<pin>`
-/// - bd, kaya: GitHub release asset `<tool>_<pin>_<target>.tar.gz` (no
-///   crates.io channel — release download is the pinned mechanism; kaya's
-///   crate `kaya-vibes` is deliberately not published)
-fn install_marker(tool: &str, pin: &str) -> String {
-    match tool {
-        "pretender" | "espectacular" | "specodelic" | "dulce-de-leche" => {
-            format!("{tool}@{pin}")
-        }
-        "wai" => format!("wai-cli@{pin}"),
-        "dont" => format!("dont-cli@{pin}"),
-        "openspec" => format!("@fission-ai/openspec@{pin}"),
-        "bd" => format!("beads_{pin}_"),
-        "kaya" => format!("kaya_{pin}_"),
-        other => panic!("unknown dogfood tool {other}"),
-    }
-}
-
-/// Minimal `key = "value"` parser for `versions.ddl.toml` `[tools]` entries
-/// (comment- and whitespace-tolerant; deliberately avoids a toml dependency).
-fn parse_pins(src: &str) -> Vec<(String, String)> {
-    src.lines()
-        .filter_map(|line| {
-            let line = line.split('#').next()?.trim();
-            let (key, value) = line.split_once('=')?;
-            Some((
-                key.trim().to_string(),
-                value.trim().trim_matches('"').to_string(),
-            ))
-        })
-        .collect()
-}
-
+/// §4 ddl cutover (DDL-5e98.1.12): ddl's own tool environment is the
+/// committed `.ddl/tools.lock`. The pin is "the lock exists and
+/// `ddl sync --locked` is a no-op": the syncer runs against the committed
+/// declaration, exits 0 (no drift, nothing to rewrite), and leaves the lock
+/// byte-identical — CI installs exactly the locked versions, never latest.
 #[test]
-fn s4_ci_installs_dogfood_matrix() {
-    for (name, required) in DOGFOOD_MATRIX {
-        let Some(dir) = repo_dir(name) else { continue };
-        let pins_src = read(&dir, "versions.ddl.toml")
-            .unwrap_or_else(|| panic!("{name}: missing versions.ddl.toml (§4)"));
-        let ci = read(&dir, ".github/workflows/ci.yml")
-            .unwrap_or_else(|| panic!("{name}: missing ci.yml (§4)"));
-        let pins = parse_pins(&pins_src);
-        for tool in *required {
-            let Some((_, pin)) = pins.iter().find(|(k, _)| k == tool) else {
-                panic!("{name}: §4 matrix requires {tool} but versions.ddl.toml has no pin for it");
-            };
-            let marker = install_marker(tool, pin);
-            assert!(
-                ci.contains(&marker),
-                "{name}: ci.yml does not install {tool} at the committed pin \
-                 (expected `{marker}`) — §4: installs must be wired per the dogfooding matrix"
-            );
-        }
-    }
+fn s4_lock_exists_and_locked_sync_is_noop() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let lock_path = dir.join(".ddl/tools.lock");
+    assert!(
+        lock_path.is_file(),
+        "missing .ddl/tools.lock (§4: ddl installs its ecosystem through the committed lock)"
+    );
+    let before = fs::read_to_string(&lock_path).expect("read .ddl/tools.lock");
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_ddl"))
+        .args(["sync", "--locked"])
+        .current_dir(&dir)
+        .output()
+        .expect("run `ddl sync --locked`");
+    assert!(
+        out.status.success(),
+        "`ddl sync --locked` must be a no-op on a clean checkout (exit {:?}):\n{}",
+        out.status.code(),
+        String::from_utf8_lossy(&out.stderr),
+    );
+    let after = fs::read_to_string(&lock_path).expect("re-read .ddl/tools.lock");
+    assert!(
+        before == after,
+        "`ddl sync --locked` rewrote .ddl/tools.lock — the lock must be deterministic"
+    );
+    let ci = read(&dir, ".github/workflows/ci.yml")
+        .unwrap_or_else(|| panic!("missing .github/workflows/ci.yml"));
+    assert!(
+        ci.contains("sync --locked"),
+        "ci.yml must install the ecosystem via `ddl sync --locked` (§4/§ Environment Lock)"
+    );
 }
 
 /// §4 lib pins: every in-org repo that consumes the shared `genesis-vibes`

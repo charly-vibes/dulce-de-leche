@@ -918,6 +918,76 @@ fn rehome_re_homing_leaves_no_commit() {
     );
 }
 
+// ===================== CLAUDE.md becomes an @AGENTS.md import =====================
+
+/// A CLAUDE.md made only of managed blocks, copied from this repository's
+/// shape (the same bd and dont blocks AGENTS.md carries).
+fn blocks_only_claude_fixture() -> String {
+    let mut text = String::new();
+    text.push_str(&wrapped_beads_block("ca08a54f"));
+    text.push('\n');
+    text.push_str(&dont_block());
+    text
+}
+
+#[test]
+fn claude_md_reduced_to_import() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    std::fs::write(root.join("AGENTS.md"), duplicate_beads_fixture()).unwrap();
+    std::fs::write(root.join("CLAUDE.md"), blocks_only_claude_fixture()).unwrap();
+
+    let report = dulce_de_leche::agent_docs::sync_agents(root).unwrap();
+    let claude = std::fs::read_to_string(root.join("CLAUDE.md")).unwrap();
+    assert_eq!(claude, "@AGENTS.md\n", "reduced to the one-line import");
+    assert!(
+        report.claude_reduced,
+        "report names the reduction: {report:?}"
+    );
+    assert!(
+        report.modified.iter().any(|f| f == "CLAUDE.md"),
+        "modified files list CLAUDE.md: {report:?}"
+    );
+
+    // Idempotent: a second run changes nothing further.
+    let report = dulce_de_leche::agent_docs::sync_agents(root).unwrap();
+    assert!(
+        !report.claude_reduced,
+        "already an import, no further change: {report:?}"
+    );
+    assert!(
+        !report.modified.iter().any(|f| f == "CLAUDE.md"),
+        "CLAUDE.md untouched on the second run: {report:?}"
+    );
+    let claude = std::fs::read_to_string(root.join("CLAUDE.md")).unwrap();
+    assert_eq!(claude, "@AGENTS.md\n");
+}
+
+#[test]
+fn claude_unique_prose_protected() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    std::fs::write(root.join("AGENTS.md"), duplicate_beads_fixture()).unwrap();
+    let mut claude = blocks_only_claude_fixture();
+    claude.push_str("\n## Claude-Only Notes\n\n- DON'T push directly to main\n");
+    std::fs::write(root.join("CLAUDE.md"), &claude).unwrap();
+
+    let report = dulce_de_leche::agent_docs::sync_agents(root).unwrap();
+    let after = std::fs::read_to_string(root.join("CLAUDE.md")).unwrap();
+    assert_eq!(after, claude, "CLAUDE.md is left unchanged");
+    assert!(
+        !report.claude_reduced,
+        "unique prose blocks the reduction: {report:?}"
+    );
+    assert!(
+        report
+            .unique_prose_headings
+            .iter()
+            .any(|h| h.contains("Claude-Only Notes")),
+        "the differing section heading is reported: {report:?}"
+    );
+}
+
 #[test]
 fn sources_owned_tool_without_agents_doc_keeps_block_in_root() {
     // WHEN podras does not implement agents-doc and its PODRAS block

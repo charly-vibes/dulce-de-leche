@@ -40,6 +40,11 @@
 //! as one unit — and re-renders the root block with the guide index. Every
 //! file content is computed before anything is written; no commit is
 //! created (the diff stays in the working tree for review).
+//!
+//! DDL-5e98.2.5 makes `CLAUDE.md` an import, never a copy (design D5):
+//! when its managed blocks and prose are all already in `AGENTS.md`, sync
+//! reduces the file to exactly `@AGENTS.md`; unique prose blocks the
+//! rewrite and its differing section headings are reported.
 
 use std::fmt;
 
@@ -711,7 +716,7 @@ fn blank_line_absorbed(start: usize, end: usize, text: &str) -> std::ops::Range<
 /// top-level marker pair is one unit; nested marker pairs move with it.
 /// Unclosed or stray markers are left alone — a broken pair stays where it
 /// is for a human (or doctor) to fix.
-fn scan_root_blocks(file: &'static str, text: &str) -> Vec<RootBlock> {
+pub(crate) fn scan_root_blocks(file: &'static str, text: &str) -> Vec<RootBlock> {
     struct Open {
         name: String,
         tool: Option<&'static str>,
@@ -879,6 +884,13 @@ pub struct SyncReport {
     pub captured: Vec<String>,
     /// Root files rewritten (`AGENTS.md`, `CLAUDE.md`).
     pub modified: Vec<String>,
+    /// `CLAUDE.md` was reduced to the single line `@AGENTS.md`
+    /// (spec § Harness Entry Files: CLAUDE.md reduced to import).
+    pub claude_reduced: bool,
+    /// Headings of `CLAUDE.md` prose absent from `AGENTS.md`; their
+    /// presence blocked the reduction and the file is left unchanged
+    /// (spec § Harness Entry Files: unique prose protected).
+    pub unique_prose_headings: Vec<String>,
 }
 
 impl SyncReport {
@@ -886,6 +898,80 @@ impl SyncReport {
     pub fn changed(&self) -> bool {
         !self.modified.is_empty()
     }
+}
+
+/// The exact text `CLAUDE.md` is reduced to (spec § Harness Entry Files).
+pub const CLAUDE_IMPORT: &str = "@AGENTS.md";
+
+/// The headings of `prose` (text outside managed blocks) that are absent
+/// from `agents`, i.e. the unique sections the DDL-0p6t failure class
+/// protects. Empty when the prose can be dropped safely.
+fn claude_unique_prose(prose: &str, agents: Option<&str>) -> Vec<String> {
+    if prose.trim().is_empty() {
+        return Vec::new();
+    }
+    let headings: Vec<String> = prose
+        .lines()
+        .filter(|l| l.trim_start().starts_with('#'))
+        .map(|l| l.trim().to_string())
+        .collect();
+    let Some(agents) = agents else {
+        return headings;
+    };
+    let differing: Vec<String> = headings
+        .iter()
+        .filter(|h| !agents.contains(h.as_str()))
+        .cloned()
+        .collect();
+    if differing.is_empty() && headings.is_empty() && !agents.contains(prose.trim()) {
+        // Untitled prose absent from AGENTS.md is unique too.
+        return vec!["(prose without a heading)".to_string()];
+    }
+    differing
+}
+
+/// Reduce `CLAUDE.md` to the `@AGENTS.md` import when safe (spec §
+/// Harness Entry Files): every managed block and every piece of prose
+/// that `AGENTS.md` already carries may be dropped; prose absent from
+/// `AGENTS.md` blocks the rewrite and its headings are reported. Already
+/// reduced files are left untouched (idempotent).
+fn apply_claude_reduction(
+    claude_text: Option<&str>,
+    agents_text: Option<&str>,
+    claude_path: &std::path::Path,
+    blocks: &[RootBlock],
+    report: &mut SyncReport,
+) -> Result<(), crate::error::DdlError> {
+    let Some(text) = claude_text else {
+        return Ok(());
+    };
+    // Already an import: nothing to do, second run no further change.
+    if text.trim() == CLAUDE_IMPORT {
+        return Ok(());
+    }
+    // Every scanned block in CLAUDE.md is either removed, kept in
+    // AGENTS.md, or captured into a guide — none of it is unique.
+    let mut spans: Vec<std::ops::Range<usize>> = blocks
+        .iter()
+        .filter(|b| b.file == "CLAUDE.md")
+        .map(|b| b.span.clone())
+        .collect();
+    spans.sort_by_key(|s| s.start);
+    let prose = prose_outside_blocks(&remove_spans(text, &spans));
+    let headings = claude_unique_prose(&prose, agents_text);
+    if !headings.is_empty() {
+        // Unique prose blocks the rewrite (the DDL-0p6t failure class):
+        // leave the file unchanged and report the differing headings.
+        report.unique_prose_headings = headings;
+        return Ok(());
+    }
+    let reduced = format!("{CLAUDE_IMPORT}\n");
+    if reduced != text {
+        std::fs::write(claude_path, &reduced).map_err(crate::error::DdlError::Io)?;
+        report.modified.push("CLAUDE.md".to_string());
+        report.claude_reduced = true;
+    }
+    Ok(())
 }
 
 /// Re-home foreign managed blocks (spec § Block Re-homing): identical
@@ -991,19 +1077,13 @@ pub fn sync_agents(repo_root: &std::path::Path) -> Result<SyncReport, crate::err
         report.modified.push("AGENTS.md".to_string());
     }
 
-    if let Some(text) = &claude_text {
-        let mut spans: Vec<std::ops::Range<usize>> = removals
-            .iter()
-            .filter(|b| b.file == "CLAUDE.md")
-            .map(|b| b.span.clone())
-            .collect();
-        spans.sort_by_key(|s| s.start);
-        let stripped = remove_spans(text, &spans);
-        if stripped != *text {
-            std::fs::write(&claude_path, &stripped).map_err(crate::error::DdlError::Io)?;
-            report.modified.push("CLAUDE.md".to_string());
-        }
-    }
+    apply_claude_reduction(
+        claude_text.as_deref(),
+        agents_text.as_deref(),
+        &claude_path,
+        &blocks,
+        &mut report,
+    )?;
 
     for guide in &captured {
         write_guide(&agents_dir, guide).map_err(crate::error::DdlError::Io)?;

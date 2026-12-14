@@ -5,7 +5,10 @@
 //! - fetch the published `fleet-pins.toml`, refresh the cache on success;
 //! - fall back to `<ddl home>/fleet-pins-cache.toml` offline;
 //! - fall back to the copy embedded in this ddl when no cache exists;
-//! - label which source answered, so `--json` output can carry it.
+//! - label which source answered, so `--json` output can carry it;
+//! - serve the same chain offline (`offline_pins`) for callers that must
+//!   never wait on a fetch — gc and the shim's global-environment seed
+//!   (DDL-5e98.1.15).
 //!
 //! Rationale: the resolver's view of the fleet pins is the single reference —
 //! every consumer (sync, upgrade, doctor) asks here, so pins can never drift
@@ -72,6 +75,20 @@ impl FleetPins {
 /// Resolve the fleet pins with the default published-file fetch.
 pub fn resolve(ddl_home: &Path) -> Result<FleetPins> {
     resolve_with_fetch(ddl_home, fetch_published)
+}
+
+/// The fleet pins without touching the network: the cache when it holds a
+/// parseable pin set, else the embedded copy — the chain `ddl gc` and the
+/// shim's global-environment seed use, because neither may wait on a
+/// fetch (design D2's resolution budget; an offline gc keeps the pins'
+/// versions). The published file lands in the cache as soon as any
+/// command resolves the pins, so the offline chain serves it from then on.
+pub fn offline_pins(ddl_home: &Path) -> Vec<(String, String)> {
+    std::fs::read_to_string(cache_path_for(ddl_home))
+        .ok()
+        .map(|text| crate::manifest::parse_fleet_pins(&text))
+        .filter(|pins| !pins.is_empty())
+        .unwrap_or_else(embedded_pins)
 }
 
 /// Fetch-injectable core of [`resolve`] (unit-testable against a local file

@@ -1,0 +1,9 @@
+id = "lock-entry-missing-from-store"
+description = "when .ddl/tools.lock names a version absent from the store, doctor reports a failure naming the tool and version and suggesting ddl sync"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "store_lock_entry_missing_from_store_fails", timeout_seconds = 120 }]

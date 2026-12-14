@@ -12,7 +12,10 @@
 //! per-tool artifact sources; walk a parsed `.ddl/tools.lock` so `ddl
 //! sync` can bring the store up to the lock; keep the `<ddl
 //! home>/environments.toml` registry of environments `ddl sync` served;
-//! and garbage-collect entries no live lock references (DDL-5e98.1.11).
+//! own the global default environment's lock `<ddl home>/tools.lock`,
+//! seeded from the fleet pins' offline chain on first use
+//! (DDL-5e98.1.15); and garbage-collect entries no live lock references
+//! (DDL-5e98.1.11).
 //! Rationale (D3): an entry is materialized in an exclusive staging
 //! directory on the entry's own filesystem and renamed into place, so an
 //! entry appears atomically and complete or not at all; a checksum mismatch
@@ -22,10 +25,12 @@
 //! all — which is what makes an offline sync succeed; cargo and npm builds
 //! are not reproducible across machines, so their entries carry no
 //! cross-machine sha256 and are labeled `Unverified-build`, mirroring the
-//! existing `VerificationStatus` labels. Gc keeps every version the global
-//! default environment, a registered environment's working tree, or any of
-//! its local branches still locks, so reclaiming space can never break a
-//! branch that has not merged yet.
+//! existing `VerificationStatus` labels. The global default environment
+//! seeds offline (cache, then embedded pins) because its first reader is
+//! the shim, which must resolve in milliseconds (design D2). Gc keeps
+//! every version the global default environment, a registered
+//! environment's working tree, or any of its local branches still locks,
+//! so reclaiming space can never break a branch that has not merged yet.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
@@ -820,8 +825,9 @@ pub fn ensure_locked_entries_from_bundle(
 }
 
 /// The lock's target key for the machine ddl runs on (the `tools.lock`
-/// naming, e.g. `darwin-arm64`).
-fn current_target_key() -> Option<String> {
+/// naming, e.g. `darwin-arm64`). The doctor environment check reads it to
+/// resolve the store entry a lock's tool must have on this machine.
+pub fn current_target_key() -> Option<String> {
     let platform = Platform::detect()?;
     Some(format!(
         "{}-{}",
@@ -996,16 +1002,62 @@ pub fn gc_store(store_root: &Path, ddl_home: &Path) -> Result<GcReport> {
 }
 
 /// The global default environment's `(tool, version)` pairs (tasks 7.1):
-/// the fleet-pins cache when one exists, else the pins embedded in this
-/// ddl — gc never consults the network, so an offline gc still keeps the
-/// global pins' versions.
+/// its lock once it exists (DDL-5e98.1.15), else the fleet pins' offline
+/// chain — gc never consults the network, so an offline gc still keeps
+/// the global pins' versions.
 fn global_versions(ddl_home: &Path) -> BTreeSet<(String, String)> {
-    let cached = std::fs::read_to_string(ddl_home.join(crate::fleet_pins::CACHE_FILE))
-        .ok()
-        .map(|text| crate::manifest::parse_fleet_pins(&text))
-        .filter(|pins| !pins.is_empty())
-        .unwrap_or_else(crate::fleet_pins::embedded_pins);
-    cached.into_iter().collect()
+    let mut keep = match global_lock(ddl_home) {
+        Ok(lock) => lock
+            .tools
+            .into_iter()
+            .map(|(tool, entry)| (tool, entry.version))
+            .collect(),
+        Err(_) => BTreeSet::new(),
+    };
+    keep.extend(crate::fleet_pins::offline_pins(ddl_home));
+    keep
+}
+
+/// The global default environment's lock file name under the ddl home
+/// (DDL-5e98.1.15, spec tool-environments § Global Default
+/// Environment): one environment per machine, answers only when no
+/// repository lock exists.
+pub const GLOBAL_LOCK_FILE: &str = "tools.lock";
+
+/// The global default environment's lock path under a ddl home.
+pub fn global_lock_path(ddl_home: &Path) -> PathBuf {
+    ddl_home.join(GLOBAL_LOCK_FILE)
+}
+
+/// The global default environment's lock, seeding it from the fleet pins
+/// on first use (spec: initialized from the fleet pins). The seed uses
+/// the pins' offline chain — cache, then the embedded copy — because the
+/// callers (the shim, gc) must never wait on a fetch; the published file
+/// lands in the cache as soon as any command resolves the pins, and the
+/// seeded lock is authoritative afterwards. A lock already on disk is
+/// returned untouched.
+pub fn ensure_global_lock(ddl_home: &Path) -> Result<ToolsLock> {
+    let path = global_lock_path(ddl_home);
+    if let Some(lock) = ToolsLock::load(&path)? {
+        return Ok(lock);
+    }
+    let declarations: BTreeMap<String, String> = crate::fleet_pins::offline_pins(ddl_home)
+        .into_iter()
+        .collect();
+    let lock = ToolsLock::resolve(
+        &declarations,
+        &crate::manifest::InstallLock::default(),
+        None,
+    );
+    std::fs::create_dir_all(ddl_home)?;
+    lock.write(&path)?;
+    Ok(lock)
+}
+
+/// The parsed global default environment lock; a missing file is an
+/// empty lock (matching [`ToolsLock::load`]'s repository behavior).
+fn global_lock(ddl_home: &Path) -> Result<ToolsLock> {
+    Ok(ToolsLock::load(&global_lock_path(ddl_home))?.unwrap_or_default())
 }
 
 /// The `(tool, version)` pairs one environment keeps: its working-tree

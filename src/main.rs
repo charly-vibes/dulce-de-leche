@@ -62,7 +62,7 @@ fn run(args: dulce_de_leche::cli::Args) -> dulce_de_leche::error::Result<()> {
         }) => commands::cmd_init(tools.clone(), no_install, gates, &args),
         Some(Commands::Install { ref tool }) => commands::cmd_install(tool, &args),
         Some(Commands::Catalog) => commands::cmd_catalog(&args),
-        Some(Commands::Sync) => commands::cmd_sync(&args),
+        Some(Commands::Sync { locked }) => commands::cmd_sync(&args, locked),
         Some(Commands::Gc) => commands::cmd_gc(&args),
         Some(Commands::Agents { ref cmd }) => commands::cmd_agents(cmd, &args),
         Some(Commands::Feedback {

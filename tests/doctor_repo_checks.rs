@@ -1342,3 +1342,333 @@ fn bug_provenance_skips_without_closed_bugs() {
         "empty denominator is a skip: {detail}"
     );
 }
+
+// ===================== instrumentation & conflict (DDL-5e98.2.6) =====================
+
+/// A git repo with a `.ddl` manifest and a conforming root AGENTS.md: the
+/// merged DDL block carrying the session-close ritual, nothing else.
+struct InstFixture(tempfile::TempDir);
+
+fn inst_fixture_agents_md() -> String {
+    format!(
+        "<!-- DDL:START -->\n{}\n<!-- DDL:END -->\n",
+        dulce_de_leche::session_protocol_block()
+    )
+}
+
+fn inst_fixture() -> InstFixture {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    git(root, &["init"]);
+    let ddl = root.join(".ddl");
+    std::fs::create_dir_all(&ddl).unwrap();
+    std::fs::write(
+        ddl.join("manifest.json"),
+        serde_json::to_string_pretty(&json!({
+            "ddl_version": "0.3.0",
+            "migration_state": "none",
+            "tools": {},
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    std::fs::write(root.join("AGENTS.md"), inst_fixture_agents_md()).unwrap();
+    InstFixture(dir)
+}
+
+impl InstFixture {
+    fn root(&self) -> &Path {
+        self.0.path()
+    }
+}
+
+/// Every `ddl.repo.blocks` entry of one doctor run, in report order.
+fn inst_blocks(root: &Path) -> Vec<Value> {
+    let mut cmd = Command::cargo_bin("ddl").unwrap();
+    common::clean_git_env(&mut cmd);
+    cmd.current_dir(root)
+        .arg("doctor")
+        .arg("--json")
+        .timeout(CMD_TIMEOUT);
+    let out = cmd.assert().success().get_output().stdout.clone();
+    let envelope: Value = serde_json::from_slice(&out).expect("valid JSON envelope");
+    repo_checks(&envelope["data"])
+        .into_iter()
+        .filter(|c| c["check"] == json!("ddl.repo.blocks"))
+        .collect()
+}
+
+/// A PATH string with every directory holding `tool` removed, so
+/// `which(tool)` finds nothing regardless of what this machine has
+/// installed.
+fn path_without(tool: &str) -> String {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let dirs = std::env::split_paths(&path).filter(|dir| !dir.join(tool).is_file());
+    std::env::join_paths(dirs)
+        .unwrap()
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// Block-publishing tool is missing its block: a scoped block tool with
+/// neither a guide nor its block warns, naming the tool and `ddl init`.
+#[test]
+fn instrumentation_missing_block_warns_naming_tool_and_init() {
+    let f = inst_fixture();
+    std::fs::create_dir_all(f.root().join(".wai")).unwrap();
+    let entries = inst_blocks(f.root());
+    let hit = entries
+        .iter()
+        .find(|e| e["detail"].as_str().is_some_and(|d| d.contains("wai")))
+        .unwrap_or_else(|| panic!("expected a wai finding: {entries:?}"));
+    assert_eq!(hit["level"], json!("warn"));
+    assert_eq!(hit["fix"], json!("ddl init"));
+}
+
+/// Foreign block still in root: a re-homable bd block (the registry owns
+/// bd's always-on lines) warns, naming bd and `ddl agents sync`.
+#[test]
+fn instrumentation_foreign_rehomable_block_warns_sync() {
+    let f = inst_fixture();
+    let agents = inst_fixture_agents_md()
+        + "\n<!-- BEGIN BEADS INTEGRATION -->\n- beads notes\n<!-- END BEADS INTEGRATION -->\n";
+    std::fs::write(f.root().join("AGENTS.md"), agents).unwrap();
+    let entries = inst_blocks(f.root());
+    let hit = entries
+        .iter()
+        .find(|e| {
+            e["detail"]
+                .as_str()
+                .is_some_and(|d| d.contains("bd") && d.contains("AGENTS.md"))
+        })
+        .unwrap_or_else(|| panic!("expected a bd re-home finding: {entries:?}"));
+    assert_eq!(hit["level"], json!("warn"));
+    assert!(
+        hit["detail"].as_str().unwrap().contains("ddl agents sync"),
+        "the warning names the re-home command: {hit}"
+    );
+    assert_eq!(hit["fix"], json!("ddl agents sync"));
+}
+
+/// Block kept for lack of an always-on source: a foreign block whose tool
+/// has no registry lines and no guide `always` section is informational
+/// (pass-level), naming the tool and the missing section.
+#[test]
+fn instrumentation_foreign_block_without_always_on_source_is_informational() {
+    let f = inst_fixture();
+    let agents = inst_fixture_agents_md() + "\n<!-- WAI:START -->\n- wai rules\n<!-- WAI:END -->\n";
+    std::fs::write(f.root().join("AGENTS.md"), agents).unwrap();
+    let entries = inst_blocks(f.root());
+    let hit = entries
+        .iter()
+        .find(|e| e["detail"].as_str().is_some_and(|d| d.contains("wai")))
+        .unwrap_or_else(|| panic!("expected a wai informational: {entries:?}"));
+    assert_eq!(hit["level"], json!("pass"));
+    assert!(
+        hit["detail"].as_str().unwrap().contains("always"),
+        "the note names the missing agents-doc always section: {hit}"
+    );
+    assert!(
+        hit.get("fix").is_none(),
+        "informational carries no fix: {hit}"
+    );
+}
+
+/// Artifact-publishing tool is present: `openspec/config.yaml` alone
+/// passes — no managed block or guide required.
+#[test]
+fn instrumentation_artifact_present_passes() {
+    let f = inst_fixture();
+    std::fs::create_dir_all(f.root().join("openspec")).unwrap();
+    std::fs::write(f.root().join("openspec/config.yaml"), "schema: v1\n").unwrap();
+    let entries = inst_blocks(f.root());
+    assert!(
+        entries.iter().all(|e| !e["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("openspec")),
+        "artifact present must not warn: {entries:?}"
+    );
+}
+
+/// A retired block is never demanded: no `OPENSPEC:START` in AGENTS.md
+/// produces no absence warning, on the legacy AND the artifact layout.
+#[test]
+fn instrumentation_retired_block_is_never_demanded() {
+    let f = inst_fixture();
+    std::fs::create_dir_all(f.root().join("openspec")).unwrap();
+    std::fs::write(f.root().join("openspec/project.md"), "# legacy\n").unwrap();
+    let entries = inst_blocks(f.root());
+    assert!(
+        entries.iter().all(|e| !e["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("OPENSPEC")),
+        "legacy layout must not demand the retired block: {entries:?}"
+    );
+    std::fs::remove_file(f.root().join("openspec/project.md")).unwrap();
+    std::fs::write(f.root().join("openspec/config.yaml"), "schema: v1\n").unwrap();
+    let entries = inst_blocks(f.root());
+    assert!(
+        entries.iter().all(|e| !e["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("OPENSPEC")),
+        "artifact layout must not demand the retired block: {entries:?}"
+    );
+}
+
+/// Legacy openspec layout is reported as migration, not failure: the
+/// warning names `openspec update` and the project.md → config.yaml
+/// migration; the fix hint never names `ddl init`.
+#[test]
+fn openspec_legacy_layout_reported_as_migration() {
+    let f = inst_fixture();
+    std::fs::create_dir_all(f.root().join("openspec")).unwrap();
+    std::fs::write(f.root().join("openspec/project.md"), "# legacy\n").unwrap();
+    let entries = inst_blocks(f.root());
+    let hit = entries
+        .iter()
+        .find(|e| e["detail"].as_str().is_some_and(|d| d.contains("legacy")))
+        .unwrap_or_else(|| panic!("expected a legacy-layout warning: {entries:?}"));
+    assert_eq!(hit["level"], json!("warn"));
+    let detail = hit["detail"].as_str().unwrap();
+    assert!(detail.contains("project.md"), "{hit}");
+    assert!(detail.contains("config.yaml"), "{hit}");
+    let fix = hit["fix"].as_str().unwrap();
+    assert!(fix.contains("openspec update"), "{hit}");
+    assert!(!fix.contains("ddl init"), "{hit}");
+}
+
+/// Hybrid openspec layout: the artifact passes and doctor names
+/// `config.yaml` as authoritative with `project.md` as stale input.
+#[test]
+fn openspec_hybrid_layout_names_authoritative_artifact() {
+    let f = inst_fixture();
+    std::fs::create_dir_all(f.root().join("openspec")).unwrap();
+    std::fs::write(f.root().join("openspec/project.md"), "# legacy\n").unwrap();
+    std::fs::write(f.root().join("openspec/config.yaml"), "schema: v1\n").unwrap();
+    let entries = inst_blocks(f.root());
+    let hit = entries
+        .iter()
+        .find(|e| {
+            e["detail"]
+                .as_str()
+                .is_some_and(|d| d.contains("authoritative"))
+        })
+        .unwrap_or_else(|| panic!("expected a hybrid-layout advisory: {entries:?}"));
+    assert!(
+        hit["detail"].as_str().unwrap().contains("project.md"),
+        "{hit}"
+    );
+}
+
+/// Tool not used by this repository: no dir and no pin → no finding;
+/// `.ddl/<tool>/` and a `.ddl/tools.toml` pin DO count as "used".
+#[test]
+fn instrumentation_tool_not_used_emits_no_finding() {
+    let f = inst_fixture();
+    let entries = inst_blocks(f.root());
+    assert!(
+        entries
+            .iter()
+            .all(|e| e["detail"] == json!("no issues found")),
+        "an unscoped repo has no block findings: {entries:?}"
+    );
+    // `.ddl/wai/` scopes wai even without `.wai/`.
+    std::fs::create_dir_all(f.root().join(".ddl/wai")).unwrap();
+    let entries = inst_blocks(f.root());
+    assert!(
+        entries
+            .iter()
+            .any(|e| e["detail"].as_str().is_some_and(|d| d.contains("wai"))),
+        "`.ddl/wai/` counts as used: {entries:?}"
+    );
+    // A `.ddl/tools.toml` pin scopes wai too.
+    std::fs::remove_dir_all(f.root().join(".ddl/wai")).unwrap();
+    std::fs::write(
+        f.root().join(".ddl/tools.toml"),
+        "[tools]\nwai = \"1.0.0\"\n",
+    )
+    .unwrap();
+    let entries = inst_blocks(f.root());
+    assert!(
+        entries
+            .iter()
+            .any(|e| e["detail"].as_str().is_some_and(|d| d.contains("wai"))),
+        "a `.ddl/tools.toml` pin counts as used: {entries:?}"
+    );
+}
+
+/// Tool used but not installed: the artifact state is reported together
+/// with "not installed", and no fix hint requires the missing binary.
+#[test]
+fn instrumentation_tool_used_but_not_installed() {
+    let f = inst_fixture();
+    std::fs::create_dir_all(f.root().join("openspec")).unwrap();
+    std::fs::write(f.root().join("openspec/config.yaml"), "schema: v1\n").unwrap();
+    // Remove the artifact so the scoped-but-missing warning is the one
+    // under test, then hide the binary.
+    std::fs::remove_file(f.root().join("openspec/config.yaml")).unwrap();
+    let mut cmd = Command::cargo_bin("ddl").unwrap();
+    common::clean_git_env(&mut cmd);
+    cmd.current_dir(f.root())
+        .env("PATH", path_without("openspec"))
+        .arg("doctor")
+        .arg("--json")
+        .timeout(CMD_TIMEOUT);
+    let out = cmd.assert().success().get_output().stdout.clone();
+    let envelope: Value = serde_json::from_slice(&out).unwrap();
+    let entries: Vec<Value> = repo_checks(&envelope["data"])
+        .into_iter()
+        .filter(|c| c["check"] == json!("ddl.repo.blocks"))
+        .collect();
+    let hit = entries
+        .iter()
+        .find(|e| e["detail"].as_str().is_some_and(|d| d.contains("openspec")))
+        .unwrap_or_else(|| panic!("expected an openspec finding: {entries:?}"));
+    assert!(
+        hit["detail"].as_str().unwrap().contains("not installed"),
+        "{hit}"
+    );
+    assert!(
+        hit.get("fix").is_none(),
+        "no fix hint may require the missing binary: {hit}"
+    );
+}
+
+/// Doctor warns while a `<tool>.conflict.md` holds more than one variant,
+/// and stays silent once a single variant remains.
+#[test]
+fn conflict_file_with_multiple_variants_warns() {
+    let f = inst_fixture();
+    let agents_dir = f.root().join(".ddl/agents");
+    std::fs::create_dir_all(&agents_dir).unwrap();
+    std::fs::write(
+        agents_dir.join("bd.conflict.md"),
+        "# bd — conflicting block variants\n\nVariants:\n\n## AGENTS.md:3\n\n- one\n\n## CLAUDE.md:7\n\n- two\n",
+    )
+    .unwrap();
+    let entries = inst_blocks(f.root());
+    let hit = entries
+        .iter()
+        .find(|e| e["detail"].as_str().is_some_and(|d| d.contains("conflict")))
+        .unwrap_or_else(|| panic!("expected a conflict warning: {entries:?}"));
+    assert_eq!(hit["level"], json!("warn"));
+    assert!(hit["detail"].as_str().unwrap().contains("bd"), "{hit}");
+    assert_eq!(hit["fix"], json!("ddl agents sync"));
+    // A single remaining variant stops the warning.
+    std::fs::write(
+        agents_dir.join("bd.conflict.md"),
+        "# bd — conflicting block variants\n\nVariants:\n\n## AGENTS.md:3\n\n- one\n",
+    )
+    .unwrap();
+    let entries = inst_blocks(f.root());
+    assert!(
+        entries.iter().all(|e| !e["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("conflict")),
+        "one variant is resolved: {entries:?}"
+    );
+}

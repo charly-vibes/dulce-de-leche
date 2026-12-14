@@ -24,14 +24,14 @@ in a separate commit.
 
 - [x] 3.1 Red/green: `ddl agents sync` command; identical duplicates collapse into one guide; conflicting duplicates stay in place with every variant in `<tool>.conflict.md`; nested `BEADS:START` wrappers move as one unit; no commit is created (*Duplicate identical blocks*, *Conflicting duplicates*, *Re-homing leaves no commit*); verify with a fixture copied from this repository's AGENTS.md and CLAUDE.md
 - [x] 3.2 Red/green: `ddl init` runs `ddl agents sync` after each tool's init; a re-inserted block is re-homed before the cascade ends (*Tool re-inserts its block*, bootstrap *Init re-homes a block the tool wrote*); verify with a fake tool that appends a block in `cargo test --test init_cascade rehome_`
-- [ ] 3.3 Red/green: `CLAUDE.md` reduced to `@AGENTS.md`; unique prose blocks the rewrite and is reported (*CLAUDE.md reduced to import*, *Unique prose protected*); verify with `cargo test --test agent_docs claude_`
+- [x] 3.3 Red/green: `CLAUDE.md` reduced to `@AGENTS.md`; unique prose blocks the rewrite and is reported (*CLAUDE.md reduced to import*, *Unique prose protected*); verify with `cargo test --test agent_docs claude_`
 - [ ] 3.4 Idempotency: `ddl init` and `ddl agents sync` twice on the duplicate-block fixture, second run no diff (config.yaml apply guidance)
 
 ## 4. Doctor
 
-- [ ] 4.1 Red/green: instrumentation check accepts guides, warns on missing guide and on re-homable foreign root blocks naming `ddl agents sync`, reports blocks without an always-on source as informational, honours `.ddl/<tool>/` as "tool used" (health *Block-publishing tool is missing its block*, *Foreign block still in root*, *Block kept for lack of an always-on source*); verify with `cargo test --test doctor_repo_checks instrumentation_`
-- [ ] 4.2 Red/green: doctor warns while a `<tool>.conflict.md` lists more than one variant; verify with `cargo test --test doctor_repo_checks conflict_`
-- [ ] 4.3 Keep the unchanged openspec scenarios green; verify with `cargo test --test doctor_repo_checks openspec_`
+- [x] 4.1 Red/green: instrumentation check accepts guides, warns on missing guide and on re-homable foreign root blocks naming `ddl agents sync`, reports blocks without an always-on source as informational, honours `.ddl/<tool>/` as "tool used" (health *Block-publishing tool is missing its block*, *Foreign block still in root*, *Block kept for lack of an always-on source*); verify with `cargo test --test doctor_repo_checks instrumentation_`
+- [x] 4.2 Red/green: doctor warns while a `<tool>.conflict.md` lists more than one variant; verify with `cargo test --test doctor_repo_checks conflict_`
+- [x] 4.3 Keep the unchanged openspec scenarios green; verify with `cargo test --test doctor_repo_checks openspec_`
 
 ## 5. Upstream, pilot and measurement gate
 

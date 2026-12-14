@@ -12,7 +12,12 @@
 //! relocate-tool-state-into-dot-ddl): the floor is checked against the
 //! environment's locked version, and the phase-1 `LEGACY_CONFIGS` list is
 //! derived from the same data, so the registry stays the one source of
-//! relocation truth.
+//! relocation truth. DDL-5e98.1.4 puts the environment floor beside it —
+//! the same floor-checking vocabulary, one registry, so the declaration
+//! check in `commands::sync` and the shim read the same constant.
+//! DDL-5e98.3.3 makes the shim read `Relocation::EnvOnly` from here: the
+//! registry stays the one source of relocation truth, so the injected
+//! `<TOOL>_DIR` names can never drift from what `ddl migrate` moves.
 
 use serde::{Deserialize, Serialize};
 
@@ -121,6 +126,27 @@ pub enum Relocation {
 /// supporting release when that ships; until then no locked version
 /// meets the floor and every tool keeps its legacy root path.
 const FLOOR_UNRELEASED: &str = "999.0.0";
+
+/// The lowest `ddl` version an environment may pin (spec tool-environments
+/// § Environment Commands Run on the Resolver): the first release that
+/// implements the environment capability — the `.ddl/tools.toml`
+/// declaration, the `tools.lock` schema, the shared store and the
+/// resolver-owned `sync`/`install`/`upgrade`/`gc` commands — so ordinary
+/// ddl commands always understand the lock they read (design D5).
+pub const ENVIRONMENT_FLOOR: &str = "0.13.0";
+
+/// Is `version` below [`ENVIRONMENT_FLOOR`]? A version semver cannot
+/// parse counts as below: an unparseable pin proves nothing about the
+/// binary's capability.
+pub fn below_environment_floor(version: &str) -> bool {
+    match (
+        semver::Version::parse(version),
+        semver::Version::parse(ENVIRONMENT_FLOOR),
+    ) {
+        (Ok(version), Ok(floor)) => version < floor,
+        _ => true,
+    }
+}
 
 /// Tools that are not registry rows and are never relocated, with the
 /// reason `ddl migrate` reports (spec Root Artifact Policy). lefthook is

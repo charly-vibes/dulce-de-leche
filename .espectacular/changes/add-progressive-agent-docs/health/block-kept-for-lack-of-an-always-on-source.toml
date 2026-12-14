@@ -1,0 +1,9 @@
+id = "block-kept-for-lack-of-an-always-on-source"
+description = "a foreign block whose tool has no always-on source is reported informationally, naming the tool and the missing agents-doc always section"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "instrumentation_foreign_block_without_always_on_source_is_informational", timeout_seconds = 120 }]

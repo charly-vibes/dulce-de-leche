@@ -36,6 +36,8 @@ fn cmd_agents_sync(args: &crate::cli::Args) -> Result<()> {
             "conflicted": report.conflicted,
             "captured": report.captured,
             "modified": report.modified,
+            "claudeReduced": report.claude_reduced,
+            "uniqueProseHeadings": report.unique_prose_headings,
         });
         let json_str = output::json_output(
             crate::VERSION,
@@ -48,7 +50,21 @@ fn cmd_agents_sync(args: &crate::cli::Args) -> Result<()> {
         println!("{json_str}");
         return Ok(());
     }
-    if report.rehomed.is_empty() && report.conflicted.is_empty() && report.captured.is_empty() {
+    if report.claude_reduced {
+        println!("  ✓ agents: CLAUDE.md reduced to @AGENTS.md");
+    }
+    for heading in &report.unique_prose_headings {
+        println!(
+            "  ⚠ agents: CLAUDE.md holds prose absent from AGENTS.md ({heading}) — left \
+             unchanged; move the section into AGENTS.md to allow the @AGENTS.md import"
+        );
+    }
+    if report.rehomed.is_empty()
+        && report.conflicted.is_empty()
+        && report.captured.is_empty()
+        && !report.claude_reduced
+        && report.unique_prose_headings.is_empty()
+    {
         println!("  ✓ agents: nothing to re-home");
         return Ok(());
     }

@@ -49,37 +49,18 @@ jobs:
       - name: Install just
         uses: extractions/setup-just@dd310ad5a97d8e7b41793f8ef055398d51ad4de6 # v2.0.0
 
-      - name: Install ecosystem tools (§4 dogfood matrix, pinned)
-        run: |
-          cargo install --locked pretender@0.12.0 wai-cli@2026.11.17 dont-cli@0.2.2 testaruda@0.5.11
-          npm install -g @fission-ai/openspec@2.1.0
+      # §4 dogfood matrix (DDL-5e98.1.12): the committed .ddl/tools.lock is
+      # the install source. Build ddl from source, then a locked sync applies
+      # exactly the locked versions — it refuses drift and puts the shims dir
+      # on GITHUB_PATH. mdbook is not a managed tool and stays a direct pin.
+      - name: Build ddl (the syncer)
+        run: cargo build --release --bin ddl
+      - name: Install ecosystem tools via locked sync (§4, from .ddl/tools.lock)
+        run: target/release/ddl sync --locked
       - name: Install pytest (pinned — python adapter of the DDL-85p test runner)
         run: pip install pytest==9.0.3
-      - name: Install kaya (research record compiler, pinned §4 — DDL-csx.5)
-        run: |
-          tmp=$(mktemp -d)
-          curl -fsSL https://github.com/charly-vibes/kaya/releases/download/v0.4.1/kaya_0.4.1_linux_amd64.tar.gz -o "$tmp/kaya.tgz"
-          # SEC-06: verify the archive against a pinned SHA-256 digest BEFORE
-          # extracting or executing anything from it. Not on crates.io — the
-          # fleet-standard GitHub release channel is the pinned mechanism;
-          # the pin lives in versions.ddl.toml (§4 SSOT, DDL-csx.7).
-          echo "f2d286a8e035a3713a1f2fb6965ffe426e26b5e0c1a28e36ee15d273bf69a565  $tmp/kaya.tgz" | sha256sum -c -
-          tar -xzf "$tmp/kaya.tgz" -C "$tmp" kaya
-          sudo mv "$tmp/kaya" /usr/local/bin/kaya
       - name: Install mdbook (pinned — docs build runs in the record gates, DDL-csx.6)
         run: cargo install --locked mdbook@0.5.2
-      - name: Install bd (beads, pinned §4, checksum-verified)
-        run: |
-          tmp=$(mktemp -d)
-          curl -fsSL https://github.com/gastownhall/beads/releases/download/v1.3.4/beads_1.3.4_linux_amd64.tar.gz -o "$tmp/bd.tgz"
-          # SEC-06: verify the archive against a pinned SHA-256 digest BEFORE
-          # extracting or executing anything from it. A tampered or truncated
-          # download must fail here, not run.
-          echo "175c26904bde3ff9168d2282ff6b56f17b17f60c22fa5acb3dacc9fb3465303a  $tmp/bd.tgz" | sha256sum -c -
-          # extract only the binary — the tarball also ships README/LICENSE/CHANGELOG
-          # which must not clobber the repo checkout
-          tar -xzf "$tmp/bd.tgz" -C "$tmp" bd
-          sudo mv "$tmp/bd" /usr/local/bin/bd
       # §4 dogfood: installed tools must run, not just install
       - name: Smoke dogfooded tools
         env:

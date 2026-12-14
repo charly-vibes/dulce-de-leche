@@ -1,0 +1,9 @@
+id = "block-publishing-tool-is-missing-its-block"
+description = "a used block-publishing tool with neither a .ddl/agents guide nor its block in AGENTS.md warns naming the tool and ddl init; the finding stays a warning"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "instrumentation_missing_block_warns_naming_tool_and_init", timeout_seconds = 120 }]

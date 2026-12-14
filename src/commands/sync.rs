@@ -12,7 +12,11 @@
 //! TOML, schema 1, with the legacy `.ddl/lock.json` entry merged once as
 //! the current target, so two runs on an unchanged declaration leave the
 //! lock byte-identical. The store and install behavior belong to later
-//! slices (DDL-5e98.1.12). Rationale (DDL-5e98.1.11): each served lock is
+//! slices (DDL-5e98.1.12). Rationale (DDL-5e98.1.4, design D5): the `ddl`
+//! entry can never pin a release below the environment floor — an older
+//! locked ddl could not serve this environment's own commands — so sync
+//! rejects such declarations with exit 1 before any write. Rationale
+//! (DDL-5e98.1.11): each served lock is
 //! recorded in `<ddl home>/environments.toml` — canonical path, sorted,
 //! deduplicated, byte-identical on re-record — so `ddl gc` knows which
 //! working trees and branches still need their store entries.
@@ -44,12 +48,13 @@ fn reject(msg: &str, json: bool) -> ! {
 fn validate(
     entries: impl Iterator<Item = (String, String)>,
     renames: &mut Vec<String>,
+    json: bool,
 ) -> ToolsToml {
     let mut tools = Declarations::new();
     for (key, version) in entries {
         let (registry, rename) = match normalize_name(&key) {
             Ok(n) => n,
-            Err(msg) => reject(&msg, true),
+            Err(msg) => reject(&msg, json),
         };
         if let Some(report) = rename
             && !renames.contains(&report)
@@ -57,11 +62,29 @@ fn validate(
             renames.push(report);
         }
         if let Err(msg) = validate_version(registry, &version) {
-            reject(&msg, true);
+            reject(&msg, json);
+        }
+        if registry == "ddl" && crate::platform::below_environment_floor(&version) {
+            floor_reject(&version, json);
         }
         tools.insert(registry.to_string(), version);
     }
     ToolsToml { tools }
+}
+
+/// The floor rejection: names the floor and the upgrade path. Exit 1 —
+/// a capability the running ddl refuses to serve, not a caller-mistake
+/// parse error (which exits 2).
+fn floor_reject(version: &str, json: bool) -> ! {
+    let msg = format!(
+        "ddl = \"{version}\" is below the environment floor ({}): \
+         this repository cannot lock a ddl older than the first \
+         environment-aware release.\nRun `ddl upgrade ddl` to raise the \
+         declaration.",
+        crate::platform::ENVIRONMENT_FLOOR
+    );
+    output::print_error(&msg, json);
+    process::exit(1);
 }
 
 fn report_renames(renames: &[String]) {
@@ -72,15 +95,15 @@ fn report_renames(renames: &[String]) {
 
 /// `ddl sync` (DDL-5e98.1.1 slice): validate `.ddl/tools.toml`, or import
 /// it from `versions.ddl.toml` when absent.
-pub fn cmd_sync(args: &Args) -> Result<()> {
+pub fn cmd_sync(args: &Args, locked: bool) -> Result<()> {
     let json = args.is_json();
     let cwd = std::env::current_dir()?;
     let declaration = cwd.join(DECLARATION);
 
     if declaration.exists() {
-        sync_declaration(&cwd, &declaration, json)
+        sync_declaration(&cwd, &declaration, json, locked)
     } else if cwd.join(LEGACY_PINS).exists() {
-        import_legacy(&cwd, &declaration, json)
+        import_legacy(&cwd, &declaration, json, locked)
     } else {
         println!(
             "No {DECLARATION} and no {LEGACY_PINS} — nothing to sync. Declare tools in {DECLARATION}."
@@ -91,7 +114,7 @@ pub fn cmd_sync(args: &Args) -> Result<()> {
 
 /// Validate the existing declaration and resolve each entry to its exact
 /// release. (Store writes belong to a later slice.)
-fn sync_declaration(cwd: &Path, declaration: &Path, json: bool) -> Result<()> {
+fn sync_declaration(cwd: &Path, declaration: &Path, json: bool, locked: bool) -> Result<()> {
     let _ = cwd;
     let text = std::fs::read_to_string(declaration).map_err(crate::error::DdlError::Io)?;
     let parsed = match ToolsToml::parse(&text) {
@@ -99,14 +122,23 @@ fn sync_declaration(cwd: &Path, declaration: &Path, json: bool) -> Result<()> {
         Err(e) => reject(&format!("cannot parse {DECLARATION}: {e}"), json),
     };
     let mut renames = Vec::new();
-    let tools = validate(parsed.tools.into_iter(), &mut renames);
+    let tools = validate(parsed.tools.into_iter(), &mut renames, json);
     // Write the normalized registry-name keys back (Package names
     // normalized: "ddl writes the registry name").
     if !renames.is_empty() {
+        if locked {
+            reject(
+                &format!(
+                    "{DECLARATION} would be rewritten (registry-name normalization) — \
+                     refusing under --locked; run `ddl sync` to apply"
+                ),
+                json,
+            );
+        }
         std::fs::write(declaration, tools.render()).map_err(crate::error::DdlError::Io)?;
     }
     report_renames(&renames);
-    write_lock(cwd, &tools.tools)?;
+    write_lock(cwd, &tools.tools, locked, json)?;
     for (name, version) in &tools.tools {
         println!("resolved {name} {version}");
     }
@@ -118,10 +150,22 @@ fn sync_declaration(cwd: &Path, declaration: &Path, json: bool) -> Result<()> {
 /// D4): the legacy `.ddl/lock.json` entries merge once as the current
 /// target — an existing lock keeps its per-target entries, so later runs
 /// stay byte-identical even after the legacy file is gone.
-fn write_lock(cwd: &Path, tools: &Declarations) -> Result<()> {
+fn write_lock(cwd: &Path, tools: &Declarations, locked: bool, json: bool) -> Result<()> {
     let legacy = InstallLock::load(&cwd.join(LEGACY_LOCK))?;
     let existing = ToolsLock::load(&cwd.join(LOCK))?;
     let lock = ToolsLock::resolve(tools, &legacy, existing.as_ref());
+    if let Some(current) = &existing
+        && locked
+        && current.render() != lock.render()
+    {
+        reject(
+            &format!(
+                "{LOCK} drifted from the declaration — refusing under --locked; \
+                 run `ddl sync` to apply"
+            ),
+            json,
+        );
+    }
     lock.write(&cwd.join(LOCK))?;
     crate::store::record_environment(&crate::store::ddl_home()?, &cwd.join(LOCK))?;
     println!("wrote {LOCK}");
@@ -132,7 +176,7 @@ fn write_lock(cwd: &Path, tools: &Declarations) -> Result<()> {
 /// `.ddl/lock.json` entries merge as the current target (their verified
 /// version wins where both exist). The legacy file is not read again once
 /// the declaration exists.
-fn import_legacy(cwd: &Path, declaration: &Path, _json: bool) -> Result<()> {
+fn import_legacy(cwd: &Path, declaration: &Path, json: bool, locked: bool) -> Result<()> {
     let pins = parse_fleet_pins(
         &std::fs::read_to_string(cwd.join(LEGACY_PINS)).map_err(crate::error::DdlError::Io)?,
     );
@@ -144,10 +188,10 @@ fn import_legacy(cwd: &Path, declaration: &Path, _json: bool) -> Result<()> {
             None => (name, version),
         });
     let mut renames = Vec::new();
-    let tools = validate(pinned, &mut renames);
+    let tools = validate(pinned, &mut renames, json);
     std::fs::write(declaration, tools.render()).map_err(crate::error::DdlError::Io)?;
     report_renames(&renames);
-    write_lock(cwd, &tools.tools)?;
+    write_lock(cwd, &tools.tools, locked, json)?;
     println!("Imported {LEGACY_PINS} into {DECLARATION}.");
     println!("{LEGACY_PINS} is no longer read now that {DECLARATION} exists.");
     Ok(())

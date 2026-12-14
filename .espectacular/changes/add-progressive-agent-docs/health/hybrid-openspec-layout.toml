@@ -1,0 +1,9 @@
+id = "hybrid-openspec-layout"
+description = "both project.md and config.yaml present: the instrumentation check passes on the artifact and doctor names config.yaml authoritative with project.md stale"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "openspec_hybrid_layout_names_authoritative_artifact", timeout_seconds = 120 }]

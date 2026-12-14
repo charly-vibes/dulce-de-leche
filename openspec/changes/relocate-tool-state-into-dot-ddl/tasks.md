@@ -17,7 +17,7 @@ in a separate commit. Groups 2–4 depend on `add-tool-environments` groups 1–
 
 ## 3. Shim env injection
 
-- [ ] 3.1 Red/green: the shim sets `<TOOL>_DIR` to `.ddl/<tool>/` for env-only tools when unset, and leaves an explicit value alone (*Env-only tool through the shim*, *Explicit env var wins*); verify with `cargo test --test shim_resolution env_inject_`
+- [x] 3.1 Red/green: the shim sets `<TOOL>_DIR` to `.ddl/<tool>/` for env-only tools when unset, and leaves an explicit value alone (*Env-only tool through the shim*, *Explicit env var wins*); verify with `cargo test --test shim_resolution env_inject_`
 
 ## 4. Relocation migration
 

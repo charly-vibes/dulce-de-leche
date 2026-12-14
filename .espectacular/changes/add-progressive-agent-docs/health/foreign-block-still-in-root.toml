@@ -1,0 +1,9 @@
+id = "foreign-block-still-in-root"
+description = "a managed block owned by a tool with an always-on source still in root AGENTS.md warns naming the tool and ddl agents sync; the finding stays a warning"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "instrumentation_foreign_rehomable_block_warns_sync", timeout_seconds = 120 }]

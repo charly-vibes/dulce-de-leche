@@ -1,6 +1,11 @@
 //! Shim resolution end-to-end: a copy of the ddl binary invoked as a tool
 //! name resolves the nearest `.ddl/tools.lock` and execs the store entry
-//! (DDL-5e98.1.3, spec tool-environments § Shim Resolution).
+//! (DDL-5e98.1.3, spec tool-environments § Shim Resolution). The
+//! `resolver_commands_` tests pin the env commands running on the
+//! resolver's own ddl with the floor check (DDL-5e98.1.4, § Environment
+//! Commands Run on the Resolver); the `env_inject_` tests pin the shim's
+//! `<TOOL>_DIR` injection for env-only tools (DDL-5e98.3.3, spec dot-ddl
+//! § Native Relocation).
 //!
 //! Fixtures poison PATH with a fake `bd` that would answer if the shim
 //! consulted the global environment; every assertion that a run "used the
@@ -56,20 +61,56 @@ fn fixture() -> Fixture {
     fs::create_dir_all(&home).unwrap();
     fs::create_dir_all(&poison_dir).unwrap();
     write_sh(&poison_dir, "bd", "echo PATH-POISON; exit 3");
+    write_sh(&poison_dir, "wai", "echo PATH-POISON; exit 3");
     Fixture { home, poison_dir }
 }
 
-fn install_store_entry(home: &Path, version: &str, marker: &str, exit_code: u8) {
+fn install_store_entry(home: &Path, tool: &str, version: &str, marker: &str, exit_code: u8) {
     let entry = dulce_de_leche::store::entry_path(
         &dulce_de_leche::store::store_root(home),
-        "bd",
+        tool,
         version,
         &target_key(),
     );
     let bin = entry.join("bin");
     fs::create_dir_all(&bin).unwrap();
-    write_sh(&bin, "bd", &format!("echo {marker}; exit {exit_code}"));
+    write_sh(&bin, tool, &format!("echo {marker}; exit {exit_code}"));
     fs::write(entry.join("identity.json"), "{}").unwrap();
+}
+
+fn write_declaration(dir: &Path, body: &str) {
+    let ddl = dir.join(".ddl");
+    fs::create_dir_all(&ddl).unwrap();
+    fs::write(ddl.join("tools.toml"), body).unwrap();
+}
+
+/// The environment floor (platform registry): the first release whose ddl
+/// understands the environment files, and the lowest `ddl` version a
+/// declaration may pin.
+fn floor() -> &'static str {
+    dulce_de_leche::platform::ENVIRONMENT_FLOOR
+}
+
+/// A repository directory under the fixture root.
+fn repo_dir(fx: &Fixture) -> PathBuf {
+    fx.home.parent().unwrap().join("repo")
+}
+
+/// A copy of the ddl binary named `name` — the shim under test.
+fn shim_copy(fx: &Fixture, name: &str) -> PathBuf {
+    let shim_dir = fx.home.parent().unwrap().join("shims");
+    fs::create_dir_all(&shim_dir).unwrap();
+    let shim = shim_dir.join(name);
+    fs::copy(env!("CARGO_BIN_EXE_ddl"), &shim).unwrap();
+    shim
+}
+
+fn out_text(out: &std::process::Output) -> String {
+    format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    )
 }
 
 fn write_lock(dir: &Path, body: &str) {
@@ -83,26 +124,43 @@ fn lock_for(version: &str) -> String {
 }
 
 /// Run a copy of the ddl binary named `bd` in `cwd` with the poisoned PATH.
+/// The relocation env vars are removed so a test only sees what the shim
+/// itself injects.
 fn run_shim(shim: &Path, cwd: &Path, fx: &Fixture, args: &[&str]) -> std::process::Output {
     let mut cmd = Command::new(shim);
     cmd.current_dir(cwd)
         .env("DDL_HOME", &fx.home)
         .env("PATH", &fx.poison_dir)
+        .env_remove("BEADS_DIR")
+        .env_remove("DONT_DIR")
         .args(args);
-    cmd.output().expect("spawn shim")
+    spawn_output(cmd)
+}
+
+/// Spawn and wait, retrying the Linux `ETXTBSY` race between the fixture
+/// copy and the first `execve` (the freshly written shim is momentarily
+/// still open for write on some filesystems).
+fn spawn_output(mut cmd: Command) -> std::process::Output {
+    let mut attempts = 0;
+    loop {
+        match cmd.output() {
+            Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy && attempts < 50 => {
+                attempts += 1;
+                std::thread::sleep(std::time::Duration::from_millis(2));
+            }
+            other => return other.expect("spawn shim"),
+        }
+    }
 }
 
 #[test]
 fn resolve_repository_lock_selects_the_version() {
     let fx = fixture();
-    install_store_entry(&fx.home, "1.3.4", "bd-1.3.4-ready", 7);
-    let repo = fx.home.parent().unwrap().join("repo");
+    install_store_entry(&fx.home, "bd", "1.3.4", "bd-1.3.4-ready", 7);
+    let repo = repo_dir(&fx);
     write_lock(&repo, &lock_for("1.3.4"));
 
-    let shim_dir = fx.home.parent().unwrap().join("shims");
-    fs::create_dir_all(&shim_dir).unwrap();
-    let shim = shim_dir.join("bd");
-    fs::copy(env!("CARGO_BIN_EXE_ddl"), &shim).unwrap();
+    let shim = shim_copy(&fx, "bd");
 
     let out = run_shim(&shim, &repo, &fx, &["ready"]);
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -114,17 +172,14 @@ fn resolve_repository_lock_selects_the_version() {
 #[test]
 fn resolve_nested_repository_wins() {
     let fx = fixture();
-    install_store_entry(&fx.home, "1.0.0", "bd-1.0.0-outer", 0);
-    install_store_entry(&fx.home, "1.3.4", "bd-1.3.4-inner", 0);
+    install_store_entry(&fx.home, "bd", "1.0.0", "bd-1.0.0-outer", 0);
+    install_store_entry(&fx.home, "bd", "1.3.4", "bd-1.3.4-inner", 0);
     let outer = fx.home.parent().unwrap().join("outer");
     write_lock(&outer, &lock_for("1.0.0"));
     let inner = outer.join("nested");
     write_lock(&inner, &lock_for("1.3.4"));
 
-    let shim_dir = fx.home.parent().unwrap().join("shims");
-    fs::create_dir_all(&shim_dir).unwrap();
-    let shim = shim_dir.join("bd");
-    fs::copy(env!("CARGO_BIN_EXE_ddl"), &shim).unwrap();
+    let shim = shim_copy(&fx, "bd");
 
     let out = run_shim(&shim, &inner, &fx, &[]);
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -135,20 +190,13 @@ fn resolve_nested_repository_wins() {
 #[test]
 fn missing_locked_version_not_in_store() {
     let fx = fixture();
-    let repo = fx.home.parent().unwrap().join("repo");
+    let repo = repo_dir(&fx);
     write_lock(&repo, &lock_for("9.9.9"));
 
-    let shim_dir = fx.home.parent().unwrap().join("shims");
-    fs::create_dir_all(&shim_dir).unwrap();
-    let shim = shim_dir.join("bd");
-    fs::copy(env!("CARGO_BIN_EXE_ddl"), &shim).unwrap();
+    let shim = shim_copy(&fx, "bd");
 
     let out = run_shim(&shim, &repo, &fx, &["ready"]);
-    let text = format!(
-        "{}{}",
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
-    );
+    let text = out_text(&out);
     assert_eq!(out.status.code(), Some(127), "text: {text}");
     assert!(text.contains("bd") && text.contains("9.9.9") && text.contains("ddl sync"));
     assert!(!text.contains("PATH-POISON"));
@@ -157,22 +205,207 @@ fn missing_locked_version_not_in_store() {
 #[test]
 fn missing_tool_not_in_repository_lock() {
     let fx = fixture();
-    install_store_entry(&fx.home, "1.3.4", "bd-1.3.4-ready", 0);
-    let repo = fx.home.parent().unwrap().join("repo");
+    install_store_entry(&fx.home, "bd", "1.3.4", "bd-1.3.4-ready", 0);
+    let repo = repo_dir(&fx);
     write_lock(&repo, "schema = 1\n\n[tools.other]\nversion = \"1.0.0\"\n");
 
-    let shim_dir = fx.home.parent().unwrap().join("shims");
-    fs::create_dir_all(&shim_dir).unwrap();
-    let shim = shim_dir.join("bd");
-    fs::copy(env!("CARGO_BIN_EXE_ddl"), &shim).unwrap();
+    let shim = shim_copy(&fx, "bd");
 
     let out = run_shim(&shim, &repo, &fx, &["ready"]);
-    let text = format!(
-        "{}{}",
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
-    );
+    let text = out_text(&out);
     assert_eq!(out.status.code(), Some(127), "text: {text}");
     assert!(text.contains("ddl install bd"), "text: {text}");
     assert!(!text.contains("PATH-POISON"));
+}
+
+/// The version the fleet pins lock for `tool` — the global default
+/// environment is seeded from the pins, so this is the version the shim
+/// resolves outside any repository.
+fn pin_version(tool: &str) -> String {
+    dulce_de_leche::fleet_pins::embedded_pins()
+        .into_iter()
+        .find(|(name, _)| name == tool)
+        .map(|(_, version)| version)
+        .unwrap_or_else(|| panic!("no fleet pin for {tool}"))
+}
+
+/// The global default environment's lock under the fixture home.
+fn global_lock_path(fx: &Fixture) -> PathBuf {
+    dulce_de_leche::store::global_lock_path(&fx.home)
+}
+
+/// A stale lock that pins the environment floor, for the env-command
+/// fixtures whose declaration raises the lock to the floor.
+fn stale_lock_for(version: &str) -> String {
+    format!("schema = 1\n\n[tools.ddl]\nversion = \"{version}\"\n")
+}
+
+/// Scenario: Older ddl locked (spec tool-environments § Environment
+/// Commands Run on the Resolver): a copy of the resolver invoked as `ddl`
+/// performs the sync itself — the store binary the stale lock pins would
+/// answer if it were executed, so its marker must never appear.
+#[test]
+fn resolver_commands_older_ddl_locked() {
+    let fx = fixture();
+    install_store_entry(&fx.home, "ddl", "0.7.0", "LOCKED-DDL-0.7.0", 9);
+    let repo = repo_dir(&fx);
+    let floor = floor();
+    write_declaration(&repo, &format!("[tools]\nddl = \"{floor}\"\n"));
+    write_lock(&repo, &stale_lock_for("0.7.0"));
+
+    let shim = shim_copy(&fx, "ddl");
+
+    let out = run_shim(&shim, &repo, &fx, &["sync"]);
+    let text = out_text(&out);
+    assert_eq!(out.status.code(), Some(0), "text: {text}");
+    assert!(
+        text.contains(&format!("resolved ddl {floor}")),
+        "the resolver's ddl must perform the sync, got: {text}"
+    );
+    assert!(
+        !text.contains("LOCKED-DDL-0.7.0"),
+        "the locked ddl must not be executed, got: {text}"
+    );
+    let lock = fs::read_to_string(repo.join(".ddl/tools.lock")).unwrap();
+    assert!(
+        lock.contains(&format!("version = \"{floor}\"")),
+        "sync must raise the stale lock to the declaration, got: {lock}"
+    );
+}
+
+/// Scenario: ddl below the environment floor (spec tool-environments §
+/// Environment Commands Run on the Resolver): `ddl sync` exits 1 without
+/// writing the lock, naming the floor and `ddl upgrade ddl`.
+#[test]
+fn resolver_commands_ddl_below_the_environment_floor() {
+    let fx = fixture();
+    let repo = repo_dir(&fx);
+    write_declaration(&repo, "[tools]\nddl = \"0.7.0\"\n");
+    let stale = stale_lock_for("0.7.0");
+    write_lock(&repo, &stale);
+
+    let shim = shim_copy(&fx, "ddl");
+
+    let out = run_shim(&shim, &repo, &fx, &["sync"]);
+    let text = out_text(&out);
+    assert_eq!(out.status.code(), Some(1), "text: {text}");
+    assert!(
+        text.contains(floor()) && text.contains("ddl upgrade ddl"),
+        "rejection must name the floor and the upgrade path, got: {text}"
+    );
+    let lock = fs::read_to_string(repo.join(".ddl/tools.lock")).unwrap();
+    assert_eq!(lock, stale, "the lock must not be written");
+}
+
+/// Scenario: Outside any repository (spec tool-environments § Global
+/// Default Environment): with no `.ddl/tools.lock` in any ancestor, the
+/// shim resolves through the global default environment — seeded on first
+/// use from the fleet pins — and never touches PATH.
+#[test]
+fn global_outside_any_repository() {
+    let fx = fixture();
+    let version = pin_version("wai");
+    install_store_entry(&fx.home, "wai", &version, "wai-global-status", 5);
+    let outside = fx.home.parent().unwrap().to_path_buf();
+
+    let shim = shim_copy(&fx, "wai");
+
+    let out = run_shim(&shim, &outside, &fx, &["status"]);
+    let text = out_text(&out);
+    assert_eq!(out.status.code(), Some(5), "text: {text}");
+    assert!(
+        text.contains("wai-global-status"),
+        "the globally locked wai must execute, got: {text}"
+    );
+    assert!(!text.contains("PATH-POISON"));
+    let lock = fs::read_to_string(global_lock_path(&fx)).unwrap();
+    assert!(
+        lock.contains("[tools.wai]") && lock.contains(&format!("version = \"{version}\"")),
+        "the first call must seed the global lock from the fleet pins, got: {lock}"
+    );
+}
+
+/// Scenario: Tool absent everywhere (spec tool-environments § Global
+/// Default Environment): no repository lock applies and the global default
+/// environment does not list the tool — exit 127 suggesting `ddl install
+/// --global`, never the next binary on PATH.
+#[test]
+fn global_tool_absent_everywhere() {
+    let fx = fixture();
+    fs::write(
+        global_lock_path(&fx),
+        "schema = 1\n\n[tools.other]\nversion = \"1.0.0\"\n",
+    )
+    .unwrap();
+    let outside = fx.home.parent().unwrap().to_path_buf();
+
+    let shim = shim_copy(&fx, "bd");
+
+    let out = run_shim(&shim, &outside, &fx, &["ready"]);
+    let text = out_text(&out);
+    assert_eq!(out.status.code(), Some(127), "text: {text}");
+    assert!(
+        text.contains("ddl install --global bd"),
+        "remediation must suggest the global install, got: {text}"
+    );
+    assert!(!text.contains("PATH-POISON"));
+}
+
+/// A repository lock pinning `bd`, plus a store binary that reports the
+/// `BEADS_DIR` it was invoked with.
+fn bd_env_fixture(fx: &Fixture) -> PathBuf {
+    install_store_entry(&fx.home, "bd", "1.3.4", "BEADS_DIR=$BEADS_DIR", 6);
+    let repo = repo_dir(fx);
+    write_lock(&repo, &lock_for("1.3.4"));
+    repo.canonicalize().unwrap()
+}
+
+/// Scenario: Env-only tool through the shim (spec dot-ddl § Native
+/// Relocation): with `.ddl/beads/` present and `BEADS_DIR` unset, the shim
+/// executes bd with `BEADS_DIR` set to the absolute `.ddl/beads/` path.
+#[test]
+fn env_inject_env_only_tool_through_the_shim() {
+    let fx = fixture();
+    let repo = bd_env_fixture(&fx);
+    fs::create_dir_all(repo.join(".ddl/beads")).unwrap();
+
+    let shim = shim_copy(&fx, "bd");
+
+    let out = run_shim(&shim, &repo, &fx, &["ready"]);
+    let text = out_text(&out);
+    assert_eq!(out.status.code(), Some(6), "text: {text}");
+    let expected = repo.join(".ddl/beads");
+    assert!(
+        text.contains(&format!("BEADS_DIR={}", expected.display())),
+        "the shim must inject the absolute .ddl/beads path, got: {text}"
+    );
+    assert!(!text.contains("PATH-POISON"));
+}
+
+/// Scenario: Explicit env var wins (spec dot-ddl § Native Relocation):
+/// `BEADS_DIR` already set is passed through untouched, even though
+/// `.ddl/beads/` exists.
+#[test]
+fn env_inject_explicit_env_var_wins() {
+    let fx = fixture();
+    let repo = bd_env_fixture(&fx);
+    fs::create_dir_all(repo.join(".ddl/beads")).unwrap();
+
+    let shim = shim_copy(&fx, "bd");
+
+    let mut cmd = Command::new(&shim);
+    cmd.current_dir(&repo)
+        .env("DDL_HOME", &fx.home)
+        .env("PATH", &fx.poison_dir)
+        .env("BEADS_DIR", "/explicit/custom")
+        .args(["ready"]);
+    let out = spawn_output(cmd);
+
+    let text = out_text(&out);
+    assert_eq!(out.status.code(), Some(6), "text: {text}");
+    assert!(
+        text.contains("BEADS_DIR=/explicit/custom"),
+        "an explicit BEADS_DIR must win untouched, got: {text}"
+    );
+    assert!(!text.contains(".ddl/beads"), "got: {text}");
 }

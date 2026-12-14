@@ -19,6 +19,12 @@
 //!   reports below-floor tools informationally, and FAILS on the D5
 //!   corruption hazards — tracked state at both locations, machine-local
 //!   state left behind, and a hooksPath the relocation commit orphaned
+//! - add-tool-environments (DDL-5e98.1.10): the `ddl.repo.env` check verifies
+//!   the nearest environment is executable as locked — store presence and
+//!   digests, `Unverified-build` listings, local-checkout installs, and the
+//!   fleet-lockstep divergence (offline pins: cache → embedded); the
+//!   ddl-ignore check extends to the environment files before their first
+//!   commit
 //!
 //! Rationale: (DDL-ehu) agent instrumentation is verified against what each
 //! tool itself publishes — a managed `AGENTS.md` block or a published
@@ -27,9 +33,17 @@
 //! (DDL-5e98.3.6) relocation truth comes from the one registry
 //! ([`crate::platform::tool::Relocation`]) — legacy state dirs, floors, and
 //! the `ddl migrate --local` fix all derive from it, never a second table.
+//! (DDL-5e98.1.10) environment truth comes from the committed lock plus the
+//! machine's store; doctor never installs and never fetches — it only
+//! compares what the lock names against what exists.
+//! (DDL-5e98.2.6) instrumentation truth spans guides and root blocks: a
+//! `.ddl/agents/<tool>.md` guide satisfies a block tool's requirement, a
+//! foreign root block warns or reports informationally by its always-on
+//! sources, a multi-variant conflict file warns, and `.ddl/<tool>/` plus
+//! `.ddl/tools.toml` scope a tool as used.
 
 use super::*;
-use crate::dot_ddl::{DdlConfig, EnvSignal, ToolsLock};
+use crate::dot_ddl::{DdlConfig, EnvSignal, ToolsLock, ToolsToml};
 use crate::gates::{
     BeadRecord, CLOSED, FIELD_FOUND_BY, FOUND_BY_VALUES, ISSUES_JSONL, extract_citations,
     is_default_or_vague, parse_issues,
@@ -50,8 +64,6 @@ enum Instrumentation {
     Block {
         start: &'static str,
         end: &'static str,
-        /// Command that writes the block; doubles as the fix hint.
-        writer: &'static str,
     },
     /// The tool publishes a file; that file's presence is the signal.
     Artifact {
@@ -73,6 +85,10 @@ struct InstrumentationEntry {
     dir: Option<&'static str>,
     /// `versions.ddl.toml` `[tools]` key that also scopes the check.
     pin: Option<&'static str>,
+    /// The tool's own directory under `.ddl/` — its presence scopes the
+    /// check exactly like the legacy dir (health § Repository
+    /// Instrumentation Check, DDL-5e98.2.6).
+    ddl_dir: Option<&'static str>,
     published: Instrumentation,
 }
 
@@ -83,30 +99,32 @@ const INSTRUMENTATION: &[InstrumentationEntry] = &[
         tool: "ddl",
         dir: None,
         pin: None,
+        ddl_dir: None,
         published: Instrumentation::Block {
             start: crate::DDL_AGENTS_MARKER,
             end: "<!-- DDL:END -->",
-            writer: "ddl init",
         },
     },
     InstrumentationEntry {
         tool: "wai",
         dir: Some(".wai"),
         pin: Some("wai"),
+        ddl_dir: Some("wai"),
         published: Instrumentation::Block {
             start: "<!-- WAI:START -->",
             end: "<!-- WAI:END -->",
-            writer: "wai init",
         },
     },
+    // The registry tool name, not the display name: the guide and conflict
+    // files under `.ddl/agents/` are keyed on it (`bd.conflict.md`).
     InstrumentationEntry {
-        tool: "beads",
+        tool: "bd",
         dir: Some(".beads"),
         pin: Some("bd"),
+        ddl_dir: Some("beads"),
         published: Instrumentation::Block {
             start: "BEGIN BEADS INTEGRATION",
             end: "END BEADS INTEGRATION",
-            writer: "bd init --non-interactive",
         },
     },
     // openspec 1.0.0 ("The OPSX Release", PR #578) stopped writing `AGENTS.md`
@@ -116,6 +134,7 @@ const INSTRUMENTATION: &[InstrumentationEntry] = &[
         tool: "openspec",
         dir: Some("openspec"),
         pin: Some("openspec"),
+        ddl_dir: Some("openspec"),
         published: Instrumentation::Artifact {
             path: "openspec/config.yaml",
             legacy: Some((
@@ -133,10 +152,11 @@ impl InstrumentationEntry {
     /// without pinning it, and a repo can pin a tool it has not initialized
     /// yet (the artifact check then reports the missing artifact).
     fn is_scoped(&self, root: &Path, pins: &[String]) -> bool {
-        match (self.dir, self.pin) {
-            (None, None) => true,
-            (dir, pin) => {
+        match (self.dir, self.pin, self.ddl_dir) {
+            (None, None, None) => true,
+            (dir, pin, ddl_dir) => {
                 dir.is_some_and(|d| root.join(d).exists())
+                    || ddl_dir.is_some_and(|d| root.join(".ddl").join(d).exists())
                     || pin.is_some_and(|key| pins.iter().any(|p| p == key))
             }
         }
@@ -150,14 +170,27 @@ impl InstrumentationEntry {
 /// `[tools]` keys from the repo's own `versions.ddl.toml`, if committed.
 /// Unreadable or missing pins scope nothing — the dir check still applies.
 fn repo_pins(root: &Path) -> Vec<String> {
-    std::fs::read_to_string(root.join("versions.ddl.toml"))
+    let mut pins: Vec<String> = std::fs::read_to_string(root.join("versions.ddl.toml"))
         .map(|text| {
             crate::manifest::parse_fleet_pins(&text)
                 .into_iter()
                 .map(|(name, _)| name)
                 .collect()
         })
-        .unwrap_or_default()
+        .unwrap_or_default();
+    // The declared environment pins too (health § Repository
+    // Instrumentation Check): `.ddl/tools.toml` keys are already registry
+    // names, so they match the entries' `pin` keys directly.
+    if let Ok(text) = std::fs::read_to_string(root.join(".ddl/tools.toml"))
+        && let Ok(parsed) = ToolsToml::parse(&text)
+    {
+        for name in parsed.tools.keys() {
+            if !pins.contains(name) {
+                pins.push(name.clone());
+            }
+        }
+    }
+    pins
 }
 
 /// Check the repo's lefthook gates wiring (DDL-6zn.5).
@@ -193,11 +226,17 @@ impl DoctorCheck for RepoGatesCheck {
     }
 }
 
-/// Check the repo's agent instrumentation (DDL-6zn.5, DDL-ehu).
+/// Check the repo's agent instrumentation (DDL-6zn.5, DDL-ehu,
+/// DDL-5e98.2.6).
 ///
-/// Each scoped tool must publish what it owns: a managed `AGENTS.md` block for
-/// block writers, a file for artifact writers. A layout the writer replaced is
-/// reported as migration, not as a missing requirement.
+/// Each scoped tool must publish what it owns: a managed `AGENTS.md` block
+/// or a `.ddl/agents/<tool>.md` guide for block writers, a file for
+/// artifact writers. A layout the writer replaced is reported as
+/// migration, not as a missing requirement. A foreign managed block still
+/// in root `AGENTS.md` warns while `ddl agents sync` can re-home it (the
+/// tool has an always-on source) and reports informationally otherwise; a
+/// `<tool>.conflict.md` holding more than one variant warns until a human
+/// keeps one.
 pub struct RepoAgentBlocksCheck;
 
 impl DoctorCheck for RepoAgentBlocksCheck {
@@ -234,6 +273,7 @@ impl DoctorCheck for RepoAgentBlocksCheck {
             .filter(|entry| entry.is_block())
             .map(|entry| entry.tool)
             .collect();
+        problems.extend(conflict_findings(&root));
 
         match agents.as_deref() {
             // No AGENTS.md: only a scoped block-publishing tool has a claim on
@@ -252,17 +292,29 @@ impl DoctorCheck for RepoAgentBlocksCheck {
             }
             Some(text) => {
                 for entry in scoped.iter().filter(|entry| entry.is_block()) {
-                    let Instrumentation::Block { start, end, writer } = entry.published else {
+                    let Instrumentation::Block { start, end, .. } = entry.published else {
                         continue;
                     };
-                    if !text.contains(start) || !text.contains(end) {
+                    // A guide under `.ddl/agents/` is the block's accepted
+                    // replacement (health § Repository Instrumentation
+                    // Check): `ddl agents sync` re-homes the block into it.
+                    let guide = guide_path(&root, entry.tool);
+                    if !guide.exists() && (!text.contains(start) || !text.contains(end)) {
                         problems.push(LintResult::with_fix(
-                            format!("AGENTS.md missing managed block for {}", entry.tool),
+                            format!(
+                                "AGENTS.md missing managed block for {} — neither \
+                                 the block nor a .ddl/agents/{}.md guide is present",
+                                entry.tool, entry.tool
+                            ),
+                            // `ddl init` runs each tool's init and then
+                            // `ddl agents sync` — it can always produce the
+                            // missing block or guide.
                             Severity::Warning,
-                            writer,
+                            "ddl init",
                         ));
                     }
                 }
+                problems.extend(foreign_block_findings(&root, text));
                 if let Some(finding) = retired_openspec_block_finding(text, openspec_installed) {
                     problems.push(finding);
                 }
@@ -283,6 +335,90 @@ impl DoctorCheck for RepoAgentBlocksCheck {
 
         Ok(problems)
     }
+}
+
+/// `.ddl/agents/<tool>.md` for `tool`.
+fn guide_path(root: &Path, tool: &str) -> std::path::PathBuf {
+    root.join(".ddl").join("agents").join(format!("{tool}.md"))
+}
+
+/// Whether the tool's guide carries a complete `<!-- always -->` section —
+/// one of the two always-on sources (spec § Always-On Sources).
+fn guide_has_always(path: &Path) -> bool {
+    std::fs::read_to_string(path).is_ok_and(|text| {
+        text.contains(crate::agent_docs::ALWAYS_SECTION_START_MARKER)
+            && text.contains(crate::agent_docs::ALWAYS_SECTION_END_MARKER)
+    })
+}
+
+/// Findings for the foreign managed blocks still sitting in root
+/// `AGENTS.md` (DDL-5e98.2.6, health § Foreign block still in root / §
+/// Block kept for lack of an always-on source). A block whose tool has an
+/// always-on source — registry lines or the guide's `always` section — is
+/// re-homable, so it warns naming `ddl agents sync`; without one the block
+/// is all the tool has, so it reports informationally naming the missing
+/// `agents-doc` section. ddl's own spans are not foreign.
+fn foreign_block_findings(root: &Path, text: &str) -> Vec<LintResult> {
+    crate::agent_docs::scan_root_blocks("AGENTS.md", text)
+        .iter()
+        .map(|block| {
+            let rehomable = guide_has_always(&guide_path(root, block.tool))
+                || crate::platform::find_tool(block.tool)
+                    .is_some_and(|tool| !tool.always.trim().is_empty());
+            if rehomable {
+                LintResult::with_fix(
+                    format!(
+                        "{} managed block still in AGENTS.md (line {}) — re-home \
+                         it into .ddl/agents/{}.md with `ddl agents sync`",
+                        block.tool, block.line, block.tool
+                    ),
+                    Severity::Warning,
+                    "ddl agents sync",
+                )
+            } else {
+                LintResult::new(
+                    format!(
+                        "{} block stays in AGENTS.md (line {}): no always-on \
+                         source to re-home it into — give the tool an \
+                         `agents-doc` `always` section",
+                        block.tool, block.line
+                    ),
+                    Severity::Advisory,
+                )
+            }
+        })
+        .collect()
+}
+
+/// Findings for the `<tool>.conflict.md` files under `.ddl/agents/`
+/// (DDL-5e98.2.6, ticket 4.2): sync writes one per tool with conflicting
+/// duplicates and clears resolved ones, so a file holding more than one
+/// variant means a human must keep one — warn until then.
+fn conflict_findings(root: &Path) -> Vec<LintResult> {
+    let dir = root.join(".ddl").join("agents");
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return vec![];
+    };
+    entries
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name();
+            let stem = name.to_string_lossy();
+            let stem = stem.strip_suffix(".conflict.md")?;
+            let text = std::fs::read_to_string(entry.path()).ok()?;
+            let variants = text.lines().filter(|l| l.starts_with("## ")).count();
+            (variants > 1).then(|| {
+                LintResult::with_fix(
+                    format!(
+                        "{stem} conflict file holds {variants} differing block \
+                         variants — keep one, then re-run `ddl agents sync`"
+                    ),
+                    Severity::Warning,
+                    "ddl agents sync",
+                )
+            })
+        })
+        .collect()
 }
 
 /// DDL-9kz.1: the session-close protocol span in AGENTS.md is ddl-owned.
@@ -438,11 +574,29 @@ impl DoctorCheck for RepoDdlIgnoreCheck {
             .env_remove("GIT_INDEX_FILE")
             .output()
             .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
-        if !tracked.status.success() || tracked.stdout.is_empty() {
+        // The environment files are committed repository files (dot-ddl §
+        // Environment Files, DDL-5e98.1.10): probe them even before their
+        // first commit, when a rule would already hide them from fresh
+        // clones.
+        let env_files = [".ddl/tools.toml", ".ddl/tools.lock"];
+        let mut paths: Vec<String> = if tracked.status.success() {
+            String::from_utf8_lossy(&tracked.stdout)
+                .lines()
+                .map(str::to_string)
+                .collect()
+        } else {
+            vec![]
+        };
+        for file in env_files {
+            if root.join(file).exists() && !paths.iter().any(|p| p == file) {
+                paths.push(file.to_string());
+            }
+        }
+        if paths.is_empty() {
             return Ok(vec![]);
         }
         let mut findings = Vec::new();
-        for path in String::from_utf8_lossy(&tracked.stdout).lines() {
+        for path in &paths {
             let matched = std::process::Command::new("git")
                 // `--no-index`: check-ignore skips tracked paths by
                 // default, and the paths probed here ARE tracked — the
@@ -471,7 +625,7 @@ impl DoctorCheck for RepoDdlIgnoreCheck {
             };
             findings.push(LintResult::with_fix(
                 format!(
-                    "ignore rule `{pattern}` in {source} hides committed {path} — tracked .ddl/ state must stay addable"
+                    "ignore rule `{pattern}` in {source} hides {path} — committed .ddl/ state must stay addable"
                 ),
                 Severity::Error,
                 format!("remove `{pattern}` from {source} — machine-local ignores belong in .ddl/.gitignore"),
@@ -479,6 +633,234 @@ impl DoctorCheck for RepoDdlIgnoreCheck {
         }
         Ok(findings)
     }
+}
+
+/// The environment check (DDL-5e98.1.10, health § Environment Check,
+/// version-management § Fleet Lockstep Policy): the nearest environment must
+/// be executable as locked. A repo without `.ddl/tools.lock` has no
+/// environment to verify — no findings.
+pub struct RepoEnvCheck;
+
+impl DoctorCheck for RepoEnvCheck {
+    fn name(&self) -> &'static str {
+        "ddl.repo.env"
+    }
+    fn description(&self) -> &'static str {
+        "Check the environment is executable as locked"
+    }
+    fn run(
+        &self,
+        repo_root: &Path,
+    ) -> std::result::Result<Vec<LintResult>, Box<dyn std::error::Error>> {
+        let Some(root) = find_git_root(repo_root) else {
+            return Ok(vec![]);
+        };
+        let Some(lock) = ToolsLock::load(&root.join(".ddl").join("tools.lock"))
+            .ok()
+            .flatten()
+        else {
+            return Ok(vec![]);
+        };
+        let Ok(home) = crate::store::ddl_home() else {
+            return Ok(vec![]);
+        };
+        let store = crate::store::store_root(&home);
+        let mut findings = Vec::new();
+
+        // Store presence and digest verification for this machine's target:
+        // a locked version absent from the store fails (health *Lock entry
+        // missing from store*); an installed cargo/npm entry carries no
+        // cross-machine digest and is listed as `Unverified-build` without
+        // failing (*Clean environment*).
+        let target_key = crate::store::current_target_key();
+        for (tool, entry) in &lock.tools {
+            let Some(target_key) = target_key.as_deref() else {
+                break;
+            };
+            let Some(target_entry) = entry.targets.get(target_key) else {
+                continue;
+            };
+            let entry_path = crate::store::entry_path(&store, tool, &entry.version, target_key);
+            if !crate::store::entry_installed(&entry_path) {
+                findings.push(LintResult::with_fix(
+                    format!(
+                        "{tool} {} is locked but missing from the store ({}) — this environment cannot run it as locked",
+                        entry.version,
+                        entry_path.display()
+                    ),
+                    Severity::Error,
+                    "ddl sync",
+                ));
+                continue;
+            }
+            let identity = read_store_identity(&entry_path);
+            let verified = identity.as_ref().and_then(|i| i.sha256.as_deref());
+            match (target_entry.sha256.as_deref(), verified) {
+                (Some(expected), Some(actual)) if !expected.eq_ignore_ascii_case(actual) => {
+                    findings.push(LintResult::with_fix(
+                        format!(
+                            "{tool} {} is stored with a digest that does not match the lock — \
+                             the entry was not installed from the locked artifact",
+                            entry.version
+                        ),
+                        Severity::Error,
+                        "ddl sync",
+                    ));
+                }
+                (_, None) => findings.push(LintResult::new(
+                    format!(
+                        "{tool} {} is installed as {} (a cargo/npm build carries no \
+                         cross-machine sha256)",
+                        entry.version,
+                        crate::store::UNVERIFIED_BUILD
+                    ),
+                    Severity::Advisory,
+                )),
+                _ => {}
+            }
+        }
+
+        // Local-checkout installs (health *Local-checkout install detected*):
+        // an agent that ran `cargo install --path` shadows the locked version
+        // with whatever the checkout builds.
+        findings.extend(local_checkout_findings());
+
+        // Fleet lockstep (version-management § Fleet Lockstep Policy): the
+        // lock equals the fleet pins unless `[diverge]` declares otherwise.
+        // Doctor resolves the pins offline (cache → embedded), never a fetch.
+        let pins = offline_fleet_pins(&home);
+        let diverge = diverge_reasons(&root);
+        for (tool, entry) in &lock.tools {
+            let Some((_, pin)) = pins.iter().find(|(name, _)| name == tool) else {
+                continue;
+            };
+            if pin == &entry.version {
+                continue;
+            }
+            findings.push(match diverge.get(tool) {
+                Some(reason) => LintResult::new(
+                    format!(
+                        "{tool} locks {} while the fleet pins name {pin} — declared \
+                         divergence: {reason}",
+                        entry.version
+                    ),
+                    Severity::Advisory,
+                ),
+                None => LintResult::with_fix(
+                    format!(
+                        "{tool} locks {} but the fleet pins name {pin} — undeclared \
+                         divergence; upgrade to the fleet pins or declare the divergence \
+                         under [diverge] in .ddl/tools.toml",
+                        entry.version
+                    ),
+                    Severity::Warning,
+                    format!("ddl upgrade {tool}"),
+                ),
+            });
+        }
+        Ok(findings)
+    }
+}
+
+/// The `identity.json` of a store entry, when present and parsable.
+fn read_store_identity(entry: &Path) -> Option<crate::store::StoreIdentity> {
+    let text = std::fs::read_to_string(entry.join(crate::store::IDENTITY_FILE)).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+/// The fleet pins as doctor sees them — `<ddl home>/fleet-pins-cache.toml`
+/// when one exists, else the copy embedded in this ddl. Never a fetch: a
+/// doctor run must not stall on the network.
+fn offline_fleet_pins(home: &Path) -> Vec<(String, String)> {
+    std::fs::read_to_string(home.join(crate::fleet_pins::CACHE_FILE))
+        .map(|text| crate::manifest::parse_fleet_pins(&text))
+        .unwrap_or_else(|_| crate::fleet_pins::embedded_pins())
+}
+
+/// The `[diverge]` table of the repo's `.ddl/tools.toml`: tool → recorded
+/// reason. A missing or unparsable declaration diverges nothing.
+fn diverge_reasons(root: &Path) -> std::collections::BTreeMap<String, String> {
+    #[derive(serde::Deserialize, Default)]
+    struct DivergeTable {
+        #[serde(default)]
+        diverge: std::collections::BTreeMap<String, String>,
+    }
+    std::fs::read_to_string(root.join(".ddl/tools.toml"))
+        .ok()
+        .and_then(|text| toml::from_str::<DivergeTable>(&text).ok())
+        .map(|table| table.diverge)
+        .unwrap_or_default()
+}
+
+/// One `cargo install --list` row of a managed tool: the tool, its crate
+/// name and, for a local-checkout install, the checkout path.
+struct CargoInstall {
+    tool: &'static str,
+    crate_name: &'static str,
+    checkout: Option<String>,
+}
+
+/// Parse `cargo install --list`: rows are `crate vX.Y.Z:` (registry install)
+/// or `crate vX.Y.Z (/path/to/checkout):` (built from a local checkout).
+/// A crate maps to a managed tool only through the registry's
+/// `crate_name`, so binary-distributed tools (bd, sad) never match.
+fn parse_cargo_install_list(output: &str) -> Vec<CargoInstall> {
+    let mut installs = Vec::new();
+    for line in output.lines() {
+        let Some(row) = line.trim().strip_suffix(':') else {
+            continue;
+        };
+        let (name_version, checkout) = match row.split_once(" (") {
+            Some((head, tail)) => (head, tail.strip_suffix(')').map(str::to_string)),
+            None => (row, None),
+        };
+        let crate_name = name_version.split_whitespace().next().unwrap_or("");
+        if let Some(tool) = MANAGED_TOOLS
+            .iter()
+            .find(|t| !t.crate_name.is_empty() && t.crate_name == crate_name)
+        {
+            installs.push(CargoInstall {
+                tool: tool.name,
+                crate_name: tool.crate_name,
+                checkout,
+            });
+        }
+    }
+    installs
+}
+
+/// The local-checkout findings: one warning per managed tool `cargo install
+/// --list` reports from a local path, naming the tool, the path and the
+/// `[dev]` override plus `cargo uninstall` remediation.
+fn local_checkout_findings() -> Vec<LintResult> {
+    let output = std::process::Command::new("cargo")
+        .args(["install", "--list"])
+        .output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| String::from_utf8_lossy(&out.stdout).to_string());
+    let Some(output) = output else {
+        return vec![];
+    };
+    parse_cargo_install_list(&output)
+        .into_iter()
+        .filter_map(|install| {
+            let checkout = install.checkout?;
+            Some(LintResult::with_fix(
+                format!(
+                    "{} is installed from a local checkout at {checkout} — the checkout \
+                     build shadows the locked version",
+                    install.tool
+                ),
+                Severity::Warning,
+                format!(
+                    "declare a [dev] override in that tool's repository, then \
+                     cargo uninstall {}",
+                    install.crate_name
+                ),
+            ))
+        })
+        .collect()
 }
 
 /// A managed tool's legacy root state dir (`".wai"`), `None` for
