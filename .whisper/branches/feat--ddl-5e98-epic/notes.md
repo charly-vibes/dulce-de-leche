@@ -1,0 +1,7 @@
+- 2026-12-14T18:20:25Z [id:55ea0e90e72ece36819e2412dd9453293d6ea0c59956fca6ff7f784545f4bda5] - 2026-12-14T17:45Z [epic DDL-5e98 waves 1-5 closed — handoff] Repo dulce-de-leche, branch feat/ddl-5e98-epic, HEAD chain: wave-4 9d7c02e → wave-5 b1ed480 → tracker 83be67b. NOT pushed (authorization pending).
+  DONE waves 1-5: 17/38 epic children closed with evidence (latest: .1.4 env floor, .1.15 global env, .3.3 shim env injection, .1.10 doctor repo.env, .2.6 instrumentation doctor, .2.5 CLAUDE.md import, .1.12 CI locked sync — the green CI run itself remains push-gated).
+  GATES: just ci full pipeline PASSED at b1ed480 (fmt, clippy -D warnings, testaruda calibrated, install.sh fixtures 5/5, release build).
+  WAVE 6 remaining (implementable locally): .1.6 dev override + .1.18 PATH lead + .1.19 schema guard (one shim agent, sequential — file conflicts with .1.14 group); .1.5 Windows shims/store (own agent); .1.8→.1.16→.1.9 install chain (one agent, sequential); .3.4 migrate (unlocked by .3.3) → .3.5/.3.9/.3.10 → .3.11 → .3.7 dogfood refresh last.
+  PUSH/RELEASE-GATED tail: .1.13 canary (needs push + green CI), .3.8 floors (per-tool releases), .1.12 remainder, .2.8 (blocked by DDL-9kz.5), DDL-yo1a fleet remainder.
+  RESCUE PATTERN: a task agent wedged >15 min with a frozen request counter (DoctorChecks on .2.6) — kill via write to proc://<id>/kill (empty content), re-dispatch the remaining ticket to a fresh agent; landed work survives in the worktree.
+  NEXT: /renew → wave-6 dispatch (3-4 agents) → push/PR authorization → canary + floors.
