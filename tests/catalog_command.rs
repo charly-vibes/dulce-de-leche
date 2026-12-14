@@ -16,6 +16,13 @@ const CMD_TIMEOUT: Duration = Duration::from_secs(10);
 fn test_catalog_help_shows_description() {
     let mut cmd = Command::cargo_bin("ddl").unwrap();
     common::clean_git_env(&mut cmd);
+    // Neutral cwd: inside the tool repository the [dev] override
+    // (DDL-5e98.1.6) rebuilds HEAD first, which no fixture timeout should
+    // have to absorb (same isolation as test_catalog_json_envelope). The
+    // TempDir must outlive the command — a dropped temp cwd is deleted
+    // before spawn.
+    let cwd = tempfile::tempdir().unwrap();
+    cmd.current_dir(cwd.path());
     cmd.arg("catalog").arg("--help");
     cmd.timeout(CMD_TIMEOUT);
     let cmd_asserted = cmd
@@ -36,6 +43,8 @@ fn test_catalog_help_shows_description() {
 fn test_catalog_human_lists_every_registry_tool() {
     let mut cmd = Command::cargo_bin("ddl").unwrap();
     common::clean_git_env(&mut cmd);
+    let cwd = tempfile::tempdir().unwrap();
+    cmd.current_dir(cwd.path());
     cmd.arg("catalog").arg("--human");
     cmd.timeout(CMD_TIMEOUT);
     let output = cmd.assert().success().get_output().stdout.clone();

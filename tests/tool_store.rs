@@ -386,7 +386,20 @@ fn offline_sync_with_populated_store() {
         &server.url("/wai.tar.gz"),
         Some(&sha),
     ));
-    let report = store::ensure_locked_entries(&populated, &home, false).unwrap();
+    // The fixture server is an in-process listener; a Windows TCP accept
+    // can reset the first connection under runner load (10054 on CI) —
+    // bounded retry before giving up.
+    let mut attempts = 0;
+    let report = loop {
+        match store::ensure_locked_entries(&populated, &home, false) {
+            Ok(report) => break report,
+            Err(dulce_de_leche::error::DdlError::Network(_)) if attempts < 2 => {
+                attempts += 1;
+                std::thread::sleep(std::time::Duration::from_millis(200));
+            }
+            Err(e) => panic!("ensure_locked_entries must fetch and install: {e}"),
+        }
+    };
     assert_eq!(report.installed, vec!["wai 2026.12.2"]);
     drop(server);
 
