@@ -1,11 +1,14 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-14T22:49:43Z",
+  "adopted_at": "2026-12-14T23:19:07Z",
   "finding_ids": [
-    "tests/workflow_security.rs::::mock_count",
-    "tests/workflow_security.rs::::unwraps",
-    "tests/workflow_security.rs::absorb_line::params_max",
-    "tests/workflow_security.rs::jobs_line::params_max",
-    "tests/workflow_security.rs::leave_or_absorb::params_max"
+    "tests/doctor_repo_checks.rs::::file_lines",
+    "tests/doctor_repo_checks.rs::::lazy_cluster",
+    "tests/doctor_repo_checks.rs::::mock_count",
+    "tests/doctor_repo_checks.rs::::unwraps",
+    "tests/doctor_repo_checks.rs::doctor_cmd::cyclomatic_max",
+    "tests/doctor_repo_checks.rs::instrumentation_tool_used_but_not_installed::abc_max",
+    "tests/doctor_repo_checks.rs::strict_exits_nonzero_on_repo_finding::min_assertions",
+    "tests/doctor_repo_checks.rs::write_exec::params_max"
   ]
 }

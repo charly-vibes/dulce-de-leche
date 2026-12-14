@@ -1535,8 +1535,20 @@ fn openspec_legacy_layout_reported_as_migration() {
     let detail = hit["detail"].as_str().unwrap();
     assert!(detail.contains("project.md"), "{hit}");
     assert!(detail.contains("config.yaml"), "{hit}");
-    let fix = hit["fix"].as_str().unwrap();
-    assert!(fix.contains("openspec update"), "{hit}");
+    // The fix hint exists only when openspec is actually on PATH (the
+    // check omits it otherwise, suffixing "not installed") — the release
+    // runner has no openspec, so assert the env-independent property:
+    // whichever form appears never names `ddl init`.
+    let fix = hit["fix"].as_str().unwrap_or_default();
+    if dulce_de_leche::diagnostics::which("openspec").is_some() {
+        assert!(fix.contains("openspec update"), "{hit}");
+    } else {
+        assert!(
+            detail.contains("not installed"),
+            "the uninstalled variant must say so: {hit}"
+        );
+        assert!(fix.is_empty(), "no fix hint without the binary: {hit}");
+    }
     assert!(!fix.contains("ddl init"), "{hit}");
 }
 
