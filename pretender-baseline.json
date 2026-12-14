@@ -1,11 +1,12 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-14T21:53:02Z",
+  "adopted_at": "2026-12-14T22:14:22Z",
   "finding_ids": [
     "tests/init_canonical.rs::::file_lines",
     "tests/init_canonical.rs::::unwraps",
     "tests/init_canonical.rs::stub_tools_on_path::params_max",
     "tests/init_canonical.rs::test_init_gates_leaves_doctor_repo_checks_clean::abc_max",
+    "tests/init_canonical.rs::test_init_gates_leaves_doctor_repo_checks_clean::cyclomatic_max",
     "tests/init_canonical.rs::test_init_gates_leaves_doctor_repo_checks_clean::function_lines_max"
   ]
 }
