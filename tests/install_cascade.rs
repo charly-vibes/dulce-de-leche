@@ -439,6 +439,17 @@ fn env_install_known_tool_installs_declared_version() {
         serde_json::from_str(&read_file(&repo.join(".ddl/manifest.json"))).unwrap();
     assert_eq!(manifest["tools"]["wai"]["installed"], "2026.11.17");
 
+    // Install wires the tool shim: the resolver binary linked under the
+    // tool's name in the shims dir — argv[0] dispatch resolves through the
+    // lock and execs the store entry (DDL-5e98.1.18; found unwired on the
+    // fresh-runner CI run, where the smoke never found `bd`).
+    let shim_name = if cfg!(windows) { "wai.exe" } else { "wai" };
+    let shim = fx.home.path().join("shims").join(shim_name);
+    assert!(
+        shim.is_file(),
+        "install must link the tool shim into the shims dir: missing {shim:?}"
+    );
+
     // Re-running installs nothing and fetches nothing.
     let (lock_before, decl_before, identity_before, hits) = (
         read_file(&repo.join(".ddl/tools.lock")),

@@ -403,6 +403,12 @@ fn install_into_environment(tool: &Tool, global: bool, args: &crate::cli::Args) 
         }
     }
 
+    // The shim: the resolver binary itself linked under the tool's name —
+    // argv[0] dispatch resolves through the lock and execs this store
+    // entry (DDL-5e98.1.18). Found unwired on the fresh-runner CI run,
+    // where the smoke never found `bd` after a successful provisioning.
+    crate::store::install_shim(tool.name)?;
+
     // Writes: declaration + lock for a repository environment, the global
     // lock only for `--global`.
     match &env {
