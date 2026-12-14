@@ -14,6 +14,11 @@ const CMD_TIMEOUT: Duration = Duration::from_secs(10);
 fn test_feedback_help_shows_kinds() {
     let mut cmd = Command::cargo_bin("ddl").unwrap();
     common::clean_git_env(&mut cmd);
+    // Neutral cwd: from the tool repository the [dev] override
+    // (DDL-5e98.1.6) rebuilds HEAD before answering, blowing the fixture
+    // timeout on a cold runner — every sibling test already isolates.
+    let cwd = tempfile::tempdir().unwrap();
+    cmd.current_dir(cwd.path());
     cmd.arg("feedback").arg("--help");
     cmd.timeout(CMD_TIMEOUT);
     let cmd_asserted = cmd

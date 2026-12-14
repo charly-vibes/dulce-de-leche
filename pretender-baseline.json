@@ -1,14 +1,9 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-14T21:35:52Z",
+  "adopted_at": "2026-12-14T21:44:18Z",
   "finding_ids": [
-    "src/commands/install.rs::::file_lines",
-    "src/commands/install.rs::::unwraps",
-    "src/commands/install.rs::ensure_with_fallback::params_max",
-    "src/commands/install.rs::install_into_environment::abc_max",
-    "src/commands/install.rs::install_into_environment::function_lines_max",
-    "src/commands/install.rs::verify_stored_entry::params_max",
-    "src/commands/sync.rs::sync_declaration::function_lines_max",
-    "src/commands/sync.rs::validate::function_lines_max"
+    "tests/feedback_command.rs::::mut_ratio",
+    "tests/feedback_command.rs::::unwraps",
+    "tests/feedback_command.rs::test_feedback_from_last_error_after_failing_command::abc_max"
   ]
 }
