@@ -5,6 +5,58 @@ All notable changes to dulce-de-leche (ddl) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.0] - 2026-12-14
+
+### Added
+
+- **Per-repo tool environments** (DDL-5e98 epic): `.ddl/tools.toml`
+  declaration (exact versions, registry names) resolved into a
+  deterministic, byte-stable `.ddl/tools.lock` with per-target sha256;
+  `ddl sync` applies it, `ddl sync --locked` refuses drift without
+  writing (CI installs run `ddl sync --locked` — §4 amended), `ddl
+  install` changes only the nearest environment (`--global` supported,
+  digest machine-verified, reinstall identity-checked), `ddl upgrade`
+  moves the nearest environment to the offline pins (cache → embedded,
+  never network on resolve), canary upgrades are declared divergences
+  (`ddl upgrade <tool> --latest --reason`, `--fleet` skips declared
+  divergences), and `ddl gc` reclaims shared-store space no live
+  environment references.
+- **Shared store and shims**: tools resolve through the nearest lock,
+  falling back to a global default environment outside any repository
+  (offline pins chain, 127 + install hint when absent everywhere);
+  environment floor 0.13.0 (older declarations must `ddl upgrade ddl`);
+  shims lead PATH in every shell and refuse newer lock schemas; resolve
+  ~90µs on the 17-tool lock (bench-asserted 5ms budget); Windows
+  shims/store paths; a tool repository runs its own HEAD through a
+  `[dev]` override while environment commands always run the resolver.
+- **Progressive agent docs**: one ddl-managed root `AGENTS.md` block
+  (≤4KB, always rendered), per-tool guides under `.ddl/agents/<tool>.md`
+  via `ddl agents sync` — foreign root blocks re-home, conflicting
+  duplicates land in `<tool>.conflict.md`, `CLAUDE.md` reduces to an
+  `@AGENTS.md` import (unique prose protected with a heading report);
+  doctor flags missing guides, re-homable foreign blocks, conflicting
+  conflict files, missing store entries, local-checkout installs and
+  lock divergence; relocated `.ddl/<tool>/` state counts as tool use.
+- **Tool state relocation** (replaces the phase-1 symlink farm):
+  `ddl migrate` relocates tracked state with `git mv` and machine-local
+  state with `rename` in one reviewable commit — `core.hooksPath`
+  re-pointed before the commit so the commit itself runs the moved
+  hooks; a failed commit rolls back hooks, moves, staging, gitignores
+  and the pins file; `ddl migrate --local` finishes pulled clones;
+  `--undo` restores phase-1 layouts; the session-close ritual renders
+  the relocated variant (`git add .ddl/beads/issues.jsonl`, no `-f`).
+  Dogfooded in this repository: wai, dont and bd state now live under
+  `.ddl/`.
+
+### Changed
+
+- CI installs the declared tool environment via `ddl sync --locked`
+  instead of per-tool pin installs; the dogfood-matrix CI pin is
+  superseded by the lock (standardization §4 amendment).
+- Migration no longer creates symlinks; repositories still on phase-1
+  links run `ddl migrate --undo` first (restores the legacy layout, then
+  migrate relocates in one commit).
+
 ## [0.13.0] - 2026-12-12
 
 ### Added
