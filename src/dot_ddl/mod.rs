@@ -5,12 +5,15 @@
 //!   - manifest.json — installed tool versions, migration state
 //!   - config.toml — ddl's own configuration
 //!   - <tool>/ — per-tool config directories (symlinks in Phase 1)
+//!   - tools.toml — the repository's declared tool environment
+//!     (DDL-5e98.1.1: exact versions, registry-name keys)
 
 mod config;
 mod dir;
 mod e2e_validation;
 mod env_signals;
 mod migrate;
+mod tools_toml;
 // pub(crate) (not private): the repo-status record writer reuses the
 // atomic staged-write and manifest-lock primitives (DDL-76lm).
 pub(crate) mod persist;
@@ -20,6 +23,7 @@ pub use dir::*;
 pub use env_signals::*;
 pub use migrate::*;
 pub(crate) use persist::*;
+pub use tools_toml::*;
 
 #[cfg(test)]
 mod sec05_tests {

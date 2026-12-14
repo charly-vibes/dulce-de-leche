@@ -396,6 +396,81 @@ fn artifact_findings(
     vec![finding]
 }
 
+/// Check that no ignore rule hides committed `.ddl/` state (spec
+/// `dot-ddl` § Root rule hides committed state, task DDL-5e98.3.1): a root
+/// or global ignore rule matching a git-tracked path under `.ddl/` makes
+/// fresh clones unable to re-add that state, so the doctor must fail
+/// naming the rule, its file, and the fix. `git check-ignore -v` is the
+/// single arbiter — it resolves root, global excludesFile, and
+/// `.git/info/exclude` rules with git's own precedence, so ddl never
+/// re-implements gitignore semantics.
+pub struct RepoDdlIgnoreCheck;
+
+impl DoctorCheck for RepoDdlIgnoreCheck {
+    fn name(&self) -> &'static str {
+        "ddl.repo.ddl-ignore"
+    }
+    fn description(&self) -> &'static str {
+        "Check that no ignore rule hides committed .ddl/ state"
+    }
+    fn run(
+        &self,
+        repo_root: &Path,
+    ) -> std::result::Result<Vec<LintResult>, Box<dyn std::error::Error>> {
+        let Some(root) = find_git_root(repo_root) else {
+            return Ok(vec![]);
+        };
+        let tracked = std::process::Command::new("git")
+            .args(["ls-files", "--", ".ddl/"])
+            .current_dir(&root)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_INDEX_FILE")
+            .output()
+            .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+        if !tracked.status.success() || tracked.stdout.is_empty() {
+            return Ok(vec![]);
+        }
+        let mut findings = Vec::new();
+        for path in String::from_utf8_lossy(&tracked.stdout).lines() {
+            let matched = std::process::Command::new("git")
+                // `--no-index`: check-ignore skips tracked paths by
+                // default, and the paths probed here ARE tracked — the
+                // question is whether a rule shadows them for fresh clones.
+                .args(["check-ignore", "-v", "--no-index", "--", path])
+                .current_dir(&root)
+                .env_remove("GIT_DIR")
+                .env_remove("GIT_WORK_TREE")
+                .env_remove("GIT_INDEX_FILE")
+                .output()
+                .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+            // Exit 0 = ignored, with `source:line:pattern<TAB>path` on stdout.
+            if !matched.status.success() {
+                continue;
+            }
+            let verdict = String::from_utf8_lossy(&matched.stdout);
+            let Some((rule_part, _)) = verdict.trim().split_once('\t') else {
+                continue;
+            };
+            let (source, pattern) = match rule_part.split_once(':') {
+                Some((source, rest)) => match rest.rsplit_once(':') {
+                    Some((_, pattern)) => (source, pattern),
+                    None => (source, rest),
+                },
+                None => ("unknown", rule_part),
+            };
+            findings.push(LintResult::with_fix(
+                format!(
+                    "ignore rule `{pattern}` in {source} hides committed {path} — tracked .ddl/ state must stay addable"
+                ),
+                Severity::Error,
+                format!("remove `{pattern}` from {source} — machine-local ignores belong in .ddl/.gitignore"),
+            ));
+        }
+        Ok(findings)
+    }
+}
+
 /// Check the repo's .gitignore coverage of tool data dirs (DDL-6zn.5).
 pub struct RepoGitignoreCheck;
 

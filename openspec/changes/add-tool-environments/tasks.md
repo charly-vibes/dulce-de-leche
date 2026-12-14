@@ -6,11 +6,11 @@ in a separate commit.
 
 ## 1. Environment declaration and lock schema
 
-- [ ] 1.1 Red/green: `.ddl/tools.toml` parser accepts exact versions and rejects ranges and `latest` with exit 2 (scenarios *Exact version accepted*, *Range rejected*); verify with `cargo test --test tool_environments declaration_`
-- [ ] 1.2 Red/green: registry-name keys; crate and package names (`dulce-de-leche`, `espectacular`, `wai-cli`) normalized with a reported rename; unknown names exit 2 with a suggestion (*Package names normalized*); verify with `cargo test --test tool_environments names_`
+- [x] 1.1 Red/green: `.ddl/tools.toml` parser accepts exact versions and rejects ranges and `latest` with exit 2 (scenarios *Exact version accepted*, *Range rejected*); verify with `cargo test --test tool_environments declaration_`
+- [x] 1.2 Red/green: registry-name keys; crate and package names (`dulce-de-leche`, `espectacular`, `wai-cli`) normalized with a reported rename; unknown names exit 2 with a suggestion (*Package names normalized*); verify with `cargo test --test tool_environments names_`
 - [ ] 1.3 Red/green: `.ddl/tools.lock` schema 1 round-trips per-target entries (sha256 only where a release binary exists) and stays byte-identical across two writes (*Lock records every target*, *Lock is deterministic*); verify with `cargo test --test tool_environments lock_`
-- [ ] 1.4 Red/green: import of `versions.ddl.toml` into `.ddl/tools.toml` when absent; merge of legacy `.ddl/lock.json` entries as the current target (*Legacy pins imported*, design D4); verify with `cargo test --test tool_environments legacy_`
-- [ ] 1.5 Docs: `docs/src/` page for the environment files, linked from README; verify with `mdbook build` and `ah check`
+- [x] 1.4 Red/green: import of `versions.ddl.toml` into `.ddl/tools.toml` when absent; merge of legacy `.ddl/lock.json` entries as the current target (*Legacy pins imported*, design D4); verify with `cargo test --test tool_environments legacy_`
+- [x] 1.5 Docs: `docs/src/` page for the environment files, linked from README; verify with `mdbook build` and `ah check`
 
 ## 2. Shared tool store
 

@@ -11,9 +11,9 @@ in a separate commit. Groups 2–4 depend on `add-tool-environments` groups 1–
 
 ## 2. `.ddl/.gitignore` ownership
 
-- [ ] 2.1 Red/green: `ddl init` and `ddl init --yes` write `.ddl/.gitignore` (including `e2e/` and `gates/`, not `status.json`) and leave the root `.gitignore` unchanged (*Standard layout after init*, *Gitignore creation*, *Gitignore skip*); verify with `cargo test --test dot_ddl gitignore_`
-- [ ] 2.2 Red/green: `ddl migrate` removes ddl-written root `.ddl/` lines and the beads negation block, reporting each (*Legacy root entries removed*); verify with `cargo test --test dot_ddl legacy_ignore_`
-- [ ] 2.3 Red/green: doctor fails when a root or global rule hides committed `.ddl/` state (*Root rule hides committed state*); verify with `cargo test --test doctor_root ignore_`
+- [x] 2.1 Red/green: `ddl init` and `ddl init --yes` write `.ddl/.gitignore` (including `e2e/` and `gates/`, not `status.json`) and leave the root `.gitignore` unchanged (*Standard layout after init*, *Gitignore creation*, *Gitignore skip*); verify with `cargo test --test dot_ddl gitignore_`
+- [x] 2.2 Red/green: `ddl migrate` removes ddl-written root `.ddl/` lines and the beads negation block, reporting each (*Legacy root entries removed*); verify with `cargo test --test dot_ddl legacy_ignore_`
+- [x] 2.3 Red/green: doctor fails when a root or global rule hides committed `.ddl/` state (*Root rule hides committed state*); verify with `cargo test --test doctor_root ignore_`
 
 ## 3. Shim env injection
 

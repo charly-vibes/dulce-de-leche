@@ -1,4 +1,9 @@
 //! `ddl migrate` — phase-1 config migration under .ddl/ and its undo.
+//!
+//! Rationale (dot-ddl § Gitignore Convention): root `.gitignore` entries
+//! ddl once wrote for `.ddl/` data (and the beads tracked-export negation
+//! block) are retired — the split now lives in the ddl-owned
+//! `.ddl/.gitignore`; migrate removes the legacy lines and reports each.
 
 use super::*;
 
@@ -135,11 +140,59 @@ fn migrate_all_configs(
     Ok(skipped_tracked == legacy_configs.len())
 }
 
+/// Root `.gitignore` lines ddl wrote in earlier releases: the `.ddl/` data
+/// entries (former `dot_ddl::GITIGNORE_ENTRIES`, comment line included) and
+/// the beads tracked-export negation block written by
+/// `ensure_gitignore_tool_dirs` (comment line included). Both blocks are
+/// retired: `.ddl/.gitignore` now owns the machine-local split, and the
+/// beads negation belongs to the relocation (dot-ddl § Legacy root entries
+/// removed).
+pub(crate) const LEGACY_ROOT_GITIGNORE_LINES: &[&str] = &[
+    "# dulce-de-leche — data files (do not commit)",
+    ".ddl/**/*.db",
+    ".ddl/**/store/",
+    ".ddl/install-log.json",
+    ".ddl/doctor-cache.json",
+    ".ddl/compatibility-cache.json",
+    ".ddl/e2e/",
+    "# ddl: tracked beads export negates the global ignore (DDL-9kz.2)",
+    "!.beads/",
+    ".beads/embeddeddolt/",
+];
+
+/// Remove ddl-written root `.gitignore` lines (spec: Legacy root entries
+/// removed), reporting each removal. Every other line is preserved
+/// byte-for-byte; a missing root `.gitignore` is a no-op.
+fn remove_legacy_gitignore_entries(args: &crate::cli::Args) -> Result<()> {
+    let path = std::path::Path::new(".gitignore");
+    let Ok(contents) = std::fs::read_to_string(path) else {
+        return Ok(());
+    };
+    let (kept, removed): (Vec<&str>, Vec<&str>) = contents
+        .lines()
+        .partition(|line| !LEGACY_ROOT_GITIGNORE_LINES.contains(&line.trim()));
+    if removed.is_empty() {
+        return Ok(());
+    }
+    let mut out = kept.join("\n");
+    if contents.ends_with('\n') && !out.is_empty() {
+        out.push('\n');
+    }
+    std::fs::write(path, out).map_err(DdlError::Io)?;
+    for line in &removed {
+        if !args.is_json() {
+            println!("  removed {line:?} from .gitignore — .ddl/.gitignore owns this split now");
+        }
+    }
+    Ok(())
+}
+
 pub fn cmd_migrate(undo: bool, args: &crate::cli::Args) -> Result<()> {
     let ddl_dir = DdlDir::find_or_create()?;
     if undo {
         migrate_undo(ddl_dir, args)
     } else {
+        remove_legacy_gitignore_entries(args)?;
         migrate_forward(ddl_dir, args)
     }
 }

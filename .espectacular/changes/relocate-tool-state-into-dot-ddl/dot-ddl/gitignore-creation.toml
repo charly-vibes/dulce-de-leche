@@ -1,0 +1,9 @@
+id = "gitignore-creation"
+description = "init writes .ddl/.gitignore with the machine-local patterns, leaves the root .gitignore unchanged, and never ignores status.json."
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "gitignore_creation_writes_ddl_gitignore", timeout_seconds = 120 }]

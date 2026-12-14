@@ -13,6 +13,10 @@
 //!
 //! The `Completions` subcommand ignores the format flags — completions are
 //! always plain shell script text.
+//!
+//! Rationale (DDL-5e98.1.1): the `Sync` subcommand is the entry point for
+//! the declared tool environment — exact versions, registry names, legacy
+//! import (docs/src/environments.md).
 
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use genesis::guide::{CliFormat, CliVerbosity};
@@ -155,6 +159,12 @@ pub enum Commands {
     /// how to invoke it
     #[command(after_help = "Examples:\n  ddl catalog\n  ddl catalog --json")]
     Catalog,
+
+    /// Apply the declared tool environment — validate `.ddl/tools.toml`
+    /// (exact versions, registry names) or import it from
+    /// `versions.ddl.toml`
+    #[command(after_help = "Examples:\n  ddl sync\n  ddl sync --json")]
+    Sync,
 
     /// Submit a feedback issue to the ddl repository
     #[command(

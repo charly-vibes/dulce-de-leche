@@ -15,8 +15,9 @@ pub enum Change {
 pub const MARKER_START_PREFIX: &str = "# ddl:managed:start (";
 pub const MARKER_END_PREFIX: &str = "# ddl:managed:end (";
 
-/// Tool data dirs that must be gitignored (beyond the .ddl/ data files
-/// already handled by `dot_ddl::GITIGNORE_ENTRIES`).
+/// Tool data dirs that must be gitignored in the root `.gitignore` (the
+/// `.ddl/` machine-local split is the ddl-owned `.ddl/.gitignore`, not
+/// root entries).
 pub const GITIGNORE_TOOL_DIR_ENTRIES: &[&str] = &[".testaruda/", ".pretender/"];
 
 /// Repo-local negation of the global `.beads/` ignore (DDL-9kz.2): the

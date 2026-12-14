@@ -6,10 +6,10 @@ in a separate commit.
 
 ## 1. Root block renderer
 
-- [ ] 1.1 Red/green: one ddl block renderer merging `DDL`, `SESSION-PROTOCOL` and `BEADS-SEMANTICS` content; the old blocks are removed on render (*Single block after init*); verify with `cargo test --test agent_docs root_`
+- [x] 1.1 Red/green: one ddl block renderer merging `DDL`, `SESSION-PROTOCOL` and `BEADS-SEMANTICS` content; the old blocks are removed on render (*Single block after init*); verify with `cargo test --test agent_docs root_`
 - [ ] 1.2 Red/green: tools' always-on lines rendered verbatim under the tool name (*Tool always-on lines inline*); verify with `cargo test --test agent_docs always_`
-- [ ] 1.3 Red/green: render fails with exit 1 and per-section sizes over 4 KB, writing nothing (*Budget exceeded*); verify with `cargo test --test agent_docs budget_`
-- [ ] 1.4 Red/green: prose outside blocks byte-identical; second run byte-identical (*Prose outside blocks preserved*, *Idempotent rendering*); verify with `cargo test --test agent_docs idempotent_`
+- [x] 1.3 Red/green: render fails with exit 1 and per-section sizes over 4 KB, writing nothing (*Budget exceeded*); verify with `cargo test --test agent_docs budget_`
+- [x] 1.4 Red/green: prose outside blocks byte-identical; second run byte-identical (*Prose outside blocks preserved*, *Idempotent rendering*); verify with `cargo test --test agent_docs idempotent_`
 
 ## 2. Guides, always-on sources and index
 

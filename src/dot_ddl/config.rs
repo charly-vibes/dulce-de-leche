@@ -286,15 +286,21 @@ impl DdlConfig {
     }
 }
 
-/// The .gitignore entries to add for .ddl/ data files.
-pub const GITIGNORE_ENTRIES: &str = r##"
-# dulce-de-leche — data files (do not commit)
-.ddl/**/*.db
-.ddl/**/store/
-.ddl/install-log.json
-.ddl/doctor-cache.json
-.ddl/compatibility-cache.json
-.ddl/e2e/
+/// The content of the ddl-owned `.ddl/.gitignore` (spec `dot-ddl` § Gitignore
+/// Convention): patterns are relative to `.ddl/` and ignore machine-local
+/// data only — committed state (`status.json`, `tools.*`, tool dirs'
+/// tracked files) is deliberately absent. ddl never writes these entries to
+/// the repository's root `.gitignore`.
+pub const DDL_GITIGNORE: &str = r##"# dulce-de-leche — machine-local data under .ddl/ (do not commit)
+**/*.db
+**/store/
+**/embeddeddolt/
+install-log.json
+doctor-cache.json
+compatibility-cache.json
+manifest.json.lock
+e2e/
+gates/
 "##;
 
 /// Legacy tool config directories mapped to their binary names.

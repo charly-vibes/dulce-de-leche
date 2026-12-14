@@ -1,8 +1,11 @@
 //! DdlDir: discovery, creation, manifest recording, tool status, gitignore wiring.
+//!
+//! Rationale (dot-ddl § Gitignore Convention): ddl owns `.ddl/.gitignore` —
+//! the committed versus machine-local split lives inside `.ddl/`; the
+//! repository root `.gitignore` is never edited by ddl.
 
 use super::persist::{manifest_lock_guard, with_sharing_retry, write_manifest_atomic};
 use super::*;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use crate::error::{DdlError, Result};
@@ -217,37 +220,23 @@ impl DdlDir {
             .collect()
     }
 
-    /// Add .gitignore entries for .ddl/ data files.
-    pub fn add_gitignore_entries(&self, yes: bool) -> Result<()> {
-        let gitignore_path = PathBuf::from(".gitignore");
+    /// Write the ddl-owned `.ddl/.gitignore` (spec `dot-ddl` § Gitignore
+    /// Convention): machine-local data under `.ddl/` is ignored, committed
+    /// state stays tracked. Writes unconditionally — with or without `--yes`
+    /// (Gitignore skip) — is idempotent, and NEVER touches the repository's
+    /// root `.gitignore`: root `.ddl/` entries are no longer managed by ddl
+    /// (`ddl migrate` removes the legacy ones).
+    pub fn add_gitignore_entries(&self, _yes: bool) -> Result<()> {
+        let gitignore_path = self.path.join(".gitignore");
         if !gitignore_path.exists() {
-            if yes {
-                let mut file = std::fs::File::create(&gitignore_path).map_err(DdlError::Io)?;
-                file.write_all(GITIGNORE_ENTRIES.as_bytes())
-                    .map_err(DdlError::Io)?;
-                println!("  ✓ .gitignore created");
-            }
-            return Ok(());
+            std::fs::write(&gitignore_path, DDL_GITIGNORE).map_err(DdlError::Io)?;
+            println!(
+                "  ✓ .ddl/.gitignore written — machine-local data ignored, committed state tracked"
+            );
         }
-
-        let contents = std::fs::read_to_string(&gitignore_path).map_err(DdlError::Io)?;
-
-        if contents.contains(".ddl/**/*.db") {
-            return Ok(()); // already has entries
-        }
-
-        if yes {
-            let mut file = std::fs::OpenOptions::new()
-                .append(true)
-                .open(&gitignore_path)
-                .map_err(DdlError::Io)?;
-            file.write_all(GITIGNORE_ENTRIES.as_bytes())
-                .map_err(DdlError::Io)?;
-            println!("  ✓ .gitignore updated");
-        } else {
-            println!("  ℹ  Run `ddl init --yes` to auto-add .gitignore entries");
-        }
-
+        println!(
+            "  ℹ  Root .gitignore entries are no longer managed by ddl — .ddl/.gitignore owns the committed vs machine-local split"
+        );
         Ok(())
     }
 

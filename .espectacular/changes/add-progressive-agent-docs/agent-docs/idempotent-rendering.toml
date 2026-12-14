@@ -1,0 +1,9 @@
+id = "idempotent-rendering"
+description = "A second render leaves AGENTS.md byte-identical"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "idempotent_second_render_is_byte_identical", timeout_seconds = 120 }]

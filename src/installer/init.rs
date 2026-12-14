@@ -200,31 +200,15 @@ pub(crate) fn repo_root() -> PathBuf {
     crate::diagnostics::find_git_root(Path::new(".")).unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// Write ddl's own managed block into AGENTS.md at `repo_root` if absent.
-/// Returns `Ok(false)` when the block is already present (idempotent);
-/// creates the file when missing. Returns `Ok(true)` when written.
+/// Render the merged ddl-managed block (DDL-5e98.2.1) into AGENTS.md at
+/// `repo_root`: the former `DDL`, `SESSION-PROTOCOL` and
+/// `BEADS-SEMANTICS` blocks become one block of at most 4 KB holding the
+/// always-on rules, the session-close ritual verbatim and the guide index.
+/// Returns `Ok(false)` when the file is already byte-identical
+/// (idempotent); renders before writing, so an over-budget render writes
+/// nothing and returns `Err`.
 pub fn ensure_agents_block(repo_root: &Path) -> Result<bool> {
-    let path = repo_root.join("AGENTS.md");
-    let existing = path
-        .exists()
-        .then(|| std::fs::read_to_string(&path))
-        .transpose()
-        .map_err(DdlError::Io)?;
-    if existing
-        .as_deref()
-        .is_some_and(|text| text.contains(crate::DDL_AGENTS_MARKER))
-    {
-        return Ok(false);
-    }
-    let block = crate::agents_block();
-    let mut text = existing.unwrap_or_default();
-    if !text.is_empty() && !text.ends_with('\n') {
-        text.push('\n');
-    }
-    text.push_str(&block);
-    text.push('\n');
-    std::fs::write(&path, text).map_err(DdlError::Io)?;
-    Ok(true)
+    crate::agent_docs::write_root_agents_md(&repo_root.join("AGENTS.md"), &[], &[])
 }
 
 /// Locate the session-protocol span in AGENTS.md text: `(text, begin,

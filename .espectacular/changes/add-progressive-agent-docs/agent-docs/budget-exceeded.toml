@@ -1,0 +1,9 @@
+id = "budget-exceeded"
+description = "Rendered root block over 4 KB exits with per-section sizes and writes nothing"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "budget_budget_exceeded_names_sections_and_writes_nothing", timeout_seconds = 120 }]

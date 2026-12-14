@@ -1,0 +1,9 @@
+id = "single-block-after-init"
+description = "ddl init renders one merged ddl-managed block; the former DDL, SESSION-PROTOCOL and BEADS-SEMANTICS blocks are gone"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "root_single_block_after_init_replaces_three_blocks", timeout_seconds = 120 }]

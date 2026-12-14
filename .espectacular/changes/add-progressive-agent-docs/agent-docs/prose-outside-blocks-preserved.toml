@@ -1,0 +1,9 @@
+id = "prose-outside-blocks-preserved"
+description = "Hand-written sections outside managed blocks are byte-identical after render"
+archetype = "PF"
+status = "active"
+superseded_by = ""
+authored_with = "0.12.3"
+
+[tests]
+cargo = [{ flags = "root_prose_outside_blocks_preserved", timeout_seconds = 120 }]

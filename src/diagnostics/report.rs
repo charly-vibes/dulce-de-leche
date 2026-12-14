@@ -223,6 +223,9 @@ pub(crate) fn register_repo_checks(runner: &mut genesis::doctor::DoctorRunner) {
     runner.register(Box::new(RepoGatesCheck));
     runner.register(Box::new(RepoAgentBlocksCheck));
     runner.register(Box::new(RepoGitignoreCheck));
+    // Committed `.ddl/` state hidden by a root/global ignore rule
+    // (relocate-tool-state-into-dot-ddl task 2.3): fail, naming the rule.
+    runner.register(Box::new(crate::diagnostics::RepoDdlIgnoreCheck));
     runner.register(Box::new(RepoBeadsExportCheck));
     runner.register(Box::new(RepoBeadsValidationCheck));
     // EGRP G10 measurement (DDL-8e1k): advisory, rides on the export
