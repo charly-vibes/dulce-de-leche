@@ -390,3 +390,91 @@
   Unresolved: none beyond the open decision above. Machine-local leftovers intentionally untouched: .whisper/branches/main/notes.md modified; .beads/hooks/pre-commit.old and pre-push.old untracked.
   
   Say /renew to resume.
+- 2026-12-12T01:16:02Z [id:c9dd0af8d25f88227de6a3e15fe0b301e622686f2d31a8ffb5b07df2785a90b4] (#resume-egrp-ticket-grounding) Format: 1
+  Timestamp: 2026-12-12T00:00:00Z
+  Repo: charly-vibes/dulce-de-leche
+  Branch: main
+  HEAD: 556d53a (wave-1+2 merged, clippy debt cleared, pushed)
+  Session: omp EGRP orchestration
+  Task: orchestrate EGRP epic (DDL-c0a9): waves 1+2 DONE and pushed; wave 3 running (5 agents)
+  
+  Objective: implement all EGRP epic tickets; dogfood gates in ddl repo; push each milestone.
+  
+  State:
+  - PUSHED: origin/main = 556d53a. Wave 1 (myoo close-evidence, .1 citation, .21 on-close stamp, .4 selftest, .22 genesis Advisory, .6 probe contract, tloe help) + wave 2 (.12 .13 wiring, .20 epic-exempt, .5 canaries, .7 .8 .9 .10 probes) ALL closed with evidence.
+  - Also fixed+pushed: DDL-9gso clippy debt (closed), stale unit asserts (0a80e97), dogfood stamps (6975991), fixture hardening (9ec8659/1399059), surface-probe test alignment.
+  - IN FLIGHT: wave 3 agents W3Provenance(.2), W3CloseAdvisory(8e1k), W3FreshCloneRun(.16), W3RandomOrderRunners(.17), W3HelpSnapshot(.18) on branches feat/w3-* in ddl-worktrees.
+  - PENDING: wave 4 (.14 fixtures, .3 advisories, .19 service-env), closure (.11 HITL rollout ask, full gates, ticket hygiene).
+  - GOTCHA: git pull --rebase + rerere replayed STALE resolutions corrupting 15 files; recovered via reflog reset to pre-rebase tip + plain merge (rerere.enabled=false). If pull --rebase pauses repeatedly, prefer merge.
+  
+  Next: collect wave-3 agents, merge feat/w3-* branches (union-resolve wiring.rs/detect.rs between .18 and .2), verify, wave 4, closure: DDL-c0a9.11 = ask user about fleet rollout (HITL), final gates + push.
+  
+  Key constraints: feature-branch PRs only for code (local commits OK); NEVER push without explicit user authorization (already given this session for main); pretender 400-line/abc-30 limits; bd-primary ticket mirroring.
+- 2026-12-12T14:42:20Z [id:d3acae0465f2862031e2ff05b622f22711197d6d15c3e5b9d1ebd2c88c8725c7] (#resume-egrp-ticket-grounding) Format: 1
+  Timestamp: 2026-12-12T02:30:00Z
+  Repo: charly-vibes/dulce-de-leche
+  Branch: main
+  HEAD: f248ca4 (pushed; epic DDL-c0a9 CLOSED with all 26 children)
+  Session: omp EGRP orchestration — COMPLETE
+  Task: EGRP epic delivered end-to-end; epic closed; fleet rollout executed
+  
+  State:
+  - EPIC DDL-c0a9 CLOSED: all 26 children delivered across 5 waves (gates: close-evidence+provenance, citation, on-close stamp+epic exemption, selftest+6 canaries, help-snapshot; doctor repo checks incl. measurement advisories strict-exempt; e2e probes: freshclone container executor, random-order 5 runners, surface, scale, service-env). origin/main = f248ca4, pre-push gates green.
+  - FLEET ROLLOUT (DDL-c0a9.11 closed): 10 repos armed+pushed (wai 6eda4f0, bajan, espectacular, evallerina, heaven, kaya, podras, specodelic, sunshine, testaruda) via ddl init --gates (new binary installed from main). Remainder = DDL-yo1a: wild committed-pending-push (own ci-gates red: 1 pre-existing test fail), dont/funkalization/whisper staged arming blocked by their pre-existing red chains, edn-reader remoteless, genesis checkout structurally broken locally (core.bare/worktree).
+  - FOLLOW-UPS open: DDL-lgdo (surface trace path alignment + build()), DDL-12ar (lefthook silent-skip guard), DDL-yo1a (rollout remainder).
+  - GENESIS .22: fix on branch fix/advisory-pass-status @38b5637 (genesis-worktrees/w1-advisory), UNPUBLISHED — release is genesis-repo HITL; ddl carries is_advisory_measurement strict exemption + warn-pinned tests to flip back on genesis >=0.17.1.
+  - s7 conformance aligned with genesis #125 book restructure (in-book landing accepted).
+  
+  Next: nothing pending on ddl. If resuming: check DDL-yo1a (rollout remainder), DDL-lgdo, DDL-12ar. Publish genesis .22 fix when authorizing genesis release.
+  
+  Key constraints: pushes to fleet repos were user-authorized (direct-main, 2026-12-12); genesis checkout repair is machine-local surgery — ask before touching; pretender baseline adoption is the documented flow for shifted findings.
+- 2026-12-14T12:16:15Z [id:a3db936cd013b3db7baa45a83d29cac022c58ea97e16b99340d8cab8226f58ed] (#resume-egrp-ticket-grounding) Format: 1
+  Timestamp: 2026-12-14T00:00:00Z
+  Repo: charly-vibes/dulce-de-leche
+  Branch: main
+  HEAD: 3d239dc (pushed; origin/main synced)
+  Session: omp EGRP orchestration — CLOSED + RELEASED
+  Task: EGRP epic delivered, fleet rolled out, ddl 0.13.0 + genesis 0.17.1 released
+  
+  Objective: complete the EGRP epic (DDL-c0a9, all 26 children), release ddl 0.13.0; ship genesis .22.
+  
+  State:
+  - DONE + PUSHED: epic closed (all children, close reasons carry resolving SHAs/command-result clauses); ddl 0.13.0 on crates.io + GitHub Release v0.13.0 (7 assets incl. contract bundle + provenance; Release run 49031520514 green after two runner-reality fixes: noexec-/tmp installer fixture moved to the deps dir; hermetic git identity in help-snapshot fixtures). genesis-vibes 0.17.1 published (tag v0.17.1, main 1695191) with notify-downstream; ddl adopted it in dfcb899 (warn pins flipped to pass, strict advisory exemption removed — clean cutover). DDL-lgdo fixed pre-release (surface build()+tail matching, regression pin real_surface_coverage_credits_real_traces).
+  - Local binary upgraded to 0.13.0; 10 fleet repos armed per DDL-c0a9.11 (all-Rust, direct-main, user-authorized 2026-12-12).
+  - Claims: none held.
+  
+  Open follow-ups (all ticketed, none blocking):
+  - DDL-yo1a: rollout remainder — wild (arming commit e529449 local; own ci-gates red on 1 pre-existing test), dont/funkalization/whisper (init --gates staged, blocked by their pre-existing red chains), edn-reader (no remote), genesis (LOCAL CHECKOUT BROKEN: core.bare/core.worktree conflict — needs config repair before any genesis work there).
+  - DDL-12ar: lefthook can silently skip a hook chain (one observed gate-free commit).
+  - genesis .22 flip-back debt: none left in ddl (clean cutover).
+  
+  Next: pick up DDL-yo1a (start with wild's ci-gates red test) or DDL-12ar. Nothing pending on ddl main.
+  
+  Key constraints: fleet pushes were one-time user authorization (2026-12-12); new pushes need fresh authorization. Genesis local checkout repair is machine-local surgery — ask first. pretender baseline: adopt only pre-existing findings (--adopt), never new ones.
+- 2026-12-14T15:36:24Z [id:73670a54be71c2f257fd2098fd7925c11327398a3ca9c67a8d3b4e5f9ad4175e] (#resume-DDL-5e98) Format: 1
+  Timestamp: 2026-12-14T15:36Z
+  Repo: charly-vibes/dulce-de-leche (local checkout)
+  Branch: main
+  HEAD: 3d239dc
+  Session: unknown (omp main session)
+  Task: ddl presentation redesign — per-repo tool environments, progressive agent docs, tool state under .ddl/ (epic DDL-5e98)
+  Previous entry: none
+  
+  Objective: turn the 90-day session error analysis into openspec changes plus executable tickets.
+  
+  Phase: planning complete (specs + tickets reviewed); implementation not started.
+  
+  State:
+  - Research recorded: .wai/projects/dulce-de-leche/research/2026-12-14-presentation-redesign-90-day-error-analysis-p.md, plus its Ro5 review (wai review). Raw analysis at ~/tmp/sess_analysis/ (err90.py, err90/*.jsonl).
+  - openspec changes (untracked): openspec/changes/add-tool-environments, add-progressive-agent-docs, relocate-tool-state-into-dot-ddl. Second Ro5 review found 5 HIGH/11 MEDIUM/4 LOW; all applied. `openspec validate --strict` green for all three; `ah check --changes` reports only no-toml + overlay-conflict (same kinds as ddl-status-single-source-of-truth).
+  - Tickets: 38 children under DDL-5e98.1/.2/.3, issue-reviewed (18 findings, all fixed): concrete files, base_commit=3d239dc, estimates, lane/complexity labels, `--` multi-filter Meters, espectacular binding required per scenario, no dependency cycles. Ready: DDL-5e98.1.1, .2.1, .3.1, .3.8. Coarse change-level deps (.2/.3 -> .1, .2 -> DDL-9kz.5) were removed on purpose (hidden deadlock); DDL-9kz.5 now gates DDL-5e98.2.8 only.
+  
+  Key decisions: fleet lockstep policy with [diverge] + reason; fleet pins published (fetch -> cache -> embedded); repo lock authoritative (missing tool exits 127, global env only without a repo lock); env commands run on the resolver ddl with a version floor; shim = global ddl binary dispatching on argv[0] (agent's own call, flagged to user as overridable); re-homing is `ddl agents sync` (not `ddl migrate`), gated by always-on sources; relocation moves untracked state too, `ddl migrate --local` for other clones.
+  
+  Authorization limits: no direct push to main; needs feature branch + PR; ask before push/release. Nothing committed yet.
+  
+  Next action: create a feature branch (e.g. docs/ddl-5e98-proposals), commit the three openspec changes + .beads/issues.jsonl (use eval commit draft, `ah check` first), then ask the user to authorize push/PR. Then claim DDL-5e98.1.1 (TDD: tests/tool_environments.rs red first).
+  
+  Validation: openspec validate --strict (pass x3); bd dep cycles (none); scenario-coverage script (0 uncovered, 0 duplicates). just ci not run (no code changed).
+  
+  Unresolved: user has not confirmed the shim decision; ah check --changes exits 1 at baseline until scenarios get espectacular bindings.
