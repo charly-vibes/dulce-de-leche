@@ -1,12 +1,11 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-14T22:36:32Z",
+  "adopted_at": "2026-12-14T22:49:43Z",
   "finding_ids": [
-    "tests/shim_resolution.rs::::file_lines",
-    "tests/shim_resolution.rs::::lazy_cluster",
-    "tests/shim_resolution.rs::::unwraps",
-    "tests/shim_resolution.rs::install_store_entry::params_max",
-    "tests/shim_resolution.rs::run_shim::params_max",
-    "tests/shim_resolution.rs::write_stub::params_max"
+    "tests/workflow_security.rs::::mock_count",
+    "tests/workflow_security.rs::::unwraps",
+    "tests/workflow_security.rs::absorb_line::params_max",
+    "tests/workflow_security.rs::jobs_line::params_max",
+    "tests/workflow_security.rs::leave_or_absorb::params_max"
   ]
 }
