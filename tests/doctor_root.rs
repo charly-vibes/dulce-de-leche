@@ -24,6 +24,14 @@ fn git(root: &Path, args: &[&str]) {
     let out = std::process::Command::new("git")
         .arg("-c")
         .arg(format!("core.hooksPath={}", hooks_dir.display()))
+        // Hermetic identity: the helper strips the global config env, so
+        // git falls back to $HOME/.gitconfig — absent on a fresh CI
+        // runner, where every fixture commit died with "Author identity
+        // unknown" (caught on CI).
+        .arg("-c")
+        .arg("user.name=fixture")
+        .arg("-c")
+        .arg("user.email=fixture@example.com")
         .args(args)
         .current_dir(root)
         .env_remove("GIT_DIR")
