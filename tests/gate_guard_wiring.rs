@@ -133,10 +133,7 @@ fn stub_incitaciones_on_path(cmd: &mut assert_cmd::Command, temp: &Path) {
     let mut paths = vec![bin_dir];
     paths.extend(std::env::split_paths(&inherited));
     let joined = std::env::join_paths(paths);
-    cmd.env(
-        "PATH",
-        joined.unwrap_or_else(|e| panic!("join PATH: {e}")),
-    );
+    cmd.env("PATH", joined.unwrap_or_else(|e| panic!("join PATH: {e}")));
 }
 
 /// Seed the manifest trick (tests/wire_close_evidence.rs): every cascade
@@ -151,7 +148,8 @@ fn seed_inited_manifest(repo: &Path) {
 }
 
 fn init_gates(temp: &Path, repo: &Path) {
-    let mut cmd = assert_cmd::Command::cargo_bin("ddl").unwrap_or_else(|e| panic!("ddl builds: {e}"));
+    let mut cmd =
+        assert_cmd::Command::cargo_bin("ddl").unwrap_or_else(|e| panic!("ddl builds: {e}"));
     common::clean_git_env(&mut cmd);
     common::with_hermetic_git_env_assert(&mut cmd);
     stub_incitaciones_on_path(&mut cmd, temp);
@@ -263,7 +261,10 @@ fn root_commit_through_the_chain_stays_silent() {
     );
     let (ok, err) = sh(&repo, &scripts.join("guard.sh"));
     assert!(ok);
-    assert!(!err.contains("GATE-FREE COMMIT"), "root chained passes: {err}");
+    assert!(
+        !err.contains("GATE-FREE COMMIT"),
+        "root chained passes: {err}"
+    );
 }
 
 #[test]
@@ -281,13 +282,16 @@ fn amend_through_the_chain_stays_silent() {
         Some(head),
         "amend stamp records the amended commit"
     );
-    git(&repo, &[
-        "commit",
-        "--amend",
-        "--allow-empty",
-        "-m",
-        "amended through the chain",
-    ]);
+    git(
+        &repo,
+        &[
+            "commit",
+            "--amend",
+            "--allow-empty",
+            "-m",
+            "amended through the chain",
+        ],
+    );
     let (ok, err) = sh(&repo, &scripts.join("guard.sh"));
     assert!(ok);
     assert!(!err.contains("GATE-FREE COMMIT"), "amend passes: {err}");
@@ -353,7 +357,10 @@ fn merge_bypass_is_named_by_the_guard() {
     git(&repo, &["checkout", "-q", main_branch.as_str()]);
     chained_commit(&repo, &scripts, "main commit through the chain");
     // git does not run pre-commit (or the stamp) for merges.
-    git(&repo, &["merge", "--no-ff", "-q", "-m", "merge side", "side"]);
+    git(
+        &repo,
+        &["merge", "--no-ff", "-q", "-m", "merge side", "side"],
+    );
     let (ok, err) = sh(&repo, &scripts.join("guard.sh"));
     assert!(ok);
     assert!(
