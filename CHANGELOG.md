@@ -5,6 +5,27 @@ All notable changes to dulce-de-leche (ddl) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.1] - 2026-12-15
+
+### Fixed
+
+- **Install precedence** (DDL-5e98.1.13 canary): the DDL-zw4 fast path
+  (a tool already on PATH with a manifest entry was only recorded)
+  short-circuited `ddl install` before the environment install, so on
+  machines with pre-existing fleet tools the store never received the
+  declared version and `ddl.repo.env` could never pass. The fast path
+  now yields when the nearest environment declares the tool — the
+  declaration wins over the pin; undeclared tools keep the
+  recorded-only behavior.
+- **Self row in locks**: a lock naming ddl exits cleanly. ddl's own
+  install guard refuses self store-writes, so the store can never hold
+  ddl; the shim now serves the running resolver for self names (spec:
+  environment commands run on the resolver; the resolver's view is the
+  reference) with an advisory when the locked version differs, and the
+  environment check treats the running binary as the row's proof —
+  silent on match, advisory on mismatch. Found blocking the canary
+  meter on every machine with the fleet's own tools installed.
+
 ## [0.14.0] - 2026-12-14
 
 ### Added
