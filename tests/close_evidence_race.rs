@@ -23,7 +23,7 @@ const TICKET_METADATA: &str = r#"{"lane":"afk","estimate_minutes":15}"#;
 const EVIDENCE_FREE_REASON: &str = "wrapped up this probe ticket for now, no verification";
 
 fn bd_available() -> bool {
-    Command::new("bd")
+    Command::new(common::provisioned_binary("bd"))
         .arg("--version")
         .output()
         .map(|o| o.status.success())
@@ -57,8 +57,11 @@ fn git(repo: &Path, args: &[&str]) -> String {
 }
 
 fn bd(repo: &Path, args: &[&str]) {
-    let mut cmd = std::process::Command::new("bd");
+    let mut cmd = std::process::Command::new(common::provisioned_binary("bd"));
     common::with_hermetic_git_env(&mut cmd);
+    // The invoking shell's BEADS_DIR/DDL_* must not redirect bd away
+    // from the fixture repo (clean_git_env family, ddl/bd half).
+    common::clean_ddl_env(&mut cmd);
     let out = cmd
         .args(args)
         .current_dir(repo)
@@ -106,6 +109,7 @@ fn init_gates(temp: &Path, repo: &Path) {
     let mut cmd = Command::cargo_bin("ddl").unwrap_or_else(|e| panic!("ddl binary builds: {e}"));
     common::clean_git_env(&mut cmd);
     common::with_hermetic_git_env_assert(&mut cmd);
+    common::clean_ddl_env_assert(&mut cmd);
     cmd.current_dir(repo).timeout(CMD_TIMEOUT);
     stub_incitaciones_on_path(&mut cmd, temp);
     cmd.args(["init", "--yes", "--no-install", "--gates"])
@@ -171,8 +175,9 @@ fn wired_beads_repo() -> (tempfile::TempDir, PathBuf, String, String) {
     common::strip_local_hooks_path(&repo); // bd init set .beads/hooks
     seed_inited_manifest(&repo);
     let id = |title: &str| {
-        let mut cmd = std::process::Command::new("bd");
+        let mut cmd = std::process::Command::new(common::provisioned_binary("bd"));
         common::with_hermetic_git_env(&mut cmd);
+        common::clean_ddl_env(&mut cmd);
         let out = cmd
             .args(["create", title, "--metadata", TICKET_METADATA, "--json"])
             .current_dir(&repo)
@@ -228,6 +233,9 @@ fn run_close_evidence_entry(repo: &Path, path_env: &std::ffi::OsStr) -> std::pro
     );
     let mut cmd = std::process::Command::new("sh");
     common::with_hermetic_git_env(&mut cmd);
+    // The entry's PATH is deliberate; its bd must still resolve the
+    // fixture, not a shell-exported BEADS_DIR.
+    common::clean_ddl_env(&mut cmd);
     cmd.arg("-c")
         .arg(&script)
         .current_dir(repo)
@@ -247,6 +255,7 @@ fn combined_output(out: &std::process::Output) -> String {
 fn spawn_late_bd_entry(repo: &Path) -> std::process::Child {
     let mut cmd = std::process::Command::new("sh");
     common::with_hermetic_git_env(&mut cmd);
+    common::clean_ddl_env(&mut cmd);
     cmd.arg("-c")
         .arg("sleep 5 && bd export -o .beads/issues.jsonl && git add -f .beads/issues.jsonl")
         .current_dir(repo)

@@ -651,7 +651,10 @@ fn wiring_leaves_a_foreign_validation_block_alone() {
 
 /// Whether the host bd can arm the stamped schema (bd 1.3.0+).
 fn bd_available() -> bool {
-    let Ok(out) = std::process::Command::new("bd").arg("--version").output() else {
+    let Ok(out) = std::process::Command::new(bd_binary())
+        .arg("--version")
+        .output()
+    else {
         return false;
     };
     let text = String::from_utf8_lossy(&out.stdout);
@@ -680,11 +683,7 @@ fn bd_stamped_repo() -> tempfile::TempDir {
         ensure_beads_nodb(None).0,
     )
     .unwrap();
-    let seeded = std::process::Command::new("bd")
-        .args(["init", "-q"])
-        .current_dir(dir.path())
-        .output()
-        .unwrap();
+    let seeded = run_bd(dir.path(), &["init", "-q"]);
     assert!(
         seeded.status.success(),
         "bd init failed: {}",
@@ -697,13 +696,61 @@ fn bd_stamped_repo() -> tempfile::TempDir {
     dir
 }
 
-/// Run bd with `args` in the fixture repo; returns raw output.
+/// The bd binary the environment provisions: the ddl shim when it
+/// carries one, else PATH. CI prepends `$HOME/.ddl/shims` to PATH
+/// (ci.yml), so the shim-resolved pin (bd 1.3.4) and a dev machine's
+/// PATH-resolved bd (locally 1.3.0) are different binaries — resolving
+/// the shim explicitly pins dev and CI to the same probe target.
+/// (Mirrors tests/common/mod.rs `provisioned_binary`; unit tests can't
+/// include that module.)
+fn bd_binary() -> std::path::PathBuf {
+    if let Some(home) = std::env::var_os("HOME") {
+        let shim = std::path::Path::new(&home)
+            .join(".ddl")
+            .join("shims")
+            .join("bd");
+        if shim.is_file() {
+            return shim;
+        }
+    }
+    std::path::PathBuf::from("bd")
+}
+
+/// A bd command in `dir` with the invoking shell's bd/ddl state env
+/// scrubbed (`BEADS_DIR=.ddl/beads` is this repo's tracker export): the
+/// probe must resolve the fixture's `.beads`, not the host session's
+/// state. Deliberate per-test env would be applied after this scrub.
+fn bd_command(bin: &std::path::Path, dir: &std::path::Path) -> std::process::Command {
+    let mut cmd = std::process::Command::new(bin);
+    cmd.current_dir(dir);
+    for var in ["BEADS_DIR", "BEADS_DB"] {
+        cmd.env_remove(var);
+    }
+    for (name, _) in std::env::vars_os() {
+        if name.to_str().is_some_and(|n| n.starts_with("DDL_")) {
+            cmd.env_remove(name);
+        }
+    }
+    cmd
+}
+
+/// Dump a real-bd probe to the test's captured stdout. Runners keep
+/// captured stdout but truncate process stderr to a few lines
+/// (testaruda: last 5, all compile noise), so the full capture must
+/// travel in println!s for a CI failure to be diagnosable.
+fn report_probe(args: &[&str], out: &std::process::Output) {
+    println!("probe bd {args:?} → {}", out.status);
+    println!("probe stdout:\n{}", String::from_utf8_lossy(&out.stdout));
+    println!("probe stderr:\n{}", String::from_utf8_lossy(&out.stderr));
+}
+
+/// Run bd with `args` in the fixture repo; returns raw output. Always
+/// reports the probe to captured stdout (hidden while the test passes,
+/// shown on failure).
 fn run_bd(dir: &std::path::Path, args: &[&str]) -> std::process::Output {
-    std::process::Command::new("bd")
-        .args(args)
-        .current_dir(dir)
-        .output()
-        .unwrap()
+    let out = bd_command(&bd_binary(), dir).args(args).output().unwrap();
+    report_probe(args, &out);
+    out
 }
 
 /// Run bd with `args`, asserting success, and parse its `--json` output.
@@ -734,7 +781,7 @@ const PLACEHOLDER_METADATA: &str = r#"{"lane":"design","estimate_minutes":5}"#;
 /// caller reports a skip instead of failing).
 fn bd_repo_or_skip() -> Option<tempfile::TempDir> {
     if !bd_available() {
-        eprintln!("skipping: bd >= 1.3.0 not found on PATH");
+        eprintln!("skipping: bd >= 1.3.0 not found (shim or PATH)");
         return None;
     }
     Some(bd_stamped_repo())

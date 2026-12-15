@@ -35,6 +35,10 @@ const CMD_TIMEOUT: Duration = Duration::from_secs(120);
 fn ddl_cmd(root: &Path) -> Command {
     let mut cmd = Command::cargo_bin("ddl").unwrap();
     common::clean_git_env(&mut cmd);
+    // The invoking shell's BEADS_DIR/DDL_* (this repo exports
+    // BEADS_DIR=.ddl/beads for bd) must not redirect the migration's
+    // state resolution away from the fixture.
+    common::clean_ddl_env_assert(&mut cmd);
     cmd.env("GIT_CONFIG_GLOBAL", common::hermetic_global_config())
         .env("GIT_CONFIG_SYSTEM", "/dev/null")
         .env("GIT_AUTHOR_NAME", "fixture")
@@ -524,6 +528,11 @@ fn local_state_moves_with_tracked_state() {
     let bd_ready = |beads_dir: Option<&str>| {
         let mut cmd = StdCommand::new(fake_bin.path().join("bd"));
         cmd.arg("ready").current_dir(root);
+        // The unset case must stay unset: a shell-exported BEADS_DIR
+        // would stand in for the legacy-path fallback under test.
+        for var in ["BEADS_DIR", "BEADS_DB"] {
+            cmd.env_remove(var);
+        }
         if let Some(dir) = beads_dir {
             cmd.env("BEADS_DIR", dir);
         }
