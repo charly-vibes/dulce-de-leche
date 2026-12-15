@@ -5,6 +5,20 @@ All notable changes to dulce-de-leche (ddl) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.3] - 2026-12-15
+
+### Fixed
+
+- **npm store binds exec the launcher in place** (DDL-5f0m fleet
+  rollout, four independent finds): npm's `.bin` entry is a symlink to
+  the package's own launcher, and ESM launchers resolve imports
+  relative to themselves (`dist/` beside `bin/`) — the bare copy into
+  `bin/<tool>` broke every npm-channel store entry with
+  ERR_MODULE_NOT_FOUND (`ddl install openspec` was dead on arrival).
+  POSIX now binds a two-line stub that execs the real launcher in
+  place; the package tree under `node_modules` keeps every relative
+  path intact. Windows npm shims keep the copy behavior.
+
 ## [0.14.2] - 2026-12-15
 
 ### Fixed
