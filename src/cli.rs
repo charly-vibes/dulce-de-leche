@@ -299,6 +299,11 @@ pub enum Commands {
         /// sets core.hooksPath, creates no commit)
         #[arg(long)]
         local: bool,
+        /// Relocate even though git tracks paths under the migration scope
+        /// (the refusal names them; the move stays one reviewable commit of
+        /// pure renames — DDL-0p6t)
+        #[arg(long)]
+        force: bool,
     },
 
     /// Show which .ddl/ is active

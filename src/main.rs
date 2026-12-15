@@ -111,7 +111,9 @@ fn run(args: dulce_de_leche::cli::Args) -> dulce_de_leche::error::Result<()> {
             reason.as_deref(),
             fleet,
         ),
-        Some(Commands::Migrate { undo, local }) => commands::cmd_migrate(undo, local, &args),
+        Some(Commands::Migrate { undo, local, force }) => {
+            commands::cmd_migrate(undo, local, force, &args)
+        }
         Some(Commands::Scope) => commands::cmd_scope(&args),
         Some(Commands::Setup {
             ref tools,

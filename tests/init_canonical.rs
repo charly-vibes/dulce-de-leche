@@ -266,6 +266,25 @@ fn test_init_never_overwrites_existing_versions_ddl_toml() {
     );
 }
 
+/// DDL-abwi: a repo that already declares `.ddl/tools.toml` gets NO
+/// versions.ddl.toml scaffold — re-scaffolding would resurrect the legacy
+/// file after `ddl migrate` retired it.
+#[test]
+fn test_init_skips_scaffold_when_declaration_exists() {
+    let temp = stock_repo();
+    std::fs::create_dir_all(temp.path().join(".ddl")).unwrap();
+    std::fs::write(
+        temp.path().join(".ddl/tools.toml"),
+        "[tools]\nwai = \"999.0.0\"\n",
+    )
+    .unwrap();
+    ddl_init(&temp);
+    assert!(
+        !temp.path().join("versions.ddl.toml").exists(),
+        "init must not scaffold versions.ddl.toml beside a .ddl/tools.toml declaration"
+    );
+}
+
 // ===================== manifest reconciliation =====================
 
 #[test]

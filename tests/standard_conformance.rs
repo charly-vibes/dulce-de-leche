@@ -9,8 +9,10 @@
 //! - §2  root `book.toml` with required fields; `llms.txt` at root
 //! - §3  charly theme: `default-theme = "coal"`, `additional-css` includes
 //!   `theme/charly.css`, and the file exists
-//! - §4  pinned ecosystem installs (`versions.ddl.toml` committed, and each
-//!   §4-matrix ✅ tool wired into `ci.yml` at the committed pin)
+//! - §4  pinned ecosystem installs (the `.ddl/tools.toml` declaration, or
+//!   the legacy `versions.ddl.toml` — absent-ok once a declaration exists,
+//!   DDL-abwi — with each §4-matrix ✅ tool wired into `ci.yml` at the
+//!   committed pin)
 //! - §5  README motivation + status block (`> **Why:**` / `> **Status:**`)
 //!
 //! §2 also carries a **live URL smoke guardrail**: every book-deploying repo's
@@ -315,13 +317,21 @@ fn s3_book_uses_charly_theme() {
 
 // ---------- §4 dogfooding pins ----------
 
+/// §4 pins (DDL-abwi): `.ddl/tools.toml` is the pin source; the legacy
+/// `versions.ddl.toml` satisfies the check too, and is absent-ok once a
+/// declaration exists — repos that kept the file only because this test
+/// demanded it retire it with `ddl migrate`.
 #[test]
-fn s4_pinned_versions_file_committed() {
+fn s4_pins_declared_or_legacy_file_committed() {
     for name in ALL_REPOS {
         let Some(dir) = repo_dir(name) else { continue };
+        let declared = dir.join(".ddl/tools.toml").is_file();
+        let legacy = dir.join("versions.ddl.toml").is_file();
         assert!(
-            dir.join("versions.ddl.toml").is_file(),
-            "{name}: missing versions.ddl.toml (§4: ecosystem CI installs must be pinned)"
+            declared || legacy,
+            "{name}: no pin source — .ddl/tools.toml (§ Environment Lock) and \
+             versions.ddl.toml (§4 legacy) are both missing; ecosystem CI installs must be \
+             pinned"
         );
     }
 }
