@@ -59,6 +59,13 @@ pub const PRE_COMMIT_BLOCK: &str = "    # ddl:managed:start (pre-commit)
           fi
         fi
         ddl gates close-evidence --staged
+    ddl-gate-stamp:
+      run: |
+        set -eu
+        d=\"$(git rev-parse --absolute-git-dir)/ddl\"
+        mkdir -p \"$d\"
+        head=\"$(git rev-parse --verify HEAD 2>/dev/null || echo none)\"
+        printf '%s %s\\n' \"$(date -u +%s)\" \"$head\" > \"$d/gate-run\"
     # ddl:managed:end (pre-commit)";
 
 /// Shipped default for the `ddl-ah-check` hook entry.
@@ -115,6 +122,88 @@ if git ls-files --error-unmatch -- .beads/issues.jsonl >/dev/null 2>&1; then
   fi
 fi
 ddl gates close-evidence --staged
+"##;
+
+/// Shipped default for the `ddl-gate-stamp` pre-commit entry (DDL-12ar).
+///
+/// The marker is the evidence the post-commit guard verifies (see
+/// [`DEFAULT_POST_COMMIT_GUARD`]): one line `<unix-ts> <pre-commit-HEAD>`
+/// in `<git-dir>/ddl/gate-run`. `HEAD` at pre-commit time is exactly the
+/// parent of the commit about to be created (or `none` for a root commit),
+/// so the guard matches it against `HEAD@{1}` — the value HEAD held before
+/// this commit's ref update — with no clock comparison at all (commit
+/// timestamps have second granularity; consecutive scripted commits and
+/// `--amend` would defeat any freshness check). `--absolute-git-dir`
+/// resolves the real git dir (worktrees included), so each worktree
+/// verifies its own HEAD. Runs last in the managed block: under
+/// lefthook's default sequential mode a failed gate aborts before the
+/// stamp, so the marker only exists when the gates passed (a `parallel:
+/// true` repo races its commands — a failed gate alongside a written
+/// marker leaves a stale marker that self-heals on the next chained
+/// commit). Fail-closed: an unwritable marker fails the hook, so the
+/// chain never reports a run it could not record.
+pub const DEFAULT_GATE_STAMP: &str = r##"set -eu
+d="$(git rev-parse --absolute-git-dir)/ddl"
+mkdir -p "$d"
+head="$(git rev-parse --verify HEAD 2>/dev/null || echo none)"
+printf '%s %s\n' "$(date -u +%s)" "$head" > "$d/gate-run"
+"##;
+
+/// Shipped default for the `ddl-gate-guard` post-commit entry (DDL-12ar):
+/// verifies the pre-commit marker matches the commit that just landed.
+///
+/// Match rule: the marker's HEAD must equal `HEAD@{1}` (what HEAD held
+/// before this commit's ref update — the parent for a normal commit, the
+/// amended commit for `--amend`). On absence or mismatch it prints a LOUD
+/// stderr warning naming the failure mode and appends one line to
+/// `<git-dir>/ddl/gate-warn.log` (surfaced by `ddl doctor`'s
+/// `ddl.repo.gate-guard` check). Post-commit can never undo the commit, so
+/// the guard is a non-fatal advisory: it always exits 0 (a nonzero
+/// post-commit exit would make the already-landed commit look failed to
+/// scripts). Merge commits override the message with the known git bypass
+/// (git never runs pre-commit for merges). Fail-open where verification is
+/// impossible: no reflog (`HEAD@{1}` unresolvable on a non-root commit)
+/// stays silent rather than warn on every commit of a reflog-disabled
+/// repo. Root commits pass when the marker records `none` (HEAD unborn at
+/// pre-commit) and HEAD has no parent.
+pub const DEFAULT_POST_COMMIT_GUARD: &str = r##"set -u
+gd="$(git rev-parse --absolute-git-dir 2>/dev/null)" || exit 0
+marker="$gd/ddl/gate-run"
+log="$gd/ddl/gate-warn.log"
+head="$(git rev-parse HEAD 2>/dev/null)" || head="?"
+prev="$(git rev-parse --verify --quiet 'HEAD@{1}' 2>/dev/null)" || prev=""
+ts=""; mhead=""
+if [ -f "$marker" ]; then
+  read -r ts mhead < "$marker" 2>/dev/null || true
+fi
+mode=""
+if [ ! -f "$marker" ]; then
+  mode="gate marker ABSENT — the pre-commit chain did not run for this commit"
+elif [ "$mhead" = "$prev" ] || { [ "$mhead" = "none" ] && [ "$(git rev-list --count HEAD 2>/dev/null || echo 0)" = "1" ]; }; then
+  exit 0
+elif [ "$mhead" = "none" ]; then
+  mode="gate marker STALE — records no HEAD, but HEAD already has parents"
+elif [ -z "$prev" ]; then
+  exit 0
+else
+  mode="gate marker STALE — written for $mhead, but this commit's pre-commit HEAD was $prev"
+fi
+if git rev-parse --verify --quiet 'HEAD^2' >/dev/null 2>&1; then
+  mode="MERGE commit — git never runs pre-commit for merges (known bypass)"
+fi
+{
+  echo "ddl-gate-guard: GATE-FREE COMMIT — $mode."
+  echo "  Commit $head landed without the pre-commit gate chain running"
+  echo "  (silent lefthook skip, stale core.hooksPath, missing hook shim,"
+  echo "  LEFTHOOK=0, --no-verify, or a merge). Post-commit cannot undo the"
+  echo "  commit — advisory only: re-run the gates (or \`ddl doctor\`) and"
+  echo "  amend, or land a follow-up commit."
+  echo "  Logged to $log (surfaced by \`ddl doctor\`)."
+} >&2
+mkdir -p "$gd/ddl" 2>/dev/null || true
+printf '%s ddl-gate-guard: %s (head=%s marker_ts=%s marker_head=%s)\n' \
+  "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$mode" "$head" "$ts" "$mhead" >>"$log" 2>/dev/null || true
+exit 0
 "##;
 
 /// The brief-drift ordering sentence, shared with `ddl status --refresh`
@@ -384,7 +473,69 @@ pub fn render_pre_commit_block(commands: &GateCommands) -> String {
     // Help-snapshot drift gate (DDL-c0a9.18): opt-in via
     // .ddl/config.toml gates.help_snapshot; the empty default omits it.
     entry(&mut lines, "ddl-help-snapshot", &commands.help_snapshot);
+    // Gate-guard stamp (DDL-12ar): always armed, LAST in the block, and
+    // not a GateCommands field — the marker is the guard's evidence, not a
+    // repo-selectable gate, so no config value can disarm it.
+    entry(&mut lines, "ddl-gate-stamp", DEFAULT_GATE_STAMP);
     lines.push(format!("    {MARKER_END_PREFIX}pre-commit)"));
+    lines.join("\n")
+}
+
+/// Managed post-commit command block (default rendering, matching
+/// [`render_post_commit_block`]): the `ddl-gate-guard` entry verifying the
+/// pre-commit stamp against the commit that just landed (DDL-12ar).
+pub const POST_COMMIT_BLOCK: &str = r#"    # ddl:managed:start (post-commit)
+    ddl-gate-guard:
+      run: |
+        set -u
+        gd="$(git rev-parse --absolute-git-dir 2>/dev/null)" || exit 0
+        marker="$gd/ddl/gate-run"
+        log="$gd/ddl/gate-warn.log"
+        head="$(git rev-parse HEAD 2>/dev/null)" || head="?"
+        prev="$(git rev-parse --verify --quiet 'HEAD@{1}' 2>/dev/null)" || prev=""
+        ts=""; mhead=""
+        if [ -f "$marker" ]; then
+          read -r ts mhead < "$marker" 2>/dev/null || true
+        fi
+        mode=""
+        if [ ! -f "$marker" ]; then
+          mode="gate marker ABSENT — the pre-commit chain did not run for this commit"
+        elif [ "$mhead" = "$prev" ] || { [ "$mhead" = "none" ] && [ "$(git rev-list --count HEAD 2>/dev/null || echo 0)" = "1" ]; }; then
+          exit 0
+        elif [ "$mhead" = "none" ]; then
+          mode="gate marker STALE — records no HEAD, but HEAD already has parents"
+        elif [ -z "$prev" ]; then
+          exit 0
+        else
+          mode="gate marker STALE — written for $mhead, but this commit's pre-commit HEAD was $prev"
+        fi
+        if git rev-parse --verify --quiet 'HEAD^2' >/dev/null 2>&1; then
+          mode="MERGE commit — git never runs pre-commit for merges (known bypass)"
+        fi
+        {
+          echo "ddl-gate-guard: GATE-FREE COMMIT — $mode."
+          echo "  Commit $head landed without the pre-commit gate chain running"
+          echo "  (silent lefthook skip, stale core.hooksPath, missing hook shim,"
+          echo "  LEFTHOOK=0, --no-verify, or a merge). Post-commit cannot undo the"
+          echo "  commit — advisory only: re-run the gates (or \`ddl doctor\`) and"
+          echo "  amend, or land a follow-up commit."
+          echo "  Logged to $log (surfaced by \`ddl doctor\`)."
+        } >&2
+        mkdir -p "$gd/ddl" 2>/dev/null || true
+        printf '%s ddl-gate-guard: %s (head=%s marker_ts=%s marker_head=%s)\n' \
+          "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$mode" "$head" "$ts" "$mhead" >>"$log" 2>/dev/null || true
+        exit 0
+    # ddl:managed:end (post-commit)"#;
+
+/// Render the managed post-commit block (DDL-12ar): the `ddl-gate-guard`
+/// entry compares the pre-commit stamp against the new HEAD. Not
+/// config-gated — the guard is ddl-owned infrastructure, not a
+/// repo-selectable gate.
+pub fn render_post_commit_block() -> String {
+    let mut lines = vec![format!("    {MARKER_START_PREFIX}post-commit)")];
+    lines.push("    ddl-gate-guard:".to_string());
+    render_entry_run(&mut lines, DEFAULT_POST_COMMIT_GUARD);
+    lines.push(format!("    {MARKER_END_PREFIX}post-commit)"));
     lines.join("\n")
 }
 
@@ -453,7 +604,7 @@ pub fn render_commit_msg_block(commands: &GateCommands) -> String {
 /// after bd's pre-commit export; `ddl-close-evidence` additionally
 /// re-exports `.beads/issues.jsonl` itself before scanning, so a default
 /// close is caught under any execution order.
-pub const CANONICAL_LEFTHOOK_TEMPLATE: &str = "# lefthook.yml — ddl-managed gates (created by `ddl init --gates`)\n# Managed blocks: markers `# ddl:managed:start/end (hook)` — edit around them.\n#\n# Ordering: lefthook's `priority` field only orders commands when\n# `parallel: false` or `piped: true` (lefthook docs) — under `parallel: true`\n# every command races. This block sits after the `bd` entry, so the default\n# sequential mode runs the gates after bd's pre-commit export;\n# `ddl-close-evidence` additionally re-exports .beads/issues.jsonl itself\n# before scanning, so a default close is caught under any execution order.\n# Optional gate (opt-in, DDL-c0a9.18): help-snapshot drift — set\n# `gates.help_snapshot = \"ddl gates help-snapshot\"` in .ddl/config.toml\n# and re-run `ddl init --gates` (requires docs/snapshots/ddl-help.txt).\n\npre-commit:\n  commands:\n    bd:\n      run: bd hooks run pre-commit\n{pre_commit}\n\npre-push:\n  commands:\n    bd:\n      run: bd hooks run pre-push\n{pre_push}\n\ncommit-msg:\n  commands:\n{commit_msg}\n";
+pub const CANONICAL_LEFTHOOK_TEMPLATE: &str = "# lefthook.yml — ddl-managed gates (created by `ddl init --gates`)\n# Managed blocks: markers `# ddl:managed:start/end (hook)` — edit around them.\n#\n# Ordering: lefthook's `priority` field only orders commands when\n# `parallel: false` or `piped: true` (lefthook docs) — under `parallel: true`\n# every command races. This block sits after the `bd` entry, so the default\n# sequential mode runs the gates after bd's pre-commit export;\n# `ddl-close-evidence` additionally re-exports .beads/issues.jsonl itself\n# before scanning, so a default close is caught under any execution order.\n# Optional gate (opt-in, DDL-c0a9.18): help-snapshot drift — set\n# `gates.help_snapshot = \"ddl gates help-snapshot\"` in .ddl/config.toml\n# and re-run `ddl init --gates` (requires docs/snapshots/ddl-help.txt).\n\npre-commit:\n  commands:\n    bd:\n      run: bd hooks run pre-commit\n{pre_commit}\n\npre-push:\n  commands:\n    bd:\n      run: bd hooks run pre-push\n{pre_push}\n\ncommit-msg:\n  commands:\n{commit_msg}\n\npost-commit:\n  commands:\n{post_commit}\n";
 /// Ensure lefthook gates exist in `content` (None = file missing).
 /// Returns the new content and what changed.
 ///
@@ -472,10 +623,12 @@ pub fn ensure_lefthook_gates(
     let pre_commit = render_pre_commit_block(commands);
     let pre_push = render_pre_push_block(commands);
     let commit_msg = render_commit_msg_block(commands);
+    let post_commit = render_post_commit_block();
     let hooks: &[(&str, &str)] = &[
         ("pre-commit", pre_commit.as_str()),
         ("pre-push", pre_push.as_str()),
         ("commit-msg", commit_msg.as_str()),
+        ("post-commit", post_commit.as_str()),
     ];
 
     let mut lines: Vec<String> = match content {
@@ -485,6 +638,7 @@ pub fn ensure_lefthook_gates(
             .replace("{pre_commit}", &pre_commit)
             .replace("{pre_push}", &pre_push)
             .replace("{commit_msg}", &commit_msg)
+            .replace("{post_commit}", &post_commit)
             .lines()
             .map(|l| l.to_string())
             .collect(),
