@@ -349,11 +349,25 @@ fn dogfood_this_repository_declares_dev_ddl() {
         .expect("the [dev] ddl dogfood entry");
     assert_eq!(dev.bin, "target/release/ddl");
     assert!(dev.build.contains("cargo build"), "build: {}", dev.build);
-    // The dogfood pin tracks the release (the fleet pin flip bumps it
-    // every release); it must equal this build's own version.
-    assert_eq!(
-        declaration.tools.get("ddl").map(String::as_str),
-        Some(env!("CARGO_PKG_VERSION"))
+    // The dogfood pin tracks the LAST release: the release prep bumps the
+    // crate version first and the fleet pin flip follows the release, so
+    // the pin never EXCEEDS the shipping version (declaring a future
+    // version would break resolution). Equality holds after each flip;
+    // during the release-prep window the pin is one release behind.
+    let pin = declaration
+        .tools
+        .get("ddl")
+        .map(String::as_str)
+        .expect("the [tools] ddl pin");
+    let parts = |v: &str| -> Vec<u32> {
+        v.split('.')
+            .map(|p| p.parse().expect("semver component"))
+            .collect()
+    };
+    let (pin_v, crate_v) = (parts(pin), parts(env!("CARGO_PKG_VERSION")));
+    assert!(
+        pin_v <= crate_v,
+        "the dogfood pin {pin} must not exceed the shipping version"
     );
     let rendered = declaration.render();
     assert!(rendered.contains("[dev]"), "render drops [dev]: {rendered}");
