@@ -421,7 +421,10 @@ fn install_into_environment(tool: &Tool, global: bool, args: &crate::cli::Args) 
     // argv[0] dispatch resolves through the lock and execs this store
     // entry (DDL-5e98.1.18). Found unwired on the fresh-runner CI run,
     // where the smoke never found `bd` after a successful provisioning.
-    crate::store::install_shim(tool.name)?;
+    // The shim links under the tool's INVOCATION name (what gates call —
+    // specodelic ships `spk`), not the registry key the lock and store
+    // use; the shim's resolution maps the invocation back (DDL-5f0m).
+    crate::store::install_shim(crate::platform::invocation_name(tool.name).as_ref())?;
 
     // Writes: declaration + lock for a repository environment, the global
     // lock only for `--global`.

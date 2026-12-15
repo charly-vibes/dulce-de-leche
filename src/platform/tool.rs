@@ -587,3 +587,31 @@ pub fn find_tool(name: &str) -> Option<&'static Tool> {
             || (!t.crate_name.is_empty() && t.crate_name.eq_ignore_ascii_case(name))
     })
 }
+
+/// The name a tool's binary is invoked under (argv[0]), which differs
+/// from the registry name only for tools whose crate ships a differently
+/// named binary — `specodelic` ships `spk`. Shims link under the
+/// invocation name (what gates call, `install_shim`); the shim's
+/// resolution maps the invocation back to the registry-keyed lock
+/// ([`registry_name_for`]), so locks and the store stay registry-keyed
+/// while invocations stay natural (DDL-5f0m fleet rollout: kaya's gates
+/// call `spk` while the lock lists `specodelic`).
+pub fn invocation_name(registry_name: &str) -> std::borrow::Cow<'static, str> {
+    match registry_name {
+        "specodelic" => std::borrow::Cow::Borrowed("spk"),
+        other => std::borrow::Cow::Owned(other.to_string()),
+    }
+}
+
+/// The registry name an INVOCATION name resolves to — the inverse of
+/// [`invocation_name`], accepting the registry name and the crate name
+/// as well ([`find_tool`] semantics plus the invocation mapping).
+pub fn registry_name_for(invoked: &str) -> Option<&'static str> {
+    if let Some(tool) = find_tool(invoked) {
+        return Some(tool.name);
+    }
+    MANAGED_TOOLS
+        .iter()
+        .find(|t| invocation_name(t.name) == invoked)
+        .map(|t| t.name)
+}
