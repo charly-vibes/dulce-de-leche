@@ -35,7 +35,10 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 /// The `(major, minor)` from `bd --version`, when parseable.
 fn bd_version() -> Option<(u64, u64)> {
-    let out = Command::new("bd").arg("--version").output().ok()?;
+    let out = Command::new(common::provisioned_binary("bd"))
+        .arg("--version")
+        .output()
+        .ok()?;
     let text = String::from_utf8_lossy(&out.stdout);
     let rest = text.strip_prefix("bd version ")?;
     let core = rest.split([' ', '\n', '-']).next()?;
@@ -74,8 +77,11 @@ fn stub_incitaciones_on_path(cmd: &mut Command, temp: &Path) -> TestResult {
 }
 
 fn bd_cmd(temp: &Path) -> Command {
-    let mut cmd = Command::new("bd");
+    let mut cmd = Command::new(common::provisioned_binary("bd"));
     common::clean_git_env(&mut cmd);
+    // Same scrub family as clean_git_env: the invoking shell's
+    // BEADS_DIR/DDL_* must not redirect bd away from the fixture repo.
+    common::clean_ddl_env_assert(&mut cmd);
     cmd.current_dir(temp);
     cmd.timeout(CMD_TIMEOUT);
     cmd
@@ -115,6 +121,7 @@ fn seed_nodb_repo(temp: &Path) -> TestResult {
 fn stamp_close_gate(temp: &Path) -> TestResult {
     let mut init = Command::cargo_bin("ddl")?;
     common::clean_git_env(&mut init);
+    common::clean_ddl_env_assert(&mut init);
     init.current_dir(temp);
     init.timeout(CMD_TIMEOUT);
     stub_incitaciones_on_path(&mut init, temp)?;

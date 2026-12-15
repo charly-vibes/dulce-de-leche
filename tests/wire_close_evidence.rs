@@ -27,6 +27,7 @@ const CMD_TIMEOUT: Duration = Duration::from_secs(60);
 fn ddl_cmd(repo: &Path) -> Command {
     let mut cmd = Command::cargo_bin("ddl").unwrap_or_else(|e| panic!("ddl binary builds: {e}"));
     common::clean_git_env(&mut cmd);
+    common::clean_ddl_env_assert(&mut cmd);
     common::with_hermetic_git_env_assert(&mut cmd);
     cmd.current_dir(repo).timeout(CMD_TIMEOUT);
     cmd
