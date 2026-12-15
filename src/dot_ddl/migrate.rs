@@ -9,10 +9,16 @@
 //!
 //! Responsibilities: plan eligible tools from the one registry
 //! ([`crate::platform::tool::Relocation`], design D3) against the
-//! environment lock; move legacy state with rollback bookkeeping; retire a
-//! matching `versions.ddl.toml`; re-point `core.hooksPath` before the
-//! relocation commit (D4 order of operations); list tracked text files
-//! that still mention moved legacy paths without rewriting them.
+//! environment lock; refuse before anything moves or is written when git
+//! tracks paths under the migration scope, unless `--force` overrides
+//! (DDL-0p6t — the phase-1 move once left 22 tracked deletions across 3
+//! dirs); move legacy state with rollback bookkeeping; retire
+//! `versions.ddl.toml` once a `.ddl/tools.toml` declaration exists
+//! (DDL-abwi — the legacy file is unread from then on; this removal is
+//! announced and exempt from the tracked-scope guard); re-point
+//! `core.hooksPath` before the relocation commit (D4 order of operations);
+//! list tracked text files that still mention moved legacy paths without
+//! rewriting them.
 //!
 //! Rationale (design D5, gh#30/DDL-0p6t): a conflicting destination is a
 //! refusal, never a merge — merging tool state would corrupt it; git
@@ -392,16 +398,21 @@ struct EntryMove {
     rel_dst: String,
 }
 
-/// What the pins-file decision did (task 4.6).
+/// What the pins-file decision did (task 4.6, reshaped by DDL-abwi: the
+/// legacy file is unread once a declaration exists, so it is removed
+/// whenever one does — announced, and exempt from the tracked-scope guard
+/// because a kept-only-for-conformance file is always tracked).
 pub(crate) enum PinReport {
     /// No `versions.ddl.toml` at the root — nothing to do.
     Absent,
-    /// Removed (matching `.ddl/tools.toml`): `git rm`-ed when tracked.
-    Retired,
-    /// Kept: no `.ddl/tools.toml` exists to compare against.
+    /// Removed: `.ddl/tools.toml` exists so nothing reads the legacy file
+    /// anymore (`git rm`-ed when tracked). Carries the tools whose legacy
+    /// pins differed from the declaration — the declaration is
+    /// authoritative, the names ride the announcement.
+    Retired(Vec<String>),
+    /// Kept: no `.ddl/tools.toml` exists to supersede the file (the
+    /// `ddl sync` import still reads it to create the declaration).
     KeptNoDeclaration,
-    /// Kept: these tools' pinned versions differ from the declaration.
-    KeptDifferent(Vec<String>),
 }
 
 /// The `core.hooksPath` rewrite (beads hooks, DDL-sl9 chain).
@@ -434,6 +445,10 @@ pub(crate) struct RelocationOutcome {
     /// Root `.gitignore` lines the run stripped (spec: Legacy root entries
     /// removed), for the command to report.
     pub gitignore_removed: Vec<String>,
+    /// DDL-0p6t: the tracked paths under the migration scope the run
+    /// relocated under `--force` (the command announces the override
+    /// prominently). Empty unless the tracked-scope guard was overridden.
+    pub forced_tracked: Vec<String>,
 }
 
 /// Git with ddl's hook-context hygiene (genesis `EnvPolicy::StripHookContext`
@@ -722,9 +737,12 @@ fn rewrite_hooks_path(root: &Path, tool: &PlannedTool) -> Result<Option<HooksRep
     }
 }
 
-/// The `versions.ddl.toml` decision (task 4.6): retire a matching file
-/// with `git rm`, keep a differing one naming each differing tool. ddl
-/// never guesses which pin is right.
+/// The `versions.ddl.toml` decision (task 4.6, DDL-abwi): once a
+/// `.ddl/tools.toml` declaration exists nothing reads the legacy file, so
+/// it is removed (`git rm` when tracked) and the differing pins — if any —
+/// are named in the announcement; the declaration is authoritative. With
+/// no declaration the file stays: `ddl sync` still reads it for the
+/// one-time import that creates the declaration.
 fn pins_decision(root: &Path) -> PinReport {
     let Ok(pins_text) = std::fs::read_to_string(root.join("versions.ddl.toml")) else {
         return PinReport::Absent;
@@ -741,11 +759,33 @@ fn pins_decision(root: &Path) -> PinReport {
         .filter(|(name, version)| declared.get(name).is_none_or(|d| d != version))
         .map(|(name, _)| name)
         .collect();
-    if differing.is_empty() {
-        PinReport::Retired
-    } else {
-        PinReport::KeptDifferent(differing)
+    PinReport::Retired(differing)
+}
+
+/// The DDL-0p6t refusal: git tracks paths under the migration scope, and
+/// nothing has been written or moved yet. Names the tracked blast radius
+/// (capped listing — the phase-1 incident was 22 paths) and the `--force`
+/// override.
+fn tracked_scope_refusal(tracked: &[String]) -> String {
+    const CAP: usize = 12;
+    let mut lines = vec![format!(
+        "refusing: {} git-tracked path(s) under the migration scope would move into .ddl/ \
+         (the phase-1 move once left 22 deletions across 3 tracked dirs — \
+         dulce-de-leche#30):",
+        tracked.len()
+    )];
+    for path in tracked.iter().take(CAP) {
+        lines.push(format!("  - {path}"));
     }
+    if tracked.len() > CAP {
+        lines.push(format!("  … and {} more", tracked.len() - CAP));
+    }
+    lines.push(
+        "moving tracked state changes every clone's checkout — re-run with --force to \
+         relocate anyway (the move stays one reviewable commit of pure renames)"
+            .to_string(),
+    );
+    lines.join("\n")
 }
 
 /// State captured for the failure rollback ("leaves the tree as before the
@@ -887,11 +927,14 @@ fn strip_legacy_gitignore_lines(root: &Path) -> Result<Option<String>> {
     Ok(Some(contents))
 }
 
-/// The full relocation at `root` (tasks 4.1–4.8): plan, move, write
-/// `.ddl/.gitignore`, retire the pins file, re-point `core.hooksPath`,
-/// commit once. On a commit failure everything rolls back and the hook
-/// output rides the error. Returns the outcome for the caller to print.
-pub(crate) fn relocate(root: &Path) -> Result<RelocationOutcome> {
+/// The full relocation at `root` (tasks 4.1–4.8): plan, guard the tracked
+/// blast radius (DDL-0p6t: refuse unless `force`), move, write
+/// `.ddl/.gitignore`, retire the pins file (DDL-abwi: whenever a
+/// declaration exists — announced, exempt from the guard), re-point
+/// `core.hooksPath`, commit once. On a commit failure everything rolls
+/// back and the hook output rides the error. Returns the outcome for the
+/// caller to print.
+pub(crate) fn relocate(root: &Path, force: bool) -> Result<RelocationOutcome> {
     // Dirty tree refused: nothing moves, nothing is written (spec).
     let dirty = git_lenient(root, &["status", "--porcelain"])?.unwrap_or_default();
     if !dirty.trim().is_empty() {
@@ -917,7 +960,23 @@ pub(crate) fn relocate(root: &Path) -> Result<RelocationOutcome> {
         hooks: None,
         commit: None,
         gitignore_removed: Vec::new(),
+        forced_tracked: Vec::new(),
     };
+
+    // DDL-0p6t tracked-scope guard, BEFORE anything is written or moved:
+    // one batched `git ls-files` over the planned legacy dirs. The
+    // `versions.ddl.toml` retirement is deliberately outside this scope —
+    // it is announced, and a kept-only-for-conformance pins file is always
+    // tracked, so gating it here would pin every run behind --force
+    // (DDL-abwi).
+    let legacy_refs: Vec<&str> = plan.tools.iter().map(|t| t.legacy.as_str()).collect();
+    let tracked = tracked_paths(root, &legacy_refs);
+    if !tracked.is_empty() {
+        if !force {
+            return Err(DdlError::Other(tracked_scope_refusal(&tracked)));
+        }
+        outcome.forced_tracked = tracked.clone();
+    }
 
     // Root `.gitignore` cleanup first (task 2.2, landed): removals ride the
     // relocation commit; captured for the rollback.
@@ -930,9 +989,6 @@ pub(crate) fn relocate(root: &Path) -> Result<RelocationOutcome> {
         rb.root_gitignore_old = Some(old);
     }
 
-    // One batched tracked-path query for the whole plan.
-    let legacy_refs: Vec<&str> = plan.tools.iter().map(|t| t.legacy.as_str()).collect();
-    let tracked = tracked_paths(root, &legacy_refs);
     for tool in &plan.tools {
         rb.dest_dirs.push(root.join(".ddl").join(tool.dir));
     }
@@ -955,7 +1011,7 @@ pub(crate) fn relocate(root: &Path) -> Result<RelocationOutcome> {
     }
 
     let pins = pins_decision(root);
-    if matches!(pins, PinReport::Retired) {
+    if matches!(pins, PinReport::Retired(..)) {
         rb.pins_old = std::fs::read_to_string(root.join("versions.ddl.toml")).ok();
         let pin_tracked = !tracked_paths(root, &["versions.ddl.toml"]).is_empty();
         if pin_tracked {
@@ -967,7 +1023,7 @@ pub(crate) fn relocate(root: &Path) -> Result<RelocationOutcome> {
     outcome.pins = pins;
 
     let moved_anything = !rb.moves.is_empty();
-    let retired_pins = matches!(outcome.pins, PinReport::Retired);
+    let retired_pins = matches!(outcome.pins, PinReport::Retired(..));
     if !moved_anything && !retired_pins {
         // Nothing to relocate: unstage (nothing should be staged) and drop
         // destination dirs the run may have created; the root `.gitignore`
@@ -1073,9 +1129,13 @@ pub(crate) fn relocate(root: &Path) -> Result<RelocationOutcome> {
 
 /// `ddl migrate --local` at `root` (task 4.5, design D4a): move untracked
 /// and ignored legacy leftovers into the `.ddl/<dir>/` the relocation
-/// commit brought, re-point `core.hooksPath`, create NO commit. Per-tool
-/// destination conflicts surface in [`RelocationOutcome::refused`].
-pub(crate) fn relocate_local(root: &Path) -> Result<RelocationOutcome> {
+/// commit brought, re-point `core.hooksPath`, create NO commit. The same
+/// DDL-0p6t tracked-scope guard applies — a tracked file left under a
+/// legacy dir would be orphaned by the filesystem rename — with the same
+/// `force` override (a forced run stages tracked moves with `git mv`).
+/// Per-tool destination conflicts surface in
+/// [`RelocationOutcome::refused`].
+pub(crate) fn relocate_local(root: &Path, force: bool) -> Result<RelocationOutcome> {
     let plan = plan_local(root);
     let mut outcome = RelocationOutcome {
         moved: Vec::new(),
@@ -1086,10 +1146,19 @@ pub(crate) fn relocate_local(root: &Path) -> Result<RelocationOutcome> {
         hooks: None,
         commit: None,
         gitignore_removed: Vec::new(),
+        forced_tracked: Vec::new(),
     };
+    let legacy_refs: Vec<&str> = plan.tools.iter().map(|t| t.legacy.as_str()).collect();
+    let tracked = tracked_paths(root, &legacy_refs);
+    if !tracked.is_empty() {
+        if !force {
+            return Err(DdlError::Other(tracked_scope_refusal(&tracked)));
+        }
+        outcome.forced_tracked = tracked.clone();
+    }
     let mut moves: Vec<EntryMove> = Vec::new();
     for tool in &plan.tools {
-        match move_tool_entries(root, tool, &[], &mut moves) {
+        match move_tool_entries(root, tool, &tracked, &mut moves) {
             Ok(()) => outcome.moved.push((
                 tool.name.to_string(),
                 tool.legacy.clone(),

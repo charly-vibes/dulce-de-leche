@@ -163,8 +163,12 @@ pub fn resume_summary(failures: &[InitFailure]) -> Vec<String> {
 /// 2. reconcile pre-existing tool installs into `.ddl/manifest.json` —
 ///    doctor flagged "not tracked in manifest" with no fix;
 /// 3. scaffold `versions.ddl.toml` from the fleet pin
-///    ([`crate::manifest::FLEET_VERSIONS_PIN`]) when absent — doctor
-///    hinted "CI installs are unpinned" but never created it.
+///    ([`crate::manifest::FLEET_VERSIONS_PIN`]) when absent and not
+///    superseded — doctor hinted "CI installs are unpinned" but never
+///    created it. A repo that already declares `.ddl/tools.toml` gets no
+///    scaffold: the declaration supersedes the legacy file (DDL-abwi), and
+///    re-scaffolding after `ddl migrate` retired it would resurrect the
+///    file on every init pass.
 ///
 /// The repo root is the enclosing git root (the `ddl.repo.*` doctor checks
 /// key off the same boundary); a plain directory without git falls back to
@@ -182,7 +186,10 @@ pub fn init_repo_setup(ddl_dir: &mut DdlDir, verbose: bool) {
 
     match scaffold_versions_pin(&repo_root) {
         Ok(true) => eprintln!("  ✓ versions.ddl.toml: scaffolded from the fleet pin"),
-        Ok(false) => verbose_print(verbose, "versions.ddl.toml already present"),
+        Ok(false) => verbose_print(
+            verbose,
+            "versions.ddl.toml: already present or superseded by .ddl/tools.toml",
+        ),
         Err(e) => eprintln!("  ⚠ could not scaffold versions.ddl.toml: {e}"),
     }
 
@@ -384,10 +391,12 @@ pub fn ensure_beads_semantics_block(repo_root: &Path) -> Result<BeadsSemanticsCh
 /// Scaffold `versions.ddl.toml` at `repo_root` from the fleet pin when the
 /// repo has none. Returns `Ok(false)` when a pins file already exists —
 /// a repo's committed pins are its own source of truth and are never
-/// overwritten by init.
+/// overwritten by init — or when `.ddl/tools.toml` declares the pins
+/// already (DDL-abwi: the declaration supersedes the legacy file, so a
+/// repo that retired it keeps it retired).
 pub fn scaffold_versions_pin(repo_root: &Path) -> Result<bool> {
     let path = repo_root.join("versions.ddl.toml");
-    if path.exists() {
+    if path.exists() || repo_root.join(".ddl/tools.toml").exists() {
         return Ok(false);
     }
     std::fs::write(&path, crate::manifest::FLEET_VERSIONS_PIN).map_err(DdlError::Io)?;

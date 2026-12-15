@@ -1438,11 +1438,14 @@ fn bug_provenance_message(total: usize, unknown: usize) -> String {
     }
 }
 
-/// Check the repo's version pins (DDL-6zn.5).
+/// Check the repo's version pins (DDL-6zn.5, DDL-abwi).
 ///
 /// Only meaningful for Rust repos (a `Cargo.toml` at the repo root):
-/// the standardization policy pins ecosystem CI installs in
-/// `versions.ddl.toml`. Non-Rust repos emit nothing.
+/// the standardization policy pins ecosystem CI installs. The committed
+/// declaration `.ddl/tools.toml` is the pin source; the legacy
+/// `versions.ddl.toml` satisfies the check too (absent-ok once a
+/// declaration exists — `ddl migrate` retires it). Non-Rust repos emit
+/// nothing.
 pub struct RepoPinsCheck;
 
 impl DoctorCheck for RepoPinsCheck {
@@ -1462,14 +1465,16 @@ impl DoctorCheck for RepoPinsCheck {
         if !root.join("Cargo.toml").exists() {
             return Ok(vec![]);
         }
-        if !root.join("versions.ddl.toml").exists() {
-            return Ok(vec![LintResult::with_fix(
-                "versions.ddl.toml missing — CI installs are unpinned",
-                Severity::Warning,
-                "add versions.ddl.toml (docs/standardization.md §pins)",
-            )]);
+        if root.join("versions.ddl.toml").exists() || root.join(".ddl/tools.toml").exists() {
+            return Ok(vec![]);
         }
-        Ok(vec![])
+        Ok(vec![LintResult::with_fix(
+            "no pin source — versions.ddl.toml (or a .ddl/tools.toml declaration) is missing, \
+             CI installs are unpinned",
+            Severity::Warning,
+            "declare pins in .ddl/tools.toml or add versions.ddl.toml \
+             (docs/standardization.md §4)",
+        )])
     }
 }
 

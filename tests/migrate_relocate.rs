@@ -15,6 +15,14 @@
 //! the move*, plus the hard-coded-path reference listing (task 4.8, no
 //! spec scenario — unbound deliberately).
 //!
+//! DDL-0p6t adds the tracked-scope guard: a run whose migration scope
+//! holds git-tracked paths refuses before anything moves or is written,
+//! and `--force` proceeds with a prominent warning — so the tracked-state
+//! scenarios here run with `--force`, and every scenario that moves only
+//! untracked state stays force-less. DDL-abwi reshapes the pins decision:
+//! the legacy file is removed whenever a declaration exists, announced,
+//! without --force (exempt from the guard).
+//!
 //! Rationale: the tickets bind these tests in espectacular by function
 //! name, so each name starts with its ticket's Meter filter prefix
 //! (`tracked_ refuse_ skip_ legacy_pins_ idempotent_ revert_ references_
@@ -114,9 +122,11 @@ struct MigrateRun {
     success: bool,
 }
 
-fn run_migrate(root: &Path) -> MigrateRun {
+/// Run `ddl migrate` at `root` with `extra` arguments (e.g. `&["--force"]`).
+fn run_migrate(root: &Path, extra: &[&str]) -> MigrateRun {
     let out = ddl_cmd(root)
         .args(["--human", "migrate"])
+        .args(extra)
         .assert()
         .get_output()
         .clone();
@@ -140,8 +150,13 @@ fn tracked_state_relocated_in_one_commit_history_preserved() {
     let root = temp.path();
     tracked_legacy(root, ".wai", "resources.toml", "shared = true\n");
 
-    let run = run_migrate(root);
+    let run = run_migrate(root, &["--force"]);
     assert!(run.success, "migrate must succeed: {}", run.output);
+    assert!(
+        run.output.contains("⚠ --force: relocating"),
+        "a run over tracked migration scope must announce the override, got:\n{}",
+        run.output
+    );
 
     assert!(
         root.join(".ddl/wai/resources.toml").is_file(),
@@ -202,7 +217,7 @@ fn refuse_dirty_tree_without_moving_anything() {
     tracked_legacy(root, ".wai", "resources.toml", "shared = true\n");
     std::fs::write(root.join("scratch.txt"), "uncommitted\n").unwrap();
 
-    let run = run_migrate(root);
+    let run = run_migrate(root, &[]);
     assert!(!run.success, "a dirty tree must refuse: {}", run.output);
     assert!(
         root.join(".wai/resources.toml").is_file(),
@@ -228,7 +243,7 @@ fn skip_tool_below_floor_names_floor() {
     let root = temp.path();
     tracked_legacy(root, ".vampiro", "ledger.toml", "entries = []\n");
 
-    let run = run_migrate(root);
+    let run = run_migrate(root, &[]);
     assert!(
         run.success,
         "a below-floor skip is not an error: {}",
@@ -259,7 +274,7 @@ fn skip_non_relocatable_reported_with_reason() {
     std::fs::write(root.join("lefthook.yml"), "pre-commit:\n  commands:\n").unwrap();
     commit_all(root, "fixture: track lefthook.yml");
 
-    let run = run_migrate(root);
+    let run = run_migrate(root, &["--force"]);
     assert!(run.success, "migrate must succeed: {}", run.output);
     assert!(
         root.join("lefthook.yml").is_file(),
@@ -293,7 +308,7 @@ fn skip_content_stays_visible_at_root() {
     std::fs::write(root.join("BRIEF.md"), "# brief\n").unwrap();
     commit_all(root, "fixture: track content artifacts");
 
-    let run = run_migrate(root);
+    let run = run_migrate(root, &["--force"]);
     assert!(run.success, "migrate must succeed: {}", run.output);
     assert!(
         root.join("openspec/specs/x.md").is_file(),
@@ -305,15 +320,16 @@ fn skip_content_stays_visible_at_root() {
     );
 }
 
-/// dot-ddl / Relocation Migration / *Legacy pins file retired*: a matching
-/// versions.ddl.toml is `git rm`-ed inside the relocation commit; a
-/// differing one is kept and each differing tool is named.
+/// dot-ddl / Relocation Migration / *Legacy pins file retired* (DDL-abwi):
+/// once a `.ddl/tools.toml` declaration exists nothing reads the legacy
+/// `versions.ddl.toml`, so migrate removes it — `git rm`-ed when tracked,
+/// WITHOUT --force (the removal is announced and exempt from the
+/// DDL-0p6t guard), and names any pins that differed from the declaration.
 #[test]
-fn legacy_pins_file_retired_when_matching_kept_when_different() {
-    // Matching: every pinned version equals the .ddl/tools.toml entry.
-    let temp = repo_fixture(&[("wai", "999.0.0")]);
+fn legacy_pins_removed_once_declaration_exists_without_force() {
+    // Matching pins: removed, `git rm` inside the relocation commit.
+    let temp = repo_fixture(&[]);
     let root = temp.path();
-    tracked_legacy(root, ".wai", "resources.toml", "shared = true\n");
     std::fs::write(root.join(".ddl/tools.toml"), "[tools]\nwai = \"999.0.0\"\n").unwrap();
     std::fs::write(
         root.join("versions.ddl.toml"),
@@ -322,11 +338,16 @@ fn legacy_pins_file_retired_when_matching_kept_when_different() {
     .unwrap();
     commit_all(root, "fixture: track declaration and pins");
 
-    let run = run_migrate(root);
+    let run = run_migrate(root, &[]);
     assert!(run.success, "migrate must succeed: {}", run.output);
     assert!(
         !root.join("versions.ddl.toml").exists(),
-        "a matching legacy pins file must be removed"
+        "a legacy pins file beside a declaration must be removed"
+    );
+    assert!(
+        run.output.contains("removed versions.ddl.toml"),
+        "the removal must be announced, got:\n{}",
+        run.output
     );
     let name_status = git_out(root, &["show", "--name-status", "--format=", "HEAD"]);
     assert!(
@@ -336,10 +357,10 @@ fn legacy_pins_file_retired_when_matching_kept_when_different() {
         "the pins file must be git rm-ed in the relocation commit, got:\n{name_status}"
     );
 
-    // Differing: the pins file stays and the differing tool is named.
-    let temp2 = repo_fixture(&[("wai", "999.0.0")]);
+    // Differing pins: still removed, and the differing tool is named —
+    // the declaration is authoritative (the legacy file is unread).
+    let temp2 = repo_fixture(&[]);
     let root2 = temp2.path();
-    tracked_legacy(root2, ".wai", "resources.toml", "shared = true\n");
     std::fs::write(
         root2.join(".ddl/tools.toml"),
         "[tools]\nwai = \"999.0.0\"\n",
@@ -352,15 +373,15 @@ fn legacy_pins_file_retired_when_matching_kept_when_different() {
     .unwrap();
     commit_all(root2, "fixture: track declaration and pins");
 
-    let run2 = run_migrate(root2);
+    let run2 = run_migrate(root2, &[]);
     assert!(run2.success, "migrate must succeed: {}", run2.output);
     assert!(
-        root2.join("versions.ddl.toml").is_file(),
-        "a differing legacy pins file must be kept — ddl never guesses the right pin"
+        !root2.join("versions.ddl.toml").exists(),
+        "a differing legacy pins file is removed too — the declaration is authoritative"
     );
     assert!(
-        run2.output.contains("wai"),
-        "each differing tool must be named, got:\n{}",
+        run2.output.contains("its legacy pins differed for: wai"),
+        "the differing tool must be named, got:\n{}",
         run2.output
     );
 }
@@ -372,11 +393,13 @@ fn idempotent_second_run_creates_no_commit() {
     let temp = repo_fixture(&[("wai", "999.0.0")]);
     let root = temp.path();
     tracked_legacy(root, ".wai", "resources.toml", "shared = true\n");
-    let first = run_migrate(root);
+    let first = run_migrate(root, &["--force"]);
     assert!(first.success, "first run must succeed: {}", first.output);
     let head_after_first = git_out(root, &["rev-parse", "HEAD"]);
 
-    let second = run_migrate(root);
+    // The re-run plans no tools (the legacy dir is gone), so the guard
+    // stays quiet without --force.
+    let second = run_migrate(root, &[]);
     assert!(second.success, "second run must succeed: {}", second.output);
     assert_eq!(
         git_out(root, &["rev-parse", "HEAD"]),
@@ -409,7 +432,7 @@ fn revert_restores_legacy_layout() {
     commit_all(root, "fixture: track beads export");
     git(root, &["config", "core.hooksPath", ".beads/hooks"]);
 
-    let run = run_migrate(root);
+    let run = run_migrate(root, &["--force"]);
     assert!(run.success, "migrate must succeed: {}", run.output);
     assert!(root.join(".ddl/wai/resources.toml").is_file());
     assert!(root.join(".ddl/beads/issues.jsonl").is_file());
@@ -470,7 +493,7 @@ fn references_listed_not_rewritten() {
     .unwrap();
     commit_all(root, "fixture: track referencing docs");
 
-    let run = run_migrate(root);
+    let run = run_migrate(root, &["--force"]);
     assert!(run.success, "migrate must succeed: {}", run.output);
     assert!(
         root.join(".ddl/wai/resources.toml").is_file(),
@@ -524,6 +547,11 @@ fn local_state_moves_with_tracked_state() {
     let bd_ready = |beads_dir: Option<&str>| {
         let mut cmd = StdCommand::new(fake_bin.path().join("bd"));
         cmd.arg("ready").current_dir(root);
+        // The unset case must stay unset: a shell-exported BEADS_DIR
+        // would stand in for the legacy-path fallback under test.
+        for var in ["BEADS_DIR", "BEADS_DB"] {
+            cmd.env_remove(var);
+        }
         if let Some(dir) = beads_dir {
             cmd.env("BEADS_DIR", dir);
         }
@@ -533,7 +561,7 @@ fn local_state_moves_with_tracked_state() {
     };
     let before = bd_ready(None);
 
-    let run = run_migrate(root);
+    let run = run_migrate(root, &["--force"]);
     assert!(run.success, "migrate must succeed: {}", run.output);
 
     assert!(
@@ -593,7 +621,7 @@ fn hooks_path_rewritten_and_commit_runs_moved_hooks() {
     commit_all(root, "fixture: track beads hooks");
     git(root, &["config", "core.hooksPath", ".beads/hooks"]);
 
-    let run = run_migrate(root);
+    let run = run_migrate(root, &["--force"]);
     assert!(run.success, "migrate must succeed: {}", run.output);
 
     let hooks = git_out(root, &["config", "--get", "core.hooksPath"]);
@@ -674,7 +702,7 @@ fn rollback_on_commit_failure_restores_everything() {
     commit_all(root, "fixture: track everything");
     git(root, &["config", "core.hooksPath", ".beads/hooks"]);
 
-    let run = run_migrate(root);
+    let run = run_migrate(root, &["--force"]);
     assert!(!run.success, "a rejected relocation commit must exit 1");
 
     let text = run.output;
@@ -738,7 +766,7 @@ fn second_clone_local_completes_the_move() {
     std::fs::write(origin.join(".gitignore"), "# data\n.beads/embeddeddolt/\n").unwrap();
     commit_all(origin, "fixture: track beads export");
     git(origin, &["config", "core.hooksPath", ".beads/hooks"]);
-    let relocated = run_migrate(origin);
+    let relocated = run_migrate(origin, &["--force"]);
     assert!(relocated.success, "origin relocation must succeed");
 
     // Clone B pulls the relocation commit; its per-machine state is a
@@ -889,7 +917,7 @@ fn relocation_commit_carries_refreshed_brief_render() {
     );
     let out = ddl_cmd(root)
         .env("PATH", &widened_path)
-        .args(["migrate"])
+        .args(["migrate", "--force"])
         .output()
         .unwrap();
     assert!(
@@ -923,7 +951,7 @@ fn brief_refresh_is_advisory_without_podras() {
 
     let out = ddl_cmd(root)
         .env("PODRAS_BIN", "/nonexistent/podras")
-        .args(["migrate"])
+        .args(["migrate", "--force"])
         .output()
         .unwrap();
     assert!(
@@ -938,6 +966,174 @@ fn brief_refresh_is_advisory_without_podras() {
         "the advisory skip must keep the found renders: {committed:?}"
     );
     assert_eq!(porcelain(root), "", "the tree must stay clean");
+}
+
+/// DDL-0p6t: git-tracked paths under the migration scope refuse the run
+/// before anything is written or moved — the refusal names the tracked
+/// blast radius and the --force override, git status stays clean, no
+/// commit lands. With --force the run proceeds and announces the override
+/// prominently; the move stays one clean rename commit.
+#[test]
+fn refuse_tracked_scope_names_blast_radius_force_announces_override() {
+    let temp = repo_fixture(&[("wai", "999.0.0")]);
+    let root = temp.path();
+    tracked_legacy(root, ".wai", "resources.toml", "shared = true\n");
+    tracked_legacy(root, ".beads", "issues.jsonl", "{}\n");
+
+    let refused = run_migrate(root, &[]);
+    assert!(
+        !refused.success,
+        "tracked paths under the migration scope must refuse: {}",
+        refused.output
+    );
+    assert!(
+        refused
+            .output
+            .contains("git-tracked path(s) under the migration scope"),
+        "the refusal must name the tracked blast radius, got:\n{}",
+        refused.output
+    );
+    assert!(
+        refused.output.contains(".wai/resources.toml")
+            && refused.output.contains(".beads/issues.jsonl"),
+        "the refusal must list the tracked paths, got:\n{}",
+        refused.output
+    );
+    assert!(
+        refused.output.contains("--force"),
+        "the refusal must name the override, got:\n{}",
+        refused.output
+    );
+    assert_eq!(
+        porcelain(root),
+        "",
+        "a refused run must leave git status clean"
+    );
+    assert!(
+        root.join(".wai/resources.toml").is_file() && root.join(".beads/issues.jsonl").is_file(),
+        "nothing may move on a refusal"
+    );
+    assert!(
+        !root.join(".ddl/wai").exists() && !root.join(".ddl/beads").exists(),
+        "no destination may be created on a refusal"
+    );
+    assert_eq!(
+        git_out(root, &["rev-list", "--count", "HEAD"]),
+        "3\n",
+        "a refusal creates no commit"
+    );
+
+    // --force proceeds, announces the override, and the move stays one
+    // clean rename commit.
+    let forced = run_migrate(root, &["--force"]);
+    assert!(
+        forced.success,
+        "migrate --force must proceed: {}",
+        forced.output
+    );
+    assert!(
+        forced
+            .output
+            .contains("⚠ --force: relocating 2 git-tracked path(s)"),
+        "the forced run must announce the override prominently, got:\n{}",
+        forced.output
+    );
+    assert!(root.join(".ddl/wai/resources.toml").is_file());
+    assert!(root.join(".ddl/beads/issues.jsonl").is_file());
+    assert_eq!(
+        porcelain(root),
+        "",
+        "the forced relocation must leave the tree clean"
+    );
+}
+
+/// DDL-0p6t on the clone path: `ddl migrate --local` refuses when a
+/// tracked file appeared under a legacy dir after the relocation commit
+/// (the filesystem rename would orphan the tracked path in git), and
+/// --force moves it as a staged rename instead. Untracked leftovers — the
+/// normal clone state — stay force-less (second_clone covers that flow).
+#[test]
+fn local_state_tracked_leftovers_refused_without_force() {
+    let origin_temp = repo_fixture(&[]);
+    let origin = origin_temp.path();
+    let beads = origin.join(".beads");
+    std::fs::create_dir_all(&beads).unwrap();
+    std::fs::write(beads.join("issues.jsonl"), "{\"id\":\"ddl-1\"}\n").unwrap();
+    commit_all(origin, "fixture: track beads export");
+    let relocated = run_migrate(origin, &["--force"]);
+    assert!(relocated.success, "origin relocation must succeed");
+
+    let clone_temp = tempfile::tempdir().unwrap();
+    let clone_root = clone_temp.path().join("clone");
+    git(
+        origin,
+        &[
+            "clone",
+            "-q",
+            origin.to_string_lossy().as_ref(),
+            clone_root.to_string_lossy().as_ref(),
+        ],
+    );
+    let clone = clone_root.clone();
+    // A tracked file committed under the legacy path AFTER the relocation
+    // commit: --local's filesystem rename would orphan it in git.
+    std::fs::create_dir_all(clone.join(".beads")).unwrap();
+    std::fs::write(clone.join(".beads/extra.json"), "{}\n").unwrap();
+    commit_all(&clone, "clone: track a new legacy file");
+
+    let out = ddl_cmd(&clone)
+        .args(["--human", "migrate", "--local"])
+        .assert()
+        .get_output()
+        .clone();
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        !out.status.success(),
+        "--local must refuse tracked leftovers: {text}"
+    );
+    assert!(
+        text.contains(".beads/extra.json") && text.contains("--force"),
+        "the refusal must name the tracked leftover and the override, got:\n{text}"
+    );
+    assert!(
+        clone.join(".beads/extra.json").is_file(),
+        "nothing may move for a refused run"
+    );
+    assert_eq!(
+        porcelain(&clone),
+        "",
+        "the refusal must leave the clone clean"
+    );
+
+    let forced = ddl_cmd(&clone)
+        .args(["--human", "migrate", "--local", "--force"])
+        .assert()
+        .get_output()
+        .clone();
+    assert!(
+        forced.status.success(),
+        "--local --force must proceed: {}",
+        String::from_utf8_lossy(&forced.stdout)
+    );
+    assert!(
+        clone.join(".ddl/beads/extra.json").is_file(),
+        "the forced --local must move the tracked leftover"
+    );
+    assert!(
+        !clone.join(".beads").exists(),
+        "the legacy path must be gone after the forced --local"
+    );
+    let status = porcelain(&clone);
+    assert!(
+        status
+            .lines()
+            .any(|l| l.starts_with('R') && l.contains(".beads/extra.json")),
+        "the forced --local must stage the tracked move as a rename, got:\n{status}"
+    );
 }
 
 /// Git output at `root` as a lossy string.

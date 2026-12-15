@@ -6,10 +6,11 @@
 //! relocation engine — plan → move → commit in `relocate`, clone completion
 //! in `relocate_local`, symlink-farm restore in `migrate_undo`.
 //!
-//! Responsibilities: print the run report (moves, skips with reasons, pins
-//! decision, hooksPath rewrite, reference listing, revert recipe), map
-//! `--local` per-tool refusals to exit code 1, and keep `--undo` restoring
-//! configs that phase 1 symlinked.
+//! Responsibilities: print the run report (the `--force` override warning
+//! when the tracked-scope guard was overridden, moves, skips with reasons,
+//! pins decision, hooksPath rewrite, reference listing, revert recipe),
+//! map `--local` per-tool refusals to exit code 1, and keep `--undo`
+//! restoring configs that phase 1 symlinked.
 //!
 //! Rationale (dot-ddl § Relocation Migration, design D4/D4a): the
 //! relocation commit is the reviewable unit — the engine refuses a dirty
@@ -59,6 +60,29 @@ fn relocation_root() -> std::path::PathBuf {
 
 /// Print the full relocation report and the revert recipe.
 fn print_relocation(outcome: &crate::dot_ddl::RelocationOutcome) {
+    // DDL-0p6t: a --force run over tracked migration scope announces the
+    // override first and loudly, naming the blast radius it accepted.
+    if !outcome.forced_tracked.is_empty() {
+        const CAP: usize = 5;
+        let names: Vec<&str> = outcome
+            .forced_tracked
+            .iter()
+            .take(CAP)
+            .map(String::as_str)
+            .collect();
+        let more = outcome.forced_tracked.len().saturating_sub(CAP);
+        println!(
+            "⚠ --force: relocating {} git-tracked path(s) under the migration scope ({}){} — \
+             review the relocation commit as pure renames before pushing",
+            outcome.forced_tracked.len(),
+            names.join(", "),
+            if more > 0 {
+                format!(" … and {more} more")
+            } else {
+                String::new()
+            }
+        );
+    }
     for line in &outcome.gitignore_removed {
         println!("  removed {line:?} from .gitignore — .ddl/.gitignore owns this split now");
     }
@@ -70,17 +94,20 @@ fn print_relocation(outcome: &crate::dot_ddl::RelocationOutcome) {
     }
     match &outcome.pins {
         crate::dot_ddl::PinReport::Absent => {}
-        crate::dot_ddl::PinReport::Retired => {
+        crate::dot_ddl::PinReport::Retired(differing) if differing.is_empty() => {
             println!("  removed versions.ddl.toml — .ddl/tools.toml is the tracked pin source now");
         }
-        crate::dot_ddl::PinReport::KeptNoDeclaration => {
-            println!("  kept versions.ddl.toml — no .ddl/tools.toml to compare its pins against");
-        }
-        crate::dot_ddl::PinReport::KeptDifferent(tools) => {
+        crate::dot_ddl::PinReport::Retired(differing) => {
             println!(
-                "  kept versions.ddl.toml — pinned versions differ from .ddl/tools.toml for: {} \
-                 (update one side; ddl never guesses which pin is right)",
-                tools.join(", ")
+                "  removed versions.ddl.toml — .ddl/tools.toml is the tracked pin source now \
+                 (its legacy pins differed for: {} — the declaration is authoritative)",
+                differing.join(", ")
+            );
+        }
+        crate::dot_ddl::PinReport::KeptNoDeclaration => {
+            println!(
+                "  kept versions.ddl.toml — no .ddl/tools.toml declaration exists yet \
+                 (`ddl sync` imports it into one)"
             );
         }
     }
@@ -114,14 +141,21 @@ fn print_relocation(outcome: &crate::dot_ddl::RelocationOutcome) {
     }
 }
 
-pub fn cmd_migrate(undo: bool, local: bool, args: &crate::cli::Args) -> Result<()> {
+pub fn cmd_migrate(undo: bool, local: bool, force: bool, args: &crate::cli::Args) -> Result<()> {
     if undo {
         let ddl_dir = DdlDir::find_or_create()?;
         return migrate_undo(ddl_dir, args);
     }
     let root = relocation_root();
     if local {
-        let outcome = crate::dot_ddl::relocate_local(&root)?;
+        let outcome = crate::dot_ddl::relocate_local(&root, force)?;
+        if !outcome.forced_tracked.is_empty() {
+            println!(
+                "⚠ --force: moving {} tracked leftover path(s) into .ddl/ (staged as renames, \
+                 no commit)",
+                outcome.forced_tracked.len()
+            );
+        }
         for (tool, legacy, dest) in &outcome.moved {
             println!("Relocated {tool}: {legacy}/ -> {dest}/");
         }
@@ -144,7 +178,7 @@ pub fn cmd_migrate(undo: bool, local: bool, args: &crate::cli::Args) -> Result<(
         println!("Done. This clone is caught up with the relocation commit.");
         return Ok(());
     }
-    let outcome = crate::dot_ddl::relocate(&root)?;
+    let outcome = crate::dot_ddl::relocate(&root, force)?;
     print_relocation(&outcome);
     Ok(())
 }
