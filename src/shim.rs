@@ -121,6 +121,8 @@ pub enum Resolution {
     ToolMissing {
         /// The lock that does not list the tool, for the remediation.
         lock: PathBuf,
+        /// The INVOCATION name the user typed, for the install hint.
+        invocation: String,
     },
 }
 
@@ -142,6 +144,8 @@ pub fn resolve(cwd: &Path, tool: &str) -> Resolution {
             lock: lock_path,
         };
     }
+    // Dev overrides key on the INVOCATION name (`[dev] spk`) — what the
+    // gate calls is what the override declares.
     if let Some(dev) = dev_override(&lock_path, tool) {
         return Resolution::Dev {
             root: lock_path
@@ -152,11 +156,19 @@ pub fn resolve(cwd: &Path, tool: &str) -> Resolution {
             dev,
         };
     }
-    match lock.unwrap_or_default().tools.get(tool) {
+    // Locks and the store are registry-keyed; an invocation name
+    // (specodelic ships `spk`) maps back through the registry.
+    let registry_tool = crate::platform::registry_name_for(tool)
+        .unwrap_or(tool)
+        .to_string();
+    match lock.unwrap_or_default().tools.get(&registry_tool) {
         Some(entry) => Resolution::Locked {
             version: entry.version.clone(),
         },
-        None => Resolution::ToolMissing { lock: lock_path },
+        None => Resolution::ToolMissing {
+            lock: lock_path,
+            invocation: tool.to_string(),
+        },
     }
 }
 
@@ -277,14 +289,19 @@ fn nearest_lock(start: &Path) -> Option<PathBuf> {
 /// environment or PATH (design D5 step 2).
 fn run(tool: &str, args: impl Iterator<Item = std::ffi::OsString>) {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    // Store paths and locks are registry-keyed; the invocation name (what
+    // argv[0] says) maps back through the registry for every lookup.
+    let registry_tool = crate::platform::registry_name_for(tool)
+        .unwrap_or(tool)
+        .to_string();
     match resolve(&cwd, tool) {
-        Resolution::NoRepository => global_run(tool, args),
+        Resolution::NoRepository => global_run(&registry_tool, args),
         Resolution::Dev { root, dev } => run_dev(tool, &dev, &root, args),
-        Resolution::Locked { version } => exec_locked(tool, &version, args, None),
+        Resolution::Locked { version } => exec_locked(&registry_tool, &version, args, None),
         Resolution::NewerSchema { found, lock } => exit_newer_schema(&lock, found),
-        Resolution::ToolMissing { lock } => exit_127(&format!(
+        Resolution::ToolMissing { lock, invocation } => exit_127(&format!(
             "{tool}: not in this repository's lock ({}).\nRun `ddl install \
-             {tool}` to add it — the global environment is not consulted.",
+             {invocation}` to add it — the global environment is not consulted.",
             lock.display()
         )),
     }

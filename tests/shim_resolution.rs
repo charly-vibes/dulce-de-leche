@@ -233,6 +233,39 @@ fn self_row_mismatch_serves_resolver_with_advisory() {
     );
 }
 
+/// environments / Invocation alias: a tool whose binary name differs
+/// from its registry name (specodelic ships `spk`) is linked under the
+/// INVOCATION name (what gates call) and the shim's resolution maps the
+/// invocation back to the registry-keyed lock — kaya's gates call `spk`
+/// while the lock lists `specodelic` (found during the DDL-5f0m fleet
+/// rollout conversion).
+#[test]
+fn invocation_alias_resolves_through_the_lock() {
+    let fx = fixture();
+    install_store_entry(
+        &fx.home,
+        "specodelic",
+        "0.16.0",
+        "specodelic-0.16.0-ready",
+        9,
+    );
+    let repo = repo_dir(&fx);
+    write_lock(
+        &repo,
+        "schema = 1\n\n[tools.specodelic]\nversion = \"0.16.0\"\n",
+    );
+
+    let shim = shim_copy(&fx, "spk");
+
+    let out = run_shim(&shim, &repo, &fx, &["lint"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        stdout.contains("specodelic-0.16.0-ready"),
+        "stdout: {stdout}"
+    );
+    assert_eq!(out.status.code(), Some(9), "exit code passthrough");
+}
+
 #[test]
 fn resolve_repository_lock_selects_the_version() {
     let fx = fixture();
