@@ -424,7 +424,7 @@ fn install_into_environment(tool: &Tool, global: bool, args: &crate::cli::Args) 
     // The shim links under the tool's INVOCATION name (what gates call —
     // specodelic ships `spk`), not the registry key the lock and store
     // use; the shim's resolution maps the invocation back (DDL-5f0m).
-    crate::store::install_shim(crate::platform::invocation_name(tool.name).as_ref())?;
+    crate::store::install_tool_shims(tool.name)?;
 
     // Writes: declaration + lock for a repository environment, the global
     // lock only for `--global`.

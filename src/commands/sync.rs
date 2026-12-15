@@ -145,10 +145,95 @@ fn sync_declaration(cwd: &Path, declaration: &Path, json: bool, locked: bool) ->
     }
     report_renames(&renames);
     write_lock(cwd, &tools.tools, locked, json)?;
+    install_shims(cwd, &tools.tools, &parsed.dev)?;
     for (name, version) in &tools.tools {
         println!("resolved {name} {version}");
     }
     println!("{} tools declared in {DECLARATION}.", tools.tools.len());
+    Ok(())
+}
+
+/// Install the shims the environment owes (DDL-h31w): every declared tool
+/// and every `[dev]` key gets its shim hardlinked into the shims directory
+/// exactly as [`crate::store::install_shim`] places one — both the
+/// registry name AND the invocation name when they differ (specodelic
+/// ships `spk`), so argv[0] dispatch serves the same lock either way. A
+/// `[dev]`-only key gets its shim without a store entry: the override runs
+/// the built binary. Idempotent — re-running replaces the hardlink.
+///
+/// A shim for a declared tool is only written when the lock's store entry
+/// is actually installed: a shim that dispatches to a missing entry would
+/// shadow whatever PATH already serves (a cargo-installed binary on CI)
+/// with a dead resolution — exit 127 at the first invocation. `ddl sync`
+/// verifies; `ddl install` provisions (and writes shims via
+/// [`crate::store::install_tool_shims`]).
+fn install_shims(
+    cwd: &Path,
+    tools: &Declarations,
+    dev: &BTreeMap<String, crate::dot_ddl::DevOverride>,
+) -> Result<()> {
+    let lock = ToolsLock::load(&cwd.join(LOCK))?.unwrap_or_default();
+    let store_root = crate::store::store_root(&crate::store::ddl_home()?);
+    let target = crate::store::current_target_key();
+    let mut names = std::collections::BTreeSet::new();
+    for registry in tools.keys() {
+        names.insert(registry.clone());
+        names.insert(crate::platform::invocation_name(registry).into_owned());
+    }
+    let mut dev_names = std::collections::BTreeSet::new();
+    for key in dev.keys() {
+        dev_names.insert(key.clone());
+        if let Some(registry) = crate::platform::registry_name_for(key) {
+            dev_names.insert(registry.to_string());
+            dev_names.insert(crate::platform::invocation_name(registry).into_owned());
+        }
+    }
+    names.extend(dev_names.iter().cloned());
+    for name in &names {
+        if dev_names.contains(name) {
+            crate::store::install_shim(name)?;
+            println!("shim {name}");
+            continue;
+        }
+        // Declared tool: resolve to its registry key's lock entry and only
+        // link the shim when the store actually holds the bytes.
+        let registry = tools
+            .contains_key(name)
+            .then_some(name.clone())
+            .or_else(|| {
+                tools
+                    .keys()
+                    .find(|k| crate::platform::invocation_name(k).as_ref() == name)
+                    .cloned()
+            });
+        let Some(registry) = registry else {
+            continue;
+        };
+        let provisioned =
+            lock.tools
+                .get(&registry)
+                .zip(target.as_ref())
+                .is_some_and(|(entry, target)| {
+                    crate::store::entry_installed(&crate::store::entry_path(
+                        &store_root,
+                        &registry,
+                        &entry.version,
+                        target,
+                    ))
+                });
+        if provisioned {
+            crate::store::install_shim(name)?;
+            println!("shim {name}");
+        } else {
+            println!(
+                "declared {registry}: locked {} is not in the store — run `ddl install {registry}`",
+                lock.tools
+                    .get(&registry)
+                    .map(|e| e.version.as_str())
+                    .unwrap_or("?")
+            );
+        }
+    }
     Ok(())
 }
 
@@ -198,6 +283,7 @@ fn import_legacy(cwd: &Path, declaration: &Path, json: bool, locked: bool) -> Re
     std::fs::write(declaration, tools.render()).map_err(crate::error::DdlError::Io)?;
     report_renames(&renames);
     write_lock(cwd, &tools.tools, locked, json)?;
+    install_shims(cwd, &tools.tools, &Default::default())?;
     println!("Imported {LEGACY_PINS} into {DECLARATION}.");
     println!("{LEGACY_PINS} is no longer read now that {DECLARATION} exists.");
     Ok(())

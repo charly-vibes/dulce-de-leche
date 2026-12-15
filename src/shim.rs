@@ -203,7 +203,16 @@ fn is_env_command(args: &[std::ffi::OsString]) -> bool {
 fn dev_override(lock_path: &Path, tool: &str) -> Option<DevOverride> {
     let declaration = lock_path.parent()?.join("tools.toml");
     let text = std::fs::read_to_string(declaration).ok()?;
-    ToolsToml::parse(&text).ok()?.dev.remove(tool)
+    let mut dev = ToolsToml::parse(&text).ok()?.dev;
+    if let Some(override_) = dev.remove(tool) {
+        return Some(override_);
+    }
+    // The inverse alias (DDL-h31w): `[dev]` keys are invocation names
+    // (`[dev] spk`), but gates also spawn the tool under its REGISTRY name
+    // (`specodelic`) — both invocations must serve the same override, the
+    // same way the store resolution maps either name to the registry key.
+    let registry = crate::platform::registry_name_for(tool)?;
+    dev.remove(crate::platform::invocation_name(registry).as_ref())
 }
 
 /// Run the dev override (DDL-5e98.1.6): the incremental build in the

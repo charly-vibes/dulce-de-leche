@@ -132,6 +132,75 @@ fn write_ddl_tools(dir: &Path, body: &str) {
     std::fs::write(dir.join(".ddl/tools.toml"), body).unwrap();
 }
 
+/// Scenario: Sync installs the shims the environment owes (DDL-h31w):
+/// WHEN `.ddl/tools.toml` declares `specodelic` with a `[dev] spk` override
+/// THEN `ddl sync` places BOTH shim names — the invocation name `spk` and
+/// the registry name `specodelic` — hardlinked under the shims directory,
+/// so argv[0] dispatch resolves the same lock either way.
+#[test]
+fn sync_installs_both_shim_names_for_dev_override_tool() {
+    let temp = TempDir::new().unwrap();
+    let fx = env_fixture();
+    write_ddl_tools(
+        temp.path(),
+        "[tools]\nspecodelic = \"0.13.0\"\n\n[dev]\nspk = { bin = \"target/debug/spk\", build = \"true\" }\n",
+    );
+    sync_in(temp.path())
+        .env("DDL_HOME", fx.home.path())
+        .env("DDL_RELEASE_MIRROR", "http://127.0.0.1:1")
+        .assert()
+        .code(0);
+
+    let shims = fx.home.path().join("shims");
+    let ext = if cfg!(windows) { ".exe" } else { "" };
+    assert!(
+        shims.join(format!("spk{ext}")).is_file(),
+        "the invocation-name shim must exist after sync"
+    );
+    assert!(
+        shims.join(format!("specodelic{ext}")).is_file(),
+        "the registry-name shim must exist after sync"
+    );
+    assert!(
+        !env_entry_path(&fx, "specodelic", "0.13.0").exists(),
+        "sync still writes no store entry (store writes are a later slice)"
+    );
+}
+
+/// Scenario: A `[dev]`-only key gets its shim without a store entry
+/// (DDL-h31w): WHEN the declaration carries only `[dev] spk` THEN sync
+/// places the `spk` shim — the dev override runs the built binary — and
+/// places the registry-name shim too, while the store stays untouched.
+#[test]
+fn sync_installs_shim_for_dev_only_key_without_store_entry() {
+    let temp = TempDir::new().unwrap();
+    let fx = env_fixture();
+    write_ddl_tools(
+        temp.path(),
+        "[dev]\nspk = { bin = \"target/debug/spk\", build = \"true\" }\n",
+    );
+    sync_in(temp.path())
+        .env("DDL_HOME", fx.home.path())
+        .env("DDL_RELEASE_MIRROR", "http://127.0.0.1:1")
+        .assert()
+        .code(0);
+
+    let shims = fx.home.path().join("shims");
+    let ext = if cfg!(windows) { ".exe" } else { "" };
+    assert!(
+        shims.join(format!("spk{ext}")).is_file(),
+        "the dev-only key must get its shim without a store entry"
+    );
+    assert!(
+        shims.join(format!("specodelic{ext}")).is_file(),
+        "the registry name must get its shim too (inverse alias)"
+    );
+    assert!(
+        std::fs::read_dir(fx.home.path().join("store")).is_err(),
+        "no store entry may exist for a dev-only key"
+    );
+}
+
 /// Scenario: Exact version accepted
 /// WHEN `.ddl/tools.toml` contains `pretender = "0.13.0"`
 /// THEN `ddl sync` accepts the entry and resolves it to that release
