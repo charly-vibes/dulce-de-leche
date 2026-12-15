@@ -2,14 +2,8 @@
   "ddl_version": "0.6.0",
   "migration_state": "none",
   "tools": {
-    "sad": {
-      "installed": "0.2.0",
-      "source": "skipped",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "ah": {
-      "installed": "0.13.0",
+    "turu": {
+      "installed": "0.11.2",
       "source": "skipped",
       "status": "installed",
       "compatible": ">=0.0.0"
@@ -20,44 +14,8 @@
       "status": "installed",
       "compatible": ">=0.0.0"
     },
-    "podras": {
+    "bajan": {
       "installed": "0.4.0",
-      "source": "skipped",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "vampiro": {
-      "installed": "0.6.0",
-      "source": "skipped",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "bd": {
-      "installed": "1.3.0",
-      "source": "skipped",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "heaven": {
-      "installed": "0.1.0",
-      "source": "cargo install",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "pretender": {
-      "installed": "0.13.0",
-      "source": "skipped",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "turu": {
-      "installed": "0.11.2",
-      "source": "skipped",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "dont": {
-      "installed": "0.4.2",
       "source": "skipped",
       "status": "installed",
       "compatible": ">=0.0.0"
@@ -68,26 +26,50 @@
       "status": "installed",
       "compatible": ">=0.0.0"
     },
-    "wild": {
-      "installed": "0.2.0",
-      "source": "skipped",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
     "wai": {
       "installed": "2026.12.1",
       "source": "skipped",
       "status": "installed",
       "compatible": ">=0.0.0"
     },
-    "openspec": {
-      "installed": "1.15.0",
+    "heaven": {
+      "installed": "0.1.0",
+      "source": "cargo install",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
+    "podras": {
+      "installed": "0.4.0",
       "source": "skipped",
       "status": "installed",
       "compatible": ">=0.0.0"
     },
-    "funkalization": {
-      "installed": "0.1.0",
+    "sad": {
+      "installed": "0.2.0",
+      "source": "skipped",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
+    "bd": {
+      "installed": "1.3.0",
+      "source": "skipped",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
+    "dont": {
+      "installed": "0.4.2",
+      "source": "skipped",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
+    "wild": {
+      "installed": "0.2.0",
+      "source": "skipped",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
+    "vampiro": {
+      "installed": "0.6.0",
       "source": "skipped",
       "status": "installed",
       "compatible": ">=0.0.0"
@@ -98,14 +80,32 @@
       "status": "installed",
       "compatible": ">=0.0.0"
     },
+    "ah": {
+      "installed": "0.13.0",
+      "source": "skipped",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
+    "openspec": {
+      "installed": "2.1.0",
+      "source": "environment",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
     "incitaciones": {
       "installed": "0.10.4",
       "source": "skipped",
       "status": "installed",
       "compatible": ">=0.0.0"
     },
-    "bajan": {
-      "installed": "0.4.0",
+    "funkalization": {
+      "installed": "0.1.0",
+      "source": "skipped",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
+    "pretender": {
+      "installed": "0.13.0",
       "source": "skipped",
       "status": "installed",
       "compatible": ">=0.0.0"
