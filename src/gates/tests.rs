@@ -1055,10 +1055,11 @@ fn detect_flags_missing_file_and_clean_wiring() {
     // The fixture fixture has the managed blocks wired by hand? No — the
     // plain COMMANDS_HOOK fixture has no managed blocks at all.
     let problems = detect_lefthook_gates_problems(Some(COMMANDS_HOOK), &default_gates());
-    assert_eq!(problems.len(), 3, "all three hooks missing: {problems:?}");
+    assert_eq!(problems.len(), 4, "all four hooks missing: {problems:?}");
     assert!(problems[0].contains("pre-commit managed block missing"));
     assert!(problems[1].contains("pre-push managed block missing"));
     assert!(problems[2].contains("commit-msg managed block missing"));
+    assert!(problems[3].contains("post-commit managed block missing"));
 
     // Fully wired (idempotent output of ensure) → no problems.
     let (wired, _) = ensure_lefthook_gates(Some(COMMANDS_HOOK), &default_gates()).unwrap();
@@ -1069,8 +1070,8 @@ fn detect_flags_missing_file_and_clean_wiring() {
     let bare_header = "# lefthook.yml — ddl-managed gates (created by `ddl init --gates`)\n";
     assert_eq!(
         detect_lefthook_gates_problems(Some(bare_header), &default_gates()).len(),
-        3,
-        "all three hooks flagged"
+        4,
+        "all four hooks flagged"
     );
 }
 

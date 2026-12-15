@@ -186,7 +186,7 @@ pub fn detect_lefthook_gates_problems(
     content: Option<&str>,
     commands: &GateCommands,
 ) -> Vec<String> {
-    const HOOKS: &[&str] = &["pre-commit", "pre-push", "commit-msg"];
+    const HOOKS: &[&str] = &["pre-commit", "pre-push", "commit-msg", "post-commit"];
     let Some(text) = content else {
         return vec!["lefthook.yml not found — run `ddl init --gates`".to_string()];
     };
@@ -250,6 +250,7 @@ pub fn detect_lefthook_gates_problems(
             let expected = match *hook {
                 "pre-commit" => render_pre_commit_block(commands),
                 "pre-push" => render_pre_push_block(commands),
+                "post-commit" => render_post_commit_block(),
                 _ => render_commit_msg_block(commands),
             };
             let span = lines[starts[0]..=ends[0]].join("\n");
