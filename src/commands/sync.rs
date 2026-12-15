@@ -145,10 +145,41 @@ fn sync_declaration(cwd: &Path, declaration: &Path, json: bool, locked: bool) ->
     }
     report_renames(&renames);
     write_lock(cwd, &tools.tools, locked, json)?;
+    install_shims(&tools.tools, &parsed.dev)?;
     for (name, version) in &tools.tools {
         println!("resolved {name} {version}");
     }
     println!("{} tools declared in {DECLARATION}.", tools.tools.len());
+    Ok(())
+}
+
+/// Install the shims the environment owes (DDL-h31w): every declared tool
+/// and every `[dev]` key gets its shim hardlinked into the shims directory
+/// exactly as [`crate::store::install_shim`] places one — both the
+/// registry name AND the invocation name when they differ (specodelic
+/// ships `spk`), so argv[0] dispatch serves the same lock either way. A
+/// `[dev]`-only key gets its shim without a store entry: the override runs
+/// the built binary. Idempotent — re-running replaces the hardlink.
+fn install_shims(
+    tools: &Declarations,
+    dev: &BTreeMap<String, crate::dot_ddl::DevOverride>,
+) -> Result<()> {
+    let mut names = std::collections::BTreeSet::new();
+    for registry in tools.keys() {
+        names.insert(registry.clone());
+        names.insert(crate::platform::invocation_name(registry).into_owned());
+    }
+    for key in dev.keys() {
+        names.insert(key.clone());
+        if let Some(registry) = crate::platform::registry_name_for(key) {
+            names.insert(registry.to_string());
+            names.insert(crate::platform::invocation_name(registry).into_owned());
+        }
+    }
+    for name in &names {
+        crate::store::install_shim(name)?;
+        println!("shim {name}");
+    }
     Ok(())
 }
 
@@ -198,6 +229,7 @@ fn import_legacy(cwd: &Path, declaration: &Path, json: bool, locked: bool) -> Re
     std::fs::write(declaration, tools.render()).map_err(crate::error::DdlError::Io)?;
     report_renames(&renames);
     write_lock(cwd, &tools.tools, locked, json)?;
+    install_shims(&tools.tools, &Default::default())?;
     println!("Imported {LEGACY_PINS} into {DECLARATION}.");
     println!("{LEGACY_PINS} is no longer read now that {DECLARATION} exists.");
     Ok(())

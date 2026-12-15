@@ -232,6 +232,73 @@ fn declaring_repo(fx: &Fixture) -> PathBuf {
     repo
 }
 
+/// The `[dev]` build command and binary path for a named binary, printing
+/// `marker` — the pretender variants above, generalized (DDL-h31w).
+fn dev_bin_for(binary: &str) -> String {
+    if cfg!(windows) {
+        format!("target/release/{binary}.cmd")
+    } else {
+        format!("target/release/{binary}")
+    }
+}
+
+fn dev_build_command_for(binary: &str, marker: &str) -> String {
+    if cfg!(windows) {
+        format!(
+            "if not exist target\\release mkdir target\\release && (echo @echo off)>target\\release\\{binary}.cmd && (echo @echo {marker})>>target\\release\\{binary}.cmd"
+        )
+    } else {
+        format!(
+            "mkdir -p target/release && printf '#!/bin/sh\\necho {marker}\\nexit 0\\n' > \
+             target/release/{binary} && chmod +x target/release/{binary}"
+        )
+    }
+}
+/// Scenario: Registry-name invocation serves the dev override (DDL-h31w
+/// inverse alias): a `[dev]` key is an invocation name (`[dev] spk`), but
+/// a gate may spawn the tool under its REGISTRY name (`specodelic`) —
+/// both argv[0] names must serve the same override.
+#[test]
+fn dev_override_serves_the_registry_name_invocation_too() {
+    let fx = fixture();
+    let repo = repo_dir(&fx);
+    install_store_entry(
+        &fx.home,
+        "specodelic",
+        "0.13.0",
+        "STORE-SPECODELIC-0.13.0",
+        0,
+    );
+    write_lock(
+        &repo,
+        "schema = 1\n\n[tools.specodelic]\nversion = \"0.13.0\"\n",
+    );
+    write_declaration(
+        &repo,
+        &format!(
+            "[tools]\nspecodelic = \"0.13.0\"\n\n[dev]\nspk = {{ bin = \"{}\", \
+             build = \"{}\" }}\n",
+            dev_bin_for("spk"),
+            dev_build_command_for("spk", "DEV-SPECODELIC")
+        ),
+    );
+
+    // The registry name — what wild's corpus gate spawns — resolves the
+    // same `[dev] spk` override the invocation name does.
+    let shim = shim_copy(&fx, "specodelic");
+    let out = run_shim(&shim, &repo, &fx, &["check"]);
+    let text = out_text(&out);
+    assert!(
+        text.contains("DEV-SPECODELIC"),
+        "the registry-name invocation must run the dev override, got: {text}"
+    );
+    assert!(
+        !text.contains("STORE-SPECODELIC-0.13.0"),
+        "the store entry must not execute when a dev override applies: {text}"
+    );
+    assert!(!text.contains("PATH-POISON"), "got: {text}");
+}
+
 /// Scenario: Tool repository runs its own HEAD — the shim runs the build
 /// command, then executes the built binary with the original arguments.
 #[test]

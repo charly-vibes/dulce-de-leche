@@ -118,17 +118,73 @@ pub fn install_shim(tool_name: &str) -> Result<PathBuf> {
     install_shim_at(&ddl_home()?, tool_name, &std::env::current_exe()?)
 }
 
+/// The shims a tool answers to (DDL-h31w, DDL-5f0m inverse-alias note):
+/// the invocation name — what gates call — and, when the shipped binary
+/// name differs, the REGISTRY name too (wild's corpus gate spawns
+/// `specodelic` while the invocation is `spk`). argv[0] dispatch resolves
+/// the same lock either way; installing both names makes either spelling
+/// resolve.
+pub fn install_tool_shims(registry_name: &str) -> Result<()> {
+    let invocation = crate::platform::invocation_name(registry_name);
+    install_shim(invocation.as_ref())?;
+    if invocation.as_ref() != registry_name {
+        install_shim(registry_name)?;
+    }
+    Ok(())
+}
+
 /// [`install_shim`] against an explicit home and executable — the seam the
 /// tests drive without touching process state.
 pub fn install_shim_at(home: &Path, tool_name: &str, exe: &Path) -> Result<PathBuf> {
     let dir = shims_dir(home);
     std::fs::create_dir_all(&dir)?;
     let dest = dir.join(crate::installer::binary_file_name(tool_name));
-    let _ = std::fs::remove_file(&dest);
-    if std::fs::hard_link(exe, &dest).is_err() {
-        std::fs::copy(exe, &dest)?;
+    if link_shim(exe, &dest) {
+        return Ok(dest);
     }
+    copy_shim(exe, &dir, &dest, tool_name)?;
     Ok(dest)
+}
+
+/// The hardlink placement, racing the binary's users: a concurrent build
+/// still holds the exe open for write (`Text file busy` on link —
+/// transient), and a concurrent sync can recreate the shim between the
+/// unlink and the link (`Already exists`). So the remove + link pair is
+/// retried before the caller falls back to a copy.
+fn link_shim(exe: &Path, dest: &Path) -> bool {
+    let mut attempts = 0;
+    loop {
+        let _ = std::fs::remove_file(dest);
+        match std::fs::hard_link(exe, dest) {
+            Ok(()) => return true,
+            Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy && attempts < 100 => {
+                attempts += 1;
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            Err(_) => return false,
+        }
+    }
+}
+
+/// The copy fallback (filesystems refusing links): staged through a temp
+/// file and renamed into place — writing an existing shim in place fails
+/// with `Text file busy` while something executes it, and a rename
+/// replaces it atomically.
+fn copy_shim(exe: &Path, dir: &Path, dest: &Path, tool_name: &str) -> Result<()> {
+    let staged = dir.join(format!(
+        ".{}-staging-{}",
+        crate::installer::binary_file_name(tool_name),
+        std::process::id()
+    ));
+    let result = std::fs::copy(exe, &staged).and_then(|_| {
+        std::fs::rename(&staged, dest)?;
+        Ok(())
+    });
+    if let Err(e) = result {
+        let _ = std::fs::remove_file(&staged);
+        return Err(e.into());
+    }
+    Ok(())
 }
 
 /// The store entry path for a locked `(tool, version, target)` triple
