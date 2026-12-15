@@ -5,6 +5,15 @@ All notable changes to dulce-de-leche (ddl) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.1] - 2026-12-15
+
+### Fixed
+
+- **checksums.txt entries with `./`-prefixed names resolve** (found
+  provisioning kaya 0.4.2 in the fleet pass): `sha256sum ./dist/...`
+  writes `./name` lines; shasum semantics treat `./name` and `name` as
+  the same file, and the lookup now normalizes to the plain asset name.
+
 ## [0.15.0] - 2026-12-15
 
 ### Added
