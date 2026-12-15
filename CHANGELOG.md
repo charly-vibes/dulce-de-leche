@@ -5,6 +5,47 @@ All notable changes to dulce-de-leche (ddl) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.0] - 2026-12-15
+
+### Added
+
+- **Post-commit gate guard against silent hook-chain skips**
+  (DDL-12ar): the managed pre-commit chain ends with `ddl-gate-stamp`
+  (marker `<git-dir>/ddl/gate-run` = `timestamp pre-commit-HEAD`) and a
+  new managed `post-commit` hook verifies the marker matches the commit's
+  parent. On absence or mismatch it prints a loud `GATE-FREE COMMIT`
+  warning (the failure mode that motivated it: a commit landed once with
+  the whole pre-commit chain silently skipped) and appends to
+  `<git-dir>/ddl/gate-warn.log`, surfaced by the new `ddl.repo.gate-guard`
+  doctor check. Post-commit is advisory by nature — the residual window
+  is documented.
+
+- **`[dev]` and dual-name shims on sync** (DDL-h31w): `ddl sync` now
+  hardlinks a shim for every `[dev]` key (the dev override works right
+  after sync, no hand-linking), and installs BOTH the invocation name and
+  the registry name for tools whose binary name differs (specodelic
+  ships `spk`; wild's corpus gate spawns `specodelic` — either spelling
+  resolves to the same lock). Declared-tool shims are written only when
+  the lock's store entry is actually installed — `ddl sync` verifies,
+  `ddl install` provisions; a shim without bytes would shadow whatever
+  PATH already serves (surfaced by CI's smoke step, exit 127).
+
+### Fixed
+
+- **`ddl migrate` refuses to relocate git-tracked paths without
+  `--force`** (DDL-0p6t): a tracked file under the migration scope made
+  phase-1 symlinking look like 22 deletions across 3 tracked dirs (rolled
+  back via `--undo`). The refusal names the tracked blast radius before
+  anything moves; `--force` announces the paths it relocates. `--local`
+  stages a tracked leftover via `git mv` instead of orphaning it.
+
+- **Legacy `versions.ddl.toml` retirement** (DDL-abwi): once a
+  declaration exists, `ddl migrate` removes the legacy pins file
+  (announced, `git rm`-ed when tracked), `ddl init` no longer scaffolds
+  beside a declaration, and the `ddl.repo.pins` doctor check accepts the
+  declaration as a pin source. The standard-conformance template asserts
+  `.ddl/tools.toml` and treats the legacy file as absent-ok.
+
 ## [0.14.3] - 2026-12-15
 
 ### Fixed

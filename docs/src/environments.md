@@ -13,7 +13,7 @@ shims make local sessions, git hooks and CI execute the same bytes.
 ah = "0.13.0"
 bajan = "0.1.0"
 bd = "1.3.4"
-ddl = "0.14.3"
+ddl = "0.15.0"
 wai = "2026.11.17"
 
 [dev]
@@ -26,7 +26,7 @@ wai = "pilot branch needs the newer workflow verbs"
 Rules:
 
 - **Exact versions only.** A declared version must be an exact release
-  (`0.14.3`). Version ranges (`>=0.14`, `~0.14`, `1.*`) and `latest` are
+  (`0.15.0`). Version ranges (`>=0.14`, `~0.14`, `1.*`) and `latest` are
   rejected with exit code 2: they pin nothing.
 - **Keys are registry names** (`ddl`, `ah`, `bd`, …). Crate or package
   names (`dulce-de-leche`, `espectacular`, `wai-cli`) are accepted and
@@ -115,10 +115,10 @@ the DDL-5f0m rollout):
     cd "$tmp"
     # sha256sum -c checks the checksums.txt entry against the file
     # NAME, so download under the published names.
-    curl -fsSLO https://github.com/charly-vibes/dulce-de-leche/releases/download/v0.14.3/ddl_0.14.3_linux_amd64.tar.gz
-    curl -fsSLO https://github.com/charly-vibes/dulce-de-leche/releases/download/v0.14.3/checksums.txt
+    curl -fsSLO https://github.com/charly-vibes/dulce-de-leche/releases/download/v0.15.0/ddl_0.15.0_linux_amd64.tar.gz
+    curl -fsSLO https://github.com/charly-vibes/dulce-de-leche/releases/download/v0.15.0/checksums.txt
     grep 'linux_amd64' checksums.txt | sha256sum -c -
-    tar -xzf ddl_0.14.3_linux_amd64.tar.gz
+    tar -xzf ddl_0.15.0_linux_amd64.tar.gz
     rm -f "$HOME/.cargo/bin/ddl"   # rust-cache restores stale cargo-installed ddl that shadows the bootstrap
     sudo mv ddl /usr/local/bin/ddl
 
