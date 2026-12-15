@@ -494,14 +494,36 @@ pub fn cmd_install(tool_name: &str, args: &crate::cli::Args, global: bool) -> Re
     };
 
     // DDL-zw4 fast path: a tool already on PATH is only recorded — a
-    // --global install never touches the working directory.
-    if !global {
+    // --global install never touches the working directory. The fast path
+    // yields to the nearest environment's declaration: the declaration
+    // wins over a recorded install (module doc; environments contract), so
+    // `ddl install <tool>` still fills the store with the declared version
+    // on machines that already recorded the tool — otherwise no such
+    // machine could ever reach a passing `ddl.repo.env` (found blocking
+    // DDL-5e98.1.13's canary meter).
+    if !global && !declared_here(tool)? {
         let mut ddl_dir = DdlDir::find_or_create()?;
         if already_installed(tool, &mut ddl_dir, args)? {
             return Ok(());
         }
     }
     install_into_environment(tool, global, args)
+}
+
+/// Whether the nearest environment's declaration lists `tool` at an exact
+/// version. A Global environment declares nothing.
+fn declared_here(tool: &Tool) -> Result<bool> {
+    let env = resolve_env_target(false)?;
+    let Some(path) = declaration_path(&env) else {
+        return Ok(false);
+    };
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(e.into()),
+    };
+    let doc: toml::Value = toml::from_str(&text)?;
+    Ok(declared_version(&doc, tool.name).is_some())
 }
 
 /// A single tool's resolved lock entry (the rebuild of one tool at one

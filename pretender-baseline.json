@@ -1,9 +1,26 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-14T23:29:15Z",
+  "adopted_at": "2026-12-15T02:59:14Z",
   "finding_ids": [
-    "tests/init_noninteractive.rs::::file_lines",
-    "tests/init_noninteractive.rs::::unwraps",
-    "tests/init_noninteractive.rs::stub_tools_on_path::params_max"
+    "src/commands/install.rs::::file_lines",
+    "src/commands/install.rs::::unwraps",
+    "src/commands/install.rs::ensure_with_fallback::params_max",
+    "src/commands/install.rs::install_into_environment::abc_max",
+    "src/commands/install.rs::install_into_environment::function_lines_max",
+    "src/commands/install.rs::verify_stored_entry::params_max",
+    "tests/install_cascade.rs::::file_lines",
+    "tests/install_cascade.rs::::unwraps",
+    "tests/install_cascade.rs::ddl_cmd::params_max",
+    "tests/install_cascade.rs::diverge_reported_divergence_keeps_doctor_exit_zero::abc_max",
+    "tests/install_cascade.rs::entry_path::params_max",
+    "tests/install_cascade.rs::env_install_known_tool_installs_declared_version::abc_max",
+    "tests/install_cascade.rs::env_install_known_tool_installs_declared_version::function_lines_max",
+    "tests/install_cascade.rs::env_install_overrides_recorded_path_tool::abc_max",
+    "tests/install_cascade.rs::env_reinstall_already_installed_tool_verifies_store::abc_max",
+    "tests/install_cascade.rs::env_upgrade_all_tools_moves_locks_to_pins::abc_max",
+    "tests/install_cascade.rs::env_upgrade_fails_keeps_entry_and_continues::abc_max",
+    "tests/install_cascade.rs::release_routes::cyclomatic_max",
+    "tests/install_cascade.rs::release_routes::params_max",
+    "tests/install_cascade.rs::seed_store_entry::params_max"
   ]
 }
