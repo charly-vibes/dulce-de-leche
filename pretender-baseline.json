@@ -1,9 +1,34 @@
 {
   "schema_version": 1,
-  "adopted_at": "2026-12-14T23:29:15Z",
+  "adopted_at": "2026-12-15T02:59:20Z",
   "finding_ids": [
-    "tests/init_noninteractive.rs::::file_lines",
-    "tests/init_noninteractive.rs::::unwraps",
-    "tests/init_noninteractive.rs::stub_tools_on_path::params_max"
+    "src/diagnostics/repo_checks.rs::::file_lines",
+    "src/diagnostics/repo_checks.rs::::unwraps",
+    "src/diagnostics/repo_checks.rs::artifact_findings::function_lines_max",
+    "src/diagnostics/repo_checks.rs::foreign_block_findings::function_lines_max",
+    "src/diagnostics/repo_checks.rs::run::abc_max",
+    "src/diagnostics/repo_checks.rs::run::function_lines_max",
+    "src/shim.rs::::file_lines",
+    "src/shim.rs::exec_locked::function_lines_max",
+    "tests/dev_override.rs::::file_lines",
+    "tests/dev_override.rs::::lazy_cluster",
+    "tests/dev_override.rs::::unwraps",
+    "tests/dev_override.rs::install_store_entry::params_max",
+    "tests/dev_override.rs::run_shim::params_max",
+    "tests/dev_override.rs::run_shim_env::params_max",
+    "tests/dev_override.rs::write_stub::params_max",
+    "tests/dev_override.rs::write_stub_at::params_max",
+    "tests/doctor_env.rs::::file_lines",
+    "tests/doctor_env.rs::::unwraps",
+    "tests/doctor_env.rs::ddl_doctor_path::params_max",
+    "tests/doctor_env.rs::install_entry::params_max",
+    "tests/doctor_env.rs::path_init_appends_the_profile_line_idempotently_for_every_shell::function_lines_max",
+    "tests/doctor_env.rs::path_shadowing_directory_ahead_of_shims_fails_naming_both_directories::abc_max",
+    "tests/shim_resolution.rs::::file_lines",
+    "tests/shim_resolution.rs::::lazy_cluster",
+    "tests/shim_resolution.rs::::unwraps",
+    "tests/shim_resolution.rs::install_store_entry::params_max",
+    "tests/shim_resolution.rs::run_shim::params_max",
+    "tests/shim_resolution.rs::write_stub::params_max"
   ]
 }

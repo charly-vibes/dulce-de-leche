@@ -677,6 +677,27 @@ impl DoctorCheck for RepoEnvCheck {
             let Some(target_key) = target_key.as_deref() else {
                 break;
             };
+            // The self row: ddl's own install guard refuses self
+            // store-writes (platform::resolve self-name message), so the
+            // store can never hold ddl. The running binary is the row's
+            // proof: matching version satisfies it silently, a mismatch
+            // gets an advisory naming both.
+            if crate::platform::is_self_name(tool) {
+                if entry.version != crate::VERSION {
+                    findings.push(LintResult::new(
+                        format!(
+                            "{tool} {} is locked, but the running ddl is {} — \
+                             the store cannot hold ddl (self-install guard); \
+                             upgrade the environment or re-run under the \
+                             locked version",
+                            entry.version,
+                            crate::VERSION
+                        ),
+                        Severity::Advisory,
+                    ));
+                }
+                continue;
+            }
             let Some(target_entry) = entry.targets.get(target_key) else {
                 continue;
             };

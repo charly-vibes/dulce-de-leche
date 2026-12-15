@@ -248,6 +248,49 @@ fn store_lock_entry_missing_from_store_fails() {
     ddl_doctor(&f).args(["--strict"]).assert().failure();
 }
 
+/// health / Self row satisfied by the running binary: the lock may name
+/// ddl, but ddl's own install guard refuses self store-writes (resolve.rs
+/// self-name message) — the store can never hold ddl. The env check
+/// treats the running binary as the row's proof: no fail finding when the
+/// running version matches the lock (found blocking DDL-5e98.1.13's
+/// canary meter).
+#[test]
+fn self_row_satisfied_by_running_binary() {
+    let f = fixture();
+    write_lock(
+        f.repo.path(),
+        &[("ddl", "0.14.0", LockSource::Release(SHA))],
+    );
+
+    let findings = env_findings(&mut ddl_doctor(&f));
+    assert!(
+        findings.iter().all(|i| i["level"] != "fail"),
+        "the self row must not fail on a missing store entry: {findings:?}"
+    );
+}
+
+/// health / Self row version mismatch: a lock naming a ddl version other
+/// than the running binary's gets an advisory naming both versions, never
+/// a store-missing failure.
+#[test]
+fn self_row_mismatch_is_advisory() {
+    let f = fixture();
+    write_lock(f.repo.path(), &[("ddl", "0.9.0", LockSource::Release(SHA))]);
+
+    let findings = env_findings(&mut ddl_doctor(&f));
+    assert!(
+        findings.iter().all(|i| i["level"] != "fail"),
+        "the self row must not fail: {findings:?}"
+    );
+    assert!(
+        findings.iter().any(|i| i["level"] != "fail"
+            && i["detail"]
+                .as_str()
+                .is_some_and(|d| d.contains("running ddl"))),
+        "the mismatch names the running ddl without failing: {findings:?}"
+    );
+}
+
 /// health / Clean environment: every lock entry is stored, the recorded
 /// sha256 matches, so the check passes — and the cargo/npm-built entry is
 /// listed as `Unverified-build` without failing the check.

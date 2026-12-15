@@ -472,6 +472,77 @@ fn env_install_known_tool_installs_declared_version() {
     );
 }
 
+/// environments / Install known tool, recorded-tool variant: the DDL-zw4
+/// fast path (a tool already on PATH and manifest-recorded is only
+/// recorded) must not swallow a tool the nearest environment DECLARES —
+/// the declaration wins over the recorded install, so `ddl install wai`
+/// still fills the store with the declared version. Otherwise no machine
+/// with pre-existing fleet tools can ever reach a passing `ddl.repo.env`
+/// (found blocking DDL-5e98.1.13's canary meter).
+#[test]
+fn env_install_overrides_recorded_path_tool() {
+    let fx = fixture();
+    let (routes, digests) =
+        release_routes("charly-vibes/wai", "wai", "2026.11.17", "wai 2026.11.17");
+    let server = FixtureServer::serve(routes);
+    let repo = fx.repo("a");
+    write_declaration(&repo, "[tools]\nwai = \"2026.11.17\"\n");
+
+    // Pre-existing state — the fast path's exact trigger: wai reachable on
+    // the hermetic PATH and recorded in the environment manifest at an
+    // older version.
+    std::fs::write(fx.bin.path().join("wai"), "#!/bin/sh\nexit 0\n").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(
+            fx.bin.path().join("wai"),
+            std::fs::Permissions::from_mode(0o755),
+        )
+        .unwrap();
+    }
+    let manifest = serde_json::json!({
+        "ddl_version": "0.14.0",
+        "migration_state": "none",
+        "tools": {
+            "wai": {
+                "installed": "2026.9.28",
+                "source": "crates",
+                "status": "installed",
+                "compatible": "true"
+            }
+        },
+        "inited": []
+    });
+    std::fs::create_dir_all(repo.join(".ddl")).unwrap();
+    std::fs::write(
+        repo.join(".ddl/manifest.json"),
+        serde_json::to_vec(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let (out, text) = run(ddl_cmd(&repo, &fx, Some(&server)).args(["install", "wai"]));
+    assert!(out.status.success(), "install must succeed: {text}");
+
+    // The store holds the DECLARED version with its verified digest — the
+    // precondition ddl.repo.env needs on a machine that already recorded
+    // the tool.
+    let identity: serde_json::Value = serde_json::from_str(&read_file(
+        &entry_path(&fx, "wai", "2026.11.17").join("identity.json"),
+    ))
+    .unwrap();
+    assert_eq!(
+        identity["sha256"],
+        serde_json::json!(digests[&target_key()]),
+        "the declared version must be in the store: {identity}"
+    );
+    let lock = read_file(&repo.join(".ddl/tools.lock"));
+    assert!(
+        lock.contains("version = \"2026.11.17\""),
+        "the lock records the declared version: {lock}"
+    );
+}
+
 /// bootstrap / Reinstall already installed tool: with the locked version in
 /// the store, `ddl install wai` verifies the stored artifact against the
 /// lock, reports it as already installed, and suggests `ddl upgrade wai`
