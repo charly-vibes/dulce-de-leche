@@ -157,11 +157,18 @@ Every in-org tool repo's CI installs and runs a defined subset of the ecosystem
 on itself. **Installs are pinned:** each repo declares exact versions in
 `.ddl/tools.toml` (hand-edited, committed), and `ddl sync` resolves them into
 the committed `.ddl/tools.lock`, which replaces `versions.ddl.toml` as the CI
-source — CI installs via `ddl sync --locked`, never `latest`, so a broken
-release of any tool cannot break CI of the whole fleet. The resolved fleet
-pins are published as `fleet-pins.toml` next to `compatibility.json` on the
-release pages, generated from this repository's `.ddl/tools.toml`; repos
-upgrade to them with `ddl upgrade` (`--fleet` for the lockstep rollout).
+source — CI runs the canonical three-step block (see the book's
+[Tool Environments](../src/environments.md) chapter): bootstrap ddl from its
+checksum-verified release, `ddl sync --locked` to verify the environment
+applies without drift, then `ddl install` per declared tool to provision the
+shared store and shims (never `latest`, so a broken release of any tool
+cannot break CI of the whole fleet). The resolved fleet pins are published as
+`fleet-pins.toml` next to `compatibility.json` on the release pages, generated
+from this repository's `.ddl/tools.toml`; repos upgrade to them with
+`ddl upgrade` (`--fleet` for the lockstep rollout). Legacy releases that
+predate checksummed releases (bajan 0.1.0, kaya 0.4.1, podras 0.3.0)
+provision under the documented `DDL_ALLOW_UNVERIFIED_RELEASE=1` escape until
+those tools cut verified releases.
 
 Rows are in-org repos only; external consumers (bd, openspec, turu) appear as
 **columns** and are installed only where a repo genuinely consumes them.
