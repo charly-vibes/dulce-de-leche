@@ -333,6 +333,32 @@ fn exec_locked(
         .map(|entry_path| store::entry_binary(&entry_path, tool));
     match binary.filter(|b| b.is_file()) {
         Some(binary) => exec(&binary, args, env_injection(tool), extra_env),
+        None if crate::platform::is_self_name(tool) => {
+            // The self row: ddl's own install guard refuses self
+            // store-writes, so the store can never hold ddl. The running
+            // resolver serves the invocation (spec: environment commands
+            // run on the resolver; the resolver's view is the reference),
+            // marked self-resolved so a copy named `ddl` does not
+            // re-resolve. A version mismatch prints an advisory naming
+            // both — never a silent wrong-version run (found blocking
+            // DDL-5e98.1.13's canary meter).
+            if version != crate::VERSION {
+                eprintln!(
+                    "{tool} {version} is locked, but the running ddl is {} — \
+                     serving the running resolver",
+                    crate::VERSION
+                );
+            }
+            let exe = std::env::current_exe().unwrap_or_else(|e| {
+                exit_127(&format!("{tool}: the running binary is unknown: {e}"))
+            });
+            exec(
+                &exe,
+                args,
+                env_injection(tool),
+                Some((SELF_RESOLVED_VAR, "1")),
+            )
+        }
         None => exit_127(&format!(
             "{tool} {version}: the locked version is missing from the tool \
              store.\nRun `ddl sync` to install it."

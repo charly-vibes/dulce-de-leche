@@ -349,9 +349,11 @@ fn dogfood_this_repository_declares_dev_ddl() {
         .expect("the [dev] ddl dogfood entry");
     assert_eq!(dev.bin, "target/release/ddl");
     assert!(dev.build.contains("cargo build"), "build: {}", dev.build);
+    // The dogfood pin tracks the release (the fleet pin flip bumps it
+    // every release); it must equal this build's own version.
     assert_eq!(
         declaration.tools.get("ddl").map(String::as_str),
-        Some("0.13.0")
+        Some(env!("CARGO_PKG_VERSION"))
     );
     let rendered = declaration.render();
     assert!(rendered.contains("[dev]"), "render drops [dev]: {rendered}");

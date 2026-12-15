@@ -184,6 +184,55 @@ fn spawn_output(mut cmd: Command) -> std::process::Output {
     }
 }
 
+/// environments / Self row satisfied by the resolver: a repository lock
+/// naming ddl (the fleet pins include it, so repositories declare it)
+/// resolves through the running binary when the locked version matches —
+/// ddl's own install guard refuses self store-writes, so the store can
+/// never hold ddl and the shim's store lookup must not demand it. A
+/// version mismatch keeps the 127 with remediation (found blocking
+/// DDL-5e98.1.13's canary meter).
+#[test]
+fn self_row_resolves_to_the_running_binary_on_version_match() {
+    let fx = fixture();
+    let repo = repo_dir(&fx);
+    write_lock(&repo, "schema = 1\n\n[tools.ddl]\nversion = \"0.14.0\"\n");
+
+    let shim = shim_copy(&fx, "ddl");
+
+    let out = run_shim(&shim, &repo, &fx, &["--version"]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "the running ddl satisfies its own row: {}",
+        out_text(&out)
+    );
+}
+
+/// A mismatch still serves the resolver (spec: environment commands run on
+/// the resolver; the resolver's view is the reference) and prints an
+/// advisory naming both versions — never a silent wrong-version run.
+#[test]
+fn self_row_mismatch_serves_resolver_with_advisory() {
+    let fx = fixture();
+    let repo = repo_dir(&fx);
+    write_lock(&repo, "schema = 1\n\n[tools.ddl]\nversion = \"0.9.0\"\n");
+
+    let shim = shim_copy(&fx, "ddl");
+
+    let out = run_shim(&shim, &repo, &fx, &["--version"]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "the resolver still serves the invocation: {}",
+        out_text(&out)
+    );
+    let text = out_text(&out);
+    assert!(
+        text.contains("0.9.0") && text.contains("running ddl"),
+        "the advisory names the locked and the running version: {text}"
+    );
+}
+
 #[test]
 fn resolve_repository_lock_selects_the_version() {
     let fx = fixture();
