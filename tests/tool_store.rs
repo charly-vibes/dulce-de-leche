@@ -586,6 +586,24 @@ fn method_npm_fixture_installs_with_prefix() {
             store::entry_binary(&entry, "openspec").exists(),
             "the npm bin must be bound at bin/<tool> for the shim"
         );
+        // The bound bin must RUN: the launcher resolves its relative
+        // import inside the package tree, so the bind has to preserve
+        // that context (a bare copy out of node_modules fails with
+        // ERR_MODULE_NOT_FOUND — the DDL-5f0m rollout hit it on
+        // openspec 2.1.0).
+        let bound = entry.join("bin").join("openspec");
+        let run = std::process::Command::new(&bound).output().unwrap();
+        assert!(
+            run.status.success(),
+            "the bound npm bin must run in place: {} {}",
+            String::from_utf8_lossy(&run.stdout),
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert!(
+            String::from_utf8_lossy(&run.stdout).contains("marker-openspec"),
+            "the bound bin executed the real launcher: {}",
+            String::from_utf8_lossy(&run.stdout)
+        );
         let identity: store::StoreIdentity =
             serde_json::from_str(&std::fs::read_to_string(entry.join("identity.json")).unwrap())
                 .unwrap();
@@ -628,9 +646,15 @@ fn install_stub_npm(dir: &Path) -> PathBuf {
     let bin = dir.join("bin");
     std::fs::create_dir_all(&bin).unwrap();
     let script = bin.join("npm");
+    // Realistic npm layout: the launcher lives INSIDE the package tree
+    // (node_modules/@scope/pkg/bin/) as an ESM-style script sourcing its
+    // sibling dist/ by a path relative to itself, and node_modules/.bin/
+    // holds a symlink to it. A bind that copies the launcher out of the
+    // tree breaks the relative import (ERR_MODULE_NOT_FOUND) — the exact
+    // openspec 2.1.0 failure the DDL-5f0m rollout hit.
     std::fs::write(
         &script,
-        "#!/bin/sh\n# fixture npm: record argv, create <prefix>/node_modules/.bin/<bin>\nprefix=\"\"\npkg=\"\"\nprev=\"\"\nfor arg in \"$@\"; do\n  if [ \"$prev\" = \"--prefix\" ]; then prefix=\"$arg\"; fi\n  case \"$arg\" in *@*) pkg=\"$arg\";; esac\n  prev=\"$arg\"\ndone\nbin=\"${pkg%@*}\"\nbin=\"${bin##*/}\"\nmkdir -p \"$prefix/node_modules/.bin\" || exit 1\nprintf '%s\\n' \"$@\" > \"$prefix/.fixture-npm-argv.log\" || exit 1\nprintf '#!/bin/sh\\necho fixture-bin\\n' > \"$prefix/node_modules/.bin/$bin\" || exit 1\nchmod +x \"$prefix/node_modules/.bin/$bin\" || exit 1\nexit 0\n",
+        "#!/bin/sh\n# fixture npm: record argv, materialize the real npm layout\nprefix=\"\"\npkg=\"\"\nprev=\"\"\nfor arg in \"$@\"; do\n  if [ \"$prev\" = \"--prefix\" ]; then prefix=\"$arg\"; fi\n  case \"$arg\" in *@*) pkg=\"$arg\";; esac\n  prev=\"$arg\"\ndone\nbin=\"${pkg%@*}\"\nbin=\"${bin##*/}\"\npkgdir=\"$prefix/node_modules/fixtures/$bin\"\nmkdir -p \"$prefix/node_modules/.bin\" \"$pkgdir/bin\" \"$pkgdir/dist\" || exit 1\nprintf '%s\\n' \"$@\" > \"$prefix/.fixture-npm-argv.log\" || exit 1\nprintf '#!/bin/sh\\ndir=$(CDPATH= cd -- \"$(dirname -- \"$0\")\" && pwd)\\n. \"$dir/../dist/cli.js\"\\n' > \"$pkgdir/bin/$bin\" || exit 1\nprintf 'echo \"marker-%s\"\\n' \"$bin\" > \"$pkgdir/dist/cli.js\" || exit 1\nchmod +x \"$pkgdir/bin/$bin\" \"$pkgdir/dist/cli.js\" || exit 1\nln -sf \"$pkgdir/bin/$bin\" \"$prefix/node_modules/.bin/$bin\" || exit 1\nexit 0\n",
     )
     .unwrap();
     std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
