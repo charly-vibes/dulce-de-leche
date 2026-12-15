@@ -40,6 +40,10 @@ pub(crate) fn parse_checksums(content: &str) -> Option<std::collections::HashMap
             // sha256sum binary mode prefixes the filename with `*`
             (digest, rest.trim_start().trim_start_matches('*'))
         };
+        // `sha256sum ./dist/...` prefixes names with `./` (kaya 0.4.2 ships
+        // exactly that shape); shasum treats `./name` and `name` as the same
+        // file, so the lookup must too.
+        let name = name.trim_start_matches("./");
         let digest = digest.to_lowercase();
         if digest.len() != 64 || !digest.chars().all(|c| c.is_ascii_hexdigit()) {
             continue;
@@ -224,4 +228,29 @@ pub(crate) fn fetch_release_asset(url: &str, tool_name: &str) -> Result<bytes::B
         enforce_download_budget(None, body.len() as u64)?;
     }
     Ok(body.into())
+}
+
+#[cfg(test)]
+mod checksum_parse_tests {
+    use super::parse_checksums;
+
+    const LINUX_DIGEST: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    #[test]
+    fn dot_slash_prefixed_entries_resolve_by_plain_name() {
+        // kaya 0.4.2's checksums.txt ships `sha256sum ./dist/...` output.
+        let map = parse_checksums(
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ./kaya_0.4.2_linux_amd64.tar.gz\n\
+             bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  kaya_0.4.2_windows_amd64.zip\n",
+        )
+        .expect("parse");
+        assert_eq!(
+            map.get("kaya_0.4.2_linux_amd64.tar.gz").map(String::as_str),
+            Some(LINUX_DIGEST)
+        );
+        assert!(
+            map.get("./kaya_0.4.2_linux_amd64.tar.gz").is_none(),
+            "the ./ spelling normalizes away; lookups use plain asset names"
+        );
+    }
 }
