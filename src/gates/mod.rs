@@ -2,7 +2,8 @@
 //!
 //! Responsibilities:
 //! - lefthook.yml managed blocks: pre-commit (ah check, pretender gate,
-//!   spk lint, close-evidence) and pre-push (ah check), inserted *inside*
+//!   spk lint, close-evidence, gate stamp) and pre-push (ah check), plus
+//!   post-commit (gate-guard), inserted *inside*
 //!   `commands:`, idempotent, and self-repairing against the espectacular
 //!   mangle class (markers glued to content, block outside `commands:`,
 //!   duplicates)
@@ -21,6 +22,12 @@
 //!   pre-commit command, armed by default, that re-exports the tracked
 //!   beads export before gating the staged closes — so the scan sees the
 //!   post-export index under any lefthook execution order
+//! - silent-skip guard (DDL-12ar): a `ddl-gate-stamp` pre-commit tail
+//!   writes `<git-dir>/ddl/gate-run` (timestamp + pre-commit HEAD) after
+//!   the gates, and a `ddl-gate-guard` post-commit command verifies the
+//!   marker against the new HEAD — absence/mismatch prints a LOUD
+//!   non-fatal warning (post-commit cannot undo the commit) and appends
+//!   to `<git-dir>/ddl/gate-warn.log`, which `ddl doctor` surfaces
 //! - init ordering: openspec init BEFORE ah init (ah needs openspec/)
 //!
 //! Read-only counterpart (DDL-6zn.5): `detect_lefthook_gates_problems`

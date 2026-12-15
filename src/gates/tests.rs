@@ -95,7 +95,7 @@ fn rerun_is_idempotent_no_duplicates() {
     let (twice, change) = ensure_lefthook_gates(Some(&once), &default_gates()).unwrap();
     assert_eq!(change, Change::Unchanged);
     assert_eq!(once, twice);
-    assert_eq!(twice.matches(MARKER_START_PREFIX).count(), 3); // pre-commit, pre-push, commit-msg
+    assert_eq!(twice.matches(MARKER_START_PREFIX).count(), 4); // pre-commit, pre-push, commit-msg, post-commit (DDL-12ar)
 }
 
 #[test]
@@ -1055,10 +1055,11 @@ fn detect_flags_missing_file_and_clean_wiring() {
     // The fixture fixture has the managed blocks wired by hand? No — the
     // plain COMMANDS_HOOK fixture has no managed blocks at all.
     let problems = detect_lefthook_gates_problems(Some(COMMANDS_HOOK), &default_gates());
-    assert_eq!(problems.len(), 3, "all three hooks missing: {problems:?}");
+    assert_eq!(problems.len(), 4, "all four hooks missing: {problems:?}");
     assert!(problems[0].contains("pre-commit managed block missing"));
     assert!(problems[1].contains("pre-push managed block missing"));
     assert!(problems[2].contains("commit-msg managed block missing"));
+    assert!(problems[3].contains("post-commit managed block missing"));
 
     // Fully wired (idempotent output of ensure) → no problems.
     let (wired, _) = ensure_lefthook_gates(Some(COMMANDS_HOOK), &default_gates()).unwrap();
@@ -1069,8 +1070,8 @@ fn detect_flags_missing_file_and_clean_wiring() {
     let bare_header = "# lefthook.yml — ddl-managed gates (created by `ddl init --gates`)\n";
     assert_eq!(
         detect_lefthook_gates_problems(Some(bare_header), &default_gates()).len(),
-        3,
-        "all three hooks flagged"
+        4,
+        "all four hooks flagged"
     );
 }
 
@@ -1114,6 +1115,69 @@ fn detect_flags_mangled_duplicate_and_mismatched_blocks() {
 #[test]
 fn default_render_matches_the_canonical_pre_commit_block() {
     assert_eq!(render_pre_commit_block(&default_gates()), PRE_COMMIT_BLOCK);
+}
+
+/// DDL-12ar: the post-commit guard block ships as a literal and renders
+/// identically — the documented default and the emitted hook cannot drift.
+#[test]
+fn default_render_matches_the_canonical_post_commit_block() {
+    assert_eq!(render_post_commit_block(), POST_COMMIT_BLOCK);
+}
+
+/// DDL-12ar: the stamp entry is the LAST command in the managed pre-commit
+/// block (after the gates — under sequential lefthook mode a failed gate
+/// aborts before the stamp) and is not config-omittable.
+#[test]
+fn gate_stamp_is_last_in_the_pre_commit_block_and_always_armed() {
+    let block = render_pre_commit_block(&default_gates());
+    let stamp = block
+        .find("    ddl-gate-stamp:")
+        .unwrap_or_else(|| panic!("stamp entry present: {block}"));
+    let end = block
+        .find("    # ddl:managed:end (pre-commit)")
+        .unwrap_or_else(|| panic!("end marker present"));
+    assert!(
+        stamp > block.find("ddl-close-evidence").unwrap(),
+        "stamp runs after the gates"
+    );
+    assert!(stamp < end, "stamp sits inside the managed span");
+    // Every command disabled → the stamp still arms.
+    let empty = GateCommands {
+        ah_check: String::new(),
+        pretender_gate: String::new(),
+        spk_lint: String::new(),
+        brief_drift: String::new(),
+        help_snapshot: String::new(),
+        close_evidence: String::new(),
+        commit_citation: String::new(),
+    };
+    assert!(
+        render_pre_commit_block(&empty).contains("    ddl-gate-stamp:"),
+        "no config value may disarm the stamp"
+    );
+}
+
+/// DDL-12ar: wiring an existing three-hook lefthook.yml gains the
+/// post-commit guard section (the rollout path for pre-guard repos), and
+/// detect flags its absence until then.
+#[test]
+fn wiring_adds_post_commit_guard_and_detect_flags_its_absence() {
+    let three_hooks = "pre-commit:\n  commands:\n    bd:\n      run: bd hooks run pre-commit\n\npre-push:\n  commands:\n    bd:\n      run: bd hooks run pre-push\n\ncommit-msg:\n  commands:\n    bd:\n      run: bd hooks run commit-msg\n";
+    let problems = detect_lefthook_gates_problems(Some(three_hooks), &default_gates());
+    assert!(
+        problems
+            .iter()
+            .any(|p| p.contains("post-commit managed block missing")),
+        "absence is drift until wired: {problems:?}"
+    );
+    let (wired, change) = ensure_lefthook_gates(Some(three_hooks), &default_gates()).unwrap();
+    assert_eq!(change, Change::Updated);
+    assert!(wired.contains(POST_COMMIT_BLOCK), "{wired}");
+    assert!(wired.contains("post-commit:"));
+    assert!(
+        detect_lefthook_gates_problems(Some(&wired), &default_gates()).is_empty(),
+        "wired file passes its own drift check: {wired}"
+    );
 }
 
 #[test]

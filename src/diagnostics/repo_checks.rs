@@ -1941,6 +1941,68 @@ impl DoctorCheck for RepoHooksPathCheck {
     }
 }
 
+/// Surface the post-commit gate-guard's warning log (DDL-12ar).
+///
+/// The guard cannot block (post-commit runs after the commit already
+/// landed), so its durable signal is the append-only log it writes into
+/// the git dir (`<git-dir>/ddl/gate-warn.log`): one line per commit that
+/// landed without the pre-commit chain running. A non-empty log means
+/// gate-free commits happened in this checkout — surfaced here so
+/// `ddl doctor` reports them even when nobody watched the commit output.
+/// Advisory: entries persist until the log is removed, so the finding
+/// stays until someone acts on it (verify the named commits, then delete
+/// the log to acknowledge).
+pub struct RepoGateGuardCheck;
+
+impl DoctorCheck for RepoGateGuardCheck {
+    fn name(&self) -> &'static str {
+        "ddl.repo.gate-guard"
+    }
+    fn description(&self) -> &'static str {
+        "Surface gate-guard warnings (commits that landed without the pre-commit chain)"
+    }
+    fn run(
+        &self,
+        repo_root: &Path,
+    ) -> std::result::Result<Vec<LintResult>, Box<dyn std::error::Error>> {
+        let Some(root) = find_git_root(repo_root) else {
+            return Ok(vec![]);
+        };
+        let out = std::process::Command::new("git")
+            .args(["rev-parse", "--absolute-git-dir"])
+            .current_dir(&root)
+            .output()
+            .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+        if !out.status.success() {
+            return Ok(vec![]);
+        }
+        let git_dir = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        let log = std::path::Path::new(&git_dir)
+            .join("ddl")
+            .join("gate-warn.log");
+        let Ok(text) = std::fs::read_to_string(&log) else {
+            // No log = no recorded skip. The log's existence is the signal;
+            // a missing marker dir is the healthy steady state.
+            return Ok(vec![]);
+        };
+        let entries: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+        if entries.is_empty() {
+            return Ok(vec![]);
+        }
+        let last = entries.last().copied().unwrap_or_default();
+        Ok(vec![LintResult::with_fix(
+            format!(
+                "{} gate-guard warning(s) on record — commit(s) landed here without the \
+                 pre-commit chain running; last: {last}",
+                entries.len()
+            ),
+            Severity::Warning,
+            "verify the named commits' gates manually (or re-run them and amend), then \
+             delete <git-dir>/ddl/gate-warn.log to acknowledge",
+        )])
+    }
+}
+
 /// Check that the repo wires the standard `just ci` gate (DDL-9kz.6.1).
 ///
 /// The fleet standard runs every gate through `just ci` (parity between
@@ -2589,6 +2651,47 @@ mod tests {
 
     fn run_check(check: &dyn DoctorCheck, root: &std::path::Path) -> Vec<LintResult> {
         check.run(root).expect("check must not error")
+    }
+
+    // DDL-12ar: ddl.repo.gate-guard
+
+    #[test]
+    fn gate_guard_passes_without_a_warning_log() {
+        let (_t, root) = git_repo();
+        let out = run_check(&RepoGateGuardCheck, &root);
+        assert!(out.is_empty(), "no log = no recorded skip: {out:?}");
+    }
+
+    #[test]
+    fn gate_guard_surfaces_recorded_gate_free_commits() {
+        let (_t, root) = git_repo();
+        let out = std::process::Command::new("git")
+            .args(["rev-parse", "--absolute-git-dir"])
+            .current_dir(&root)
+            .output()
+            .unwrap();
+        let gd = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        let dir = std::path::Path::new(&gd).join("ddl");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("gate-warn.log"),
+            "2026-01-01T00:00:00Z ddl-gate-guard: gate marker ABSENT — the pre-commit chain did not run for this commit (head=abc)\n",
+        )
+        .unwrap();
+        let findings = run_check(&RepoGateGuardCheck, &root);
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        assert!(
+            findings[0]
+                .message
+                .contains("1 gate-guard warning(s) on record"),
+            "the finding counts the entries: {:?}",
+            findings[0].message
+        );
+        assert!(
+            findings[0].message.contains("gate marker ABSENT"),
+            "the finding surfaces the last entry verbatim: {:?}",
+            findings[0].message
+        );
     }
 
     // DDL-cm1d: ddl.repo.hooks-path
