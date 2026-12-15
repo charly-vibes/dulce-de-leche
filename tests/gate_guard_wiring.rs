@@ -105,8 +105,12 @@ fn skipped_commit(repo: &Path, msg: &str) -> String {
 
 fn marker(repo: &Path) -> String {
     let git_dir = git(repo, &["rev-parse", "--absolute-git-dir"]);
+    // The stamp writes `timestamp HEAD` with a trailing newline (echo);
+    // consumers `read -r` it, so trim here instead of asserting the byte.
     std::fs::read_to_string(Path::new(&git_dir).join("ddl/gate-run"))
         .unwrap_or_else(|e| panic!("marker readable: {e}"))
+        .trim_end()
+        .to_string()
 }
 
 fn warn_log(repo: &Path) -> Option<String> {
