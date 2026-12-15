@@ -13,6 +13,9 @@ on:
       - 'book.toml'
       - 'theme/**'
       - 'Cargo.toml'
+      # The declaration is the fleet-pins source (generated into the
+      # book by this workflow) — a pin flip must republish.
+      - '.ddl/tools.toml'
     tags:
       - 'v*'
   workflow_dispatch:
