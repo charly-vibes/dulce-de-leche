@@ -2,25 +2,27 @@
 schema = 1
 
 [tools.bajan]
-version = "0.1.0"
+version = "0.4.2"
 
 [tools.bajan.targets.darwin-amd64]
-source = "https://github.com/charly-vibes/bajan/releases/download/v0.1.0/bajan_0.1.0_darwin_amd64.tar.gz"
+source = "https://github.com/charly-vibes/bajan/releases/download/v0.4.2/bajan_0.4.2_darwin_amd64.tar.gz"
 
 [tools.bajan.targets.darwin-arm64]
-source = "https://github.com/charly-vibes/bajan/releases/download/v0.1.0/bajan_0.1.0_darwin_arm64.tar.gz"
+source = "https://github.com/charly-vibes/bajan/releases/download/v0.4.2/bajan_0.4.2_darwin_arm64.tar.gz"
 
 [tools.bajan.targets.linux-amd64]
-source = "https://github.com/charly-vibes/bajan/releases/download/v0.1.0/bajan_0.1.0_linux_amd64.tar.gz"
+source = "https://github.com/charly-vibes/bajan/releases/download/v0.4.2/bajan_0.4.2_linux_amd64.tar.gz"
+sha256 = "08806f3bc50b3f9dda124bc80e45e037ed37a1859db9d643b43d89ab4a1e880c"
+provenance = "machine-verified"
 
 [tools.bajan.targets.linux-arm64]
-source = "https://github.com/charly-vibes/bajan/releases/download/v0.1.0/bajan_0.1.0_linux_arm64.tar.gz"
+source = "https://github.com/charly-vibes/bajan/releases/download/v0.4.2/bajan_0.4.2_linux_arm64.tar.gz"
 
 [tools.bajan.targets.windows-amd64]
-source = "https://github.com/charly-vibes/bajan/releases/download/v0.1.0/bajan_0.1.0_windows_amd64.zip"
+source = "https://github.com/charly-vibes/bajan/releases/download/v0.4.2/bajan_0.4.2_windows_amd64.zip"
 
 [tools.bajan.targets.windows-arm64]
-source = "https://github.com/charly-vibes/bajan/releases/download/v0.1.0/bajan_0.1.0_windows_arm64.zip"
+source = "https://github.com/charly-vibes/bajan/releases/download/v0.4.2/bajan_0.4.2_windows_arm64.zip"
 
 [tools.bd]
 version = "1.3.4"
@@ -47,46 +49,48 @@ source = "https://github.com/gastownhall/beads/releases/download/v1.3.4/beads_1.
 version = "0.15.1"
 
 [tools.dont]
-version = "0.2.2"
+version = "0.4.2"
 
 [tools.dont.targets.darwin-amd64]
-source = "https://github.com/charly-vibes/dont/releases/download/v0.2.2/dont_0.2.2_darwin_amd64.tar.gz"
+source = "https://github.com/charly-vibes/dont/releases/download/v0.4.2/dont_0.4.2_darwin_amd64.tar.gz"
 
 [tools.dont.targets.darwin-arm64]
-source = "https://github.com/charly-vibes/dont/releases/download/v0.2.2/dont_0.2.2_darwin_arm64.tar.gz"
+source = "https://github.com/charly-vibes/dont/releases/download/v0.4.2/dont_0.4.2_darwin_arm64.tar.gz"
 
 [tools.dont.targets.linux-amd64]
-source = "https://github.com/charly-vibes/dont/releases/download/v0.2.2/dont_0.2.2_linux_amd64.tar.gz"
+source = "https://github.com/charly-vibes/dont/releases/download/v0.4.2/dont_0.4.2_linux_amd64.tar.gz"
+sha256 = "1fa3e1be8f6475de2b055a6703f77b730eb3ab6c143278ef2c6821bbc38bf38b"
+provenance = "machine-verified"
 
 [tools.dont.targets.linux-arm64]
-source = "https://github.com/charly-vibes/dont/releases/download/v0.2.2/dont_0.2.2_linux_arm64.tar.gz"
+source = "https://github.com/charly-vibes/dont/releases/download/v0.4.2/dont_0.4.2_linux_arm64.tar.gz"
 
 [tools.dont.targets.windows-amd64]
-source = "https://github.com/charly-vibes/dont/releases/download/v0.2.2/dont_0.2.2_windows_amd64.zip"
+source = "https://github.com/charly-vibes/dont/releases/download/v0.4.2/dont_0.4.2_windows_amd64.zip"
 
 [tools.dont.targets.windows-arm64]
-source = "https://github.com/charly-vibes/dont/releases/download/v0.2.2/dont_0.2.2_windows_arm64.zip"
+source = "https://github.com/charly-vibes/dont/releases/download/v0.4.2/dont_0.4.2_windows_arm64.zip"
 
 [tools.kaya]
-version = "0.4.1"
+version = "0.4.2"
 
 [tools.kaya.targets.darwin-amd64]
-source = "https://github.com/charly-vibes/kaya/releases/download/v0.4.1/kaya_0.4.1_darwin_amd64.tar.gz"
+source = "https://github.com/charly-vibes/kaya/releases/download/v0.4.2/kaya_0.4.2_darwin_amd64.tar.gz"
 
 [tools.kaya.targets.darwin-arm64]
-source = "https://github.com/charly-vibes/kaya/releases/download/v0.4.1/kaya_0.4.1_darwin_arm64.tar.gz"
+source = "https://github.com/charly-vibes/kaya/releases/download/v0.4.2/kaya_0.4.2_darwin_arm64.tar.gz"
 
 [tools.kaya.targets.linux-amd64]
-source = "https://github.com/charly-vibes/kaya/releases/download/v0.4.1/kaya_0.4.1_linux_amd64.tar.gz"
+source = "https://github.com/charly-vibes/kaya/releases/download/v0.4.2/kaya_0.4.2_linux_amd64.tar.gz"
 
 [tools.kaya.targets.linux-arm64]
-source = "https://github.com/charly-vibes/kaya/releases/download/v0.4.1/kaya_0.4.1_linux_arm64.tar.gz"
+source = "https://github.com/charly-vibes/kaya/releases/download/v0.4.2/kaya_0.4.2_linux_arm64.tar.gz"
 
 [tools.kaya.targets.windows-amd64]
-source = "https://github.com/charly-vibes/kaya/releases/download/v0.4.1/kaya_0.4.1_windows_amd64.zip"
+source = "https://github.com/charly-vibes/kaya/releases/download/v0.4.2/kaya_0.4.2_windows_amd64.zip"
 
 [tools.kaya.targets.windows-arm64]
-source = "https://github.com/charly-vibes/kaya/releases/download/v0.4.1/kaya_0.4.1_windows_arm64.zip"
+source = "https://github.com/charly-vibes/kaya/releases/download/v0.4.2/kaya_0.4.2_windows_arm64.zip"
 
 [tools.openspec]
 version = "2.1.0"
@@ -110,67 +114,73 @@ method = "npm install"
 method = "npm install"
 
 [tools.podras]
-version = "0.3.0"
+version = "0.5.1"
 
 [tools.podras.targets.darwin-amd64]
-source = "https://github.com/charly-vibes/podras/releases/download/v0.3.0/podras_0.3.0_darwin_amd64.tar.gz"
+source = "https://github.com/charly-vibes/podras/releases/download/v0.5.1/podras_0.5.1_darwin_amd64.tar.gz"
 
 [tools.podras.targets.darwin-arm64]
-source = "https://github.com/charly-vibes/podras/releases/download/v0.3.0/podras_0.3.0_darwin_arm64.tar.gz"
+source = "https://github.com/charly-vibes/podras/releases/download/v0.5.1/podras_0.5.1_darwin_arm64.tar.gz"
 
 [tools.podras.targets.linux-amd64]
-source = "https://github.com/charly-vibes/podras/releases/download/v0.3.0/podras_0.3.0_linux_amd64.tar.gz"
+source = "https://github.com/charly-vibes/podras/releases/download/v0.5.1/podras_0.5.1_linux_amd64.tar.gz"
+sha256 = "63680f30d3ac7e224446eafcff0483e7986bae02e0e37679a0d3a20855dcdc36"
+provenance = "machine-verified"
 
 [tools.podras.targets.linux-arm64]
-source = "https://github.com/charly-vibes/podras/releases/download/v0.3.0/podras_0.3.0_linux_arm64.tar.gz"
+source = "https://github.com/charly-vibes/podras/releases/download/v0.5.1/podras_0.5.1_linux_arm64.tar.gz"
 
 [tools.podras.targets.windows-amd64]
-source = "https://github.com/charly-vibes/podras/releases/download/v0.3.0/podras_0.3.0_windows_amd64.zip"
+source = "https://github.com/charly-vibes/podras/releases/download/v0.5.1/podras_0.5.1_windows_amd64.zip"
 
 [tools.podras.targets.windows-arm64]
-source = "https://github.com/charly-vibes/podras/releases/download/v0.3.0/podras_0.3.0_windows_arm64.zip"
+source = "https://github.com/charly-vibes/podras/releases/download/v0.5.1/podras_0.5.1_windows_arm64.zip"
 
 [tools.pretender]
-version = "0.12.0"
+version = "0.14.0"
 
 [tools.pretender.targets.darwin-amd64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.12.0/pretender_0.12.0_darwin_amd64.tar.gz"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.14.0/pretender_0.14.0_darwin_amd64.tar.gz"
 
 [tools.pretender.targets.darwin-arm64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.12.0/pretender_0.12.0_darwin_arm64.tar.gz"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.14.0/pretender_0.14.0_darwin_arm64.tar.gz"
 
 [tools.pretender.targets.linux-amd64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.12.0/pretender_0.12.0_linux_amd64.tar.gz"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.14.0/pretender_0.14.0_linux_amd64.tar.gz"
+sha256 = "7f6413f1dfad6314c95bc2768b629db3e070f4dd494d1ad1d0992f2f1ab508c9"
+provenance = "machine-verified"
 
 [tools.pretender.targets.linux-arm64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.12.0/pretender_0.12.0_linux_arm64.tar.gz"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.14.0/pretender_0.14.0_linux_arm64.tar.gz"
 
 [tools.pretender.targets.windows-amd64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.12.0/pretender_0.12.0_windows_amd64.zip"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.14.0/pretender_0.14.0_windows_amd64.zip"
 
 [tools.pretender.targets.windows-arm64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.12.0/pretender_0.12.0_windows_arm64.zip"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.14.0/pretender_0.14.0_windows_arm64.zip"
 
 [tools.sad]
-version = "0.2.0"
+version = "0.3.0"
 
 [tools.sad.targets.darwin-amd64]
-source = "https://github.com/charly-vibes/sad/releases/download/v0.2.0/sad_0.2.0_darwin_amd64.tar.gz"
+source = "https://github.com/charly-vibes/sad/releases/download/v0.3.0/sad_0.3.0_darwin_amd64.tar.gz"
 
 [tools.sad.targets.darwin-arm64]
-source = "https://github.com/charly-vibes/sad/releases/download/v0.2.0/sad_0.2.0_darwin_arm64.tar.gz"
+source = "https://github.com/charly-vibes/sad/releases/download/v0.3.0/sad_0.3.0_darwin_arm64.tar.gz"
 
 [tools.sad.targets.linux-amd64]
-source = "https://github.com/charly-vibes/sad/releases/download/v0.2.0/sad_0.2.0_linux_amd64.tar.gz"
+source = "https://github.com/charly-vibes/sad/releases/download/v0.3.0/sad_0.3.0_linux_amd64.tar.gz"
+sha256 = "8db116bf21082993363b6118cc6d7a0747ccdf2ce4712c9934377064d4943769"
+provenance = "machine-verified"
 
 [tools.sad.targets.linux-arm64]
-source = "https://github.com/charly-vibes/sad/releases/download/v0.2.0/sad_0.2.0_linux_arm64.tar.gz"
+source = "https://github.com/charly-vibes/sad/releases/download/v0.3.0/sad_0.3.0_linux_arm64.tar.gz"
 
 [tools.sad.targets.windows-amd64]
-source = "https://github.com/charly-vibes/sad/releases/download/v0.2.0/sad_0.2.0_windows_amd64.zip"
+source = "https://github.com/charly-vibes/sad/releases/download/v0.3.0/sad_0.3.0_windows_amd64.zip"
 
 [tools.sad.targets.windows-arm64]
-source = "https://github.com/charly-vibes/sad/releases/download/v0.2.0/sad_0.2.0_windows_arm64.zip"
+source = "https://github.com/charly-vibes/sad/releases/download/v0.3.0/sad_0.3.0_windows_arm64.zip"
 
 [tools.testaruda]
 version = "0.5.11"
