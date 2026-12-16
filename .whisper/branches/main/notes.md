@@ -503,3 +503,25 @@
   Key constraints: DON'T push directly to main anywhere (all landed via PRs); releases/deploys need explicit human authorization; edn-reader remote creation is a human decision; bd lives at BEADS_DIR=.ddl/beads in this repo; fleet bootstrap pins are per-repo hardcoded URLs that must ride along with every pin flip (DDL-dgwz).
   Next action: /renew to resume; then pick from bd ready - the new defect tickets (DDL-g2i1 first: migrate compat symlinks unblocks the trio/pilot versions.ddl.toml retirement); [blocked on human] create charly-vibes/edn-reader remote; genesis arm after that.
   Previous entry: none (declares no supersession)
+- 2026-12-16T15:24:00Z [id:17ab5d9b50665371c848e4c320f3c8081ca35ac9ccc856c84a9fa840df8b6035] 2026-12-16T12:23:00Z (#resume-consumer-pins-depabot-sweep) Format: 1
+  Timestamp: 2026-12-16T12:23:00Z
+  Repo: charly-vibes/dulce-de-leche
+  Branch: main
+  HEAD: 5883d28 (DDL-ub79 ticketed, tracker pushed)
+  Session: omp consumer pins + dependabot sweep
+  Task: close loop on consumer pin round + 11 dependabot PRs + workflow-scope friction
+  
+  Objective: keep the ddl ecosystem consumer repos and the pilot's dep pins at the verified era; document the workflow-scope merge friction.
+  
+  Previous entry: 2026-12-14T15:36:24Z (#resume-DLL-5e98-thread - superseded: EGPR epic closed, 0.15.x shipped, consumer rounds done)
+  
+  State:
+  - ALL MERGED AND PUSHED: consumer rounds (6 repos, declarations+pins+bumps), served fleet pins at verified era (bajan 0.4.2, dont 0.4.2, kaya 0.4.2, podras 0.5.1, pretender 0.14.0, sad 0.3.0 - 004a90f), dependabot 11/11 (7b38e19 + dc257c2: toml 1.1.8 major, dirs 7, serial_test 4, cliclack 0.5.6, every Actions pin SHA-pinned).
+  - aleandro local main == origin (user's 6 commits in; ah+specodelic rows fixed via PR#3).
+  - FRICTION ticketed DDL-ub79: charly-vibes token lacks workflow scope -> workflow-file dependabot PRs must merge via browser UI (operator decision) or local git merge workaround; 3 device-flow attempts granted scope to wrong accounts (akielbowicz/arltificial/donpoetico have it; charly-vibes does not). Closure options in the ticket.
+  - ACCOUNT BLOCKERS (owner action): arltificial + akielbowicz private-repo Actions spend limits exhausted (zero-step failures; arltificial since Dec 3). All consumer merges stand on locally-validated sync + PR baseline comments.
+  - EXPECT SOON: dependabot bumps for record.yml (checkout v7.0.1 + setup-just v4.0.0 - last two old pins) -> operator browser-merges.
+  
+  Constraints: pushes to fleet/consumer repos need fresh operator words (WAI rule); arltificial/akielbowicz CI cannot verify until billing fixed.
+  
+  Next action: operator browser-merges record.yml bumps when filed; owner fixes Actions billing on both accounts; optional Allow-auto-merge toggle (DDL-ub79).
