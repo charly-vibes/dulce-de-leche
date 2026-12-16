@@ -2,32 +2,14 @@
   "ddl_version": "0.6.0",
   "migration_state": "none",
   "tools": {
-    "turu": {
-      "installed": "0.11.2",
+    "wild": {
+      "installed": "0.2.0",
       "source": "skipped",
       "status": "installed",
       "compatible": ">=0.0.0"
     },
-    "testaruda": {
-      "installed": "0.5.11",
-      "source": "skipped",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "bajan": {
-      "installed": "0.4.0",
-      "source": "skipped",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "specodelic": {
-      "installed": "0.16.0",
-      "source": "skipped",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "wai": {
-      "installed": "2026.12.1",
+    "funkalization": {
+      "installed": "0.1.0",
       "source": "skipped",
       "status": "installed",
       "compatible": ">=0.0.0"
@@ -38,14 +20,56 @@
       "status": "installed",
       "compatible": ">=0.0.0"
     },
+    "openspec": {
+      "installed": "2.1.0",
+      "source": "environment",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
     "podras": {
-      "installed": "0.4.0",
-      "source": "skipped",
+      "installed": "0.5.1",
+      "source": "environment",
       "status": "installed",
       "compatible": ">=0.0.0"
     },
     "sad": {
-      "installed": "0.2.0",
+      "installed": "0.3.0",
+      "source": "environment",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
+    "bajan": {
+      "installed": "0.4.2",
+      "source": "environment",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
+    "incitaciones": {
+      "installed": "0.10.4",
+      "source": "skipped",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
+    "kaya": {
+      "installed": "0.4.2",
+      "source": "environment",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
+    "pretender": {
+      "installed": "0.14.0",
+      "source": "environment",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
+    "specodelic": {
+      "installed": "0.16.0",
+      "source": "skipped",
+      "status": "installed",
+      "compatible": ">=0.0.0"
+    },
+    "vampiro": {
+      "installed": "0.6.0",
       "source": "skipped",
       "status": "installed",
       "compatible": ">=0.0.0"
@@ -58,25 +82,7 @@
     },
     "dont": {
       "installed": "0.4.2",
-      "source": "skipped",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "wild": {
-      "installed": "0.2.0",
-      "source": "skipped",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "vampiro": {
-      "installed": "0.6.0",
-      "source": "skipped",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "kaya": {
-      "installed": "0.4.1",
-      "source": "skipped",
+      "source": "environment",
       "status": "installed",
       "compatible": ">=0.0.0"
     },
@@ -86,26 +92,20 @@
       "status": "installed",
       "compatible": ">=0.0.0"
     },
-    "openspec": {
-      "installed": "2.1.0",
-      "source": "environment",
-      "status": "installed",
-      "compatible": ">=0.0.0"
-    },
-    "incitaciones": {
-      "installed": "0.10.4",
+    "testaruda": {
+      "installed": "0.5.11",
       "source": "skipped",
       "status": "installed",
       "compatible": ">=0.0.0"
     },
-    "funkalization": {
-      "installed": "0.1.0",
+    "wai": {
+      "installed": "2026.12.1",
       "source": "skipped",
       "status": "installed",
       "compatible": ">=0.0.0"
     },
-    "pretender": {
-      "installed": "0.13.0",
+    "turu": {
+      "installed": "0.11.2",
       "source": "skipped",
       "status": "installed",
       "compatible": ">=0.0.0"
