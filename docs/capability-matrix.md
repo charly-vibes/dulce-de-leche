@@ -23,5 +23,6 @@ Intent → tool mapping for the charly-vibes ecosystem, generated from ddl's too
 | podras | `podras` | Per-repository project-status brief for humans and AI agents — fixed-section brief, focus/park verbs, typed agent envelope | extension | experimental | — |
 | kaya | `kaya` | Research-record compiler — captures wai/git/test events into an append-only ledger and compiles a self-hosted research dossier | extension | experimental | — |
 | heaven | `heaven` | SkillNet skill checker — model, check, and enforce agent skills as typed Petri nets | extension | experimental | — |
+| signo | `signo` | Time management CLI — timestamps, durations, and time-zone arithmetic | extension | experimental | — |
 
-Install any of these with `ddl install <name>` — 18 tools total.
+Install any of these with `ddl install <name>` — 19 tools total.

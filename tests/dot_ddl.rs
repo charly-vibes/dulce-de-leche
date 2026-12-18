@@ -49,6 +49,7 @@ const STUBBED_TOOLS: &[&str] = &[
     "podras",
     "kaya",
     "heaven",
+    "signo",
 ];
 
 /// A stub fleet on PATH so neither the network nor host-installed tools

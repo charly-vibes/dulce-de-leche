@@ -206,6 +206,7 @@ ddl manages a tool when all of the following hold:
 | **bajan** | `bajan` | `bajan` | ✓ | Spec-driven knowledge-graph pipeline CLI — ingest sources, extract claims, query the graph. SQLite-backed triple store, provenance as graph structure. |
 | **kaya** | `kaya` | `kaya-vibes` | — | Research-record compiler: captures wai/git/test events into an append-only `kaya.event/v0` ledger and compiles a self-hosted research dossier with byte-preserved authored sections. |
 | **heaven** | `heaven` | `heaven-cli` | ✓ | SkillNet skill checker: models each agent skill as a typed Petri net, proves structural facts with bounded state-space exploration, and gates live behavior with `heaven replay`. |
+| **signo** | `signo` | `signo` | — | Time management CLI: epoch stamps, humanized spans, deadline projection (`signo in 45m`), and IANA time-zone arithmetic. Naive stamps are read as UTC so scripts stay reproducible. |
 | **gently** | `gently` | not yet published | — | Rust port of Perl's Graph::Easy: build graphs, lay them out deterministically, render as ASCII art, boxart, HTML, or Graphviz DOT — plus parse Graph::Easy and DOT input. |
 
 ### Non-Rust tools

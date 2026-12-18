@@ -576,6 +576,20 @@ pub const MANAGED_TOOLS: &[Tool] = &[
         category: ToolCategory::Extension,
         maturity: Maturity::Experimental,
     },
+    Tool {
+        name: "signo",
+        description: "Time management CLI — timestamps, durations, and time-zone arithmetic",
+        crate_name: "signo",
+        formula_name: "signo",
+        repo: "charly-vibes/signo",
+        npm_package: None,
+        status_feed: None,
+        trigger: "Read when converting, comparing, or projecting moments in time (epoch stamps, spans, deadlines, zones).",
+        always: "",
+        relocation: Relocation::NonRelocatable("no legacy repository state to relocate"),
+        category: ToolCategory::Extension,
+        maturity: Maturity::Experimental,
+    },
 ];
 
 /// Find a tool by name (case-insensitive; matches the canonical name or

@@ -238,7 +238,8 @@ pub const EMBEDDED_COMPATIBILITY: &str = r#"{
     "bajan": ">=0.1.0",
     "podras": ">=0.0.0",
     "kaya": ">=0.1.0",
-    "heaven": ">=0.1.0"
+    "heaven": ">=0.1.0",
+    "signo": ">=0.1.0"
 }"#;
 
 /// Parse the `[tools]` entries of a `versions.ddl.toml`-shaped pin file
