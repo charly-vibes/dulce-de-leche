@@ -23,3 +23,4 @@ kaya = "0.4.1"             # kaya-vibes — pinned GitHub release download (crat
 bajan = "0.1.0"            # crates.io — spec-driven knowledge-graph pipeline (bajan-23s)
 sad = "0.2.0"              # GitHub release download (sad-vibes repo; not on crates.io) — documentation gate (lefthook sad-check block; local gate only, no §4 matrix row yet — DDL-d0um)
 podras = "0.3.0"           # GitHub release download (podras repo; not on crates.io) — per-repo status brief (committed BRIEF renders; brief-drift gate now emitted by ddl init --gates, no §4 matrix row yet — DDL-3jes)
+signo = "0.1.0"            # crates.io — deterministic time layer for agents (resolve CLI over the genesis envelope, laws L1-L15, zoneinfo-oracle conformance) — 19th registry tool, pin unblocked by first release
