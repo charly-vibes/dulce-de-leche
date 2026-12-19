@@ -31,7 +31,7 @@ _(none)_
 
 _(none)_
 
-### Artifact — 386
+### Artifact — 388
 
 - kaya/Artifact/004a90f
 - kaya/Artifact/00d4506
@@ -97,6 +97,7 @@ _(none)_
 - kaya/Artifact/2b88574
 - kaya/Artifact/2c6104a
 - kaya/Artifact/2d1f436
+- kaya/Artifact/2d32cb4
 - kaya/Artifact/2dbe3bf
 - kaya/Artifact/2e954e9
 - kaya/Artifact/2eaefad
@@ -238,6 +239,7 @@ _(none)_
 - kaya/Artifact/8de8f70
 - kaya/Artifact/8e0d2a5
 - kaya/Artifact/8e3ac9d
+- kaya/Artifact/8e4e719
 - kaya/Artifact/8e7d340
 - kaya/Artifact/8ec5b22
 - kaya/Artifact/8f01b69
