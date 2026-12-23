@@ -45,8 +45,8 @@
 use super::*;
 use crate::dot_ddl::{DdlConfig, EnvSignal, ToolsLock, ToolsToml};
 use crate::gates::{
-    BeadRecord, CLOSED, FIELD_FOUND_BY, FOUND_BY_VALUES, ISSUES_JSONL, extract_citations,
-    is_default_or_vague, parse_issues,
+    BeadRecord, CLOSED, FIELD_FOUND_BY, FOUND_BY_VALUES, extract_citations, is_default_or_vague,
+    issues_jsonl, parse_issues,
 };
 use crate::platform::{MANAGED_TOOLS, Relocation, Tool};
 use genesis::doctor::DoctorCheck;
@@ -1181,7 +1181,7 @@ impl DoctorCheck for RepoCloseEvidenceCheck {
         let Some(root) = find_git_root(repo_root) else {
             return Ok(vec![]);
         };
-        let export = root.join(ISSUES_JSONL);
+        let export = root.join(issues_jsonl(&root));
         if !export.is_file() {
             return Ok(vec![LintResult::new(
                 "skipped: no .beads/issues.jsonl to measure — `bd export` writes it",
@@ -1287,7 +1287,7 @@ impl DoctorCheck for RepoCommitCitationCheck {
         let Some(root) = find_git_root(repo_root) else {
             return Ok(vec![]);
         };
-        let export = root.join(ISSUES_JSONL);
+        let export = root.join(issues_jsonl(&root));
         if !export.is_file() {
             return Ok(vec![LintResult::new(
                 "skipped: no .beads/issues.jsonl to measure — `bd export` writes it",
@@ -1392,7 +1392,7 @@ impl DoctorCheck for RepoBugProvenanceCheck {
         let Some(root) = find_git_root(repo_root) else {
             return Ok(vec![]);
         };
-        let export = root.join(ISSUES_JSONL);
+        let export = root.join(issues_jsonl(&root));
         if !export.is_file() {
             return Ok(vec![LintResult::new(
                 "skipped: no .beads/issues.jsonl to measure — `bd export` writes it",

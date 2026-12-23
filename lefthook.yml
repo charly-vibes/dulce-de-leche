@@ -1,6 +1,6 @@
 # lefthook.yml - pre-commit/pre-push gates (§8, DDL-ads)
 #
-# Install: lefthook install (shims land in core.hooksPath = .beads/hooks)
+# Install: just hooks (shims land in core.hooksPath = .ddl/beads/hooks)
 # Bypass (WIP only): git push --no-verify
 #
 # The bd hooks run commands chain beads validation — lefthook's shim
@@ -23,10 +23,10 @@ pre-commit:
         # The scan must see the POST-export index (DDL-c0a9.12): lefthook gives no
         # ordering guarantee under `parallel: true` (`priority` only orders when
         # `parallel: false` or `piped: true`), so the gate re-exports itself.
-        if git ls-files --error-unmatch -- .beads/issues.jsonl >/dev/null 2>&1; then
+        if git ls-files --error-unmatch -- .ddl/beads/issues.jsonl >/dev/null 2>&1; then
           if command -v bd >/dev/null 2>&1; then
-            if bd export -o .beads/issues.jsonl 2>/dev/null; then
-              git add -f .beads/issues.jsonl 2>/dev/null || echo "close-evidence: could not stage the refreshed export — gating the index as-is" >&2
+            if BEADS_DIR="$PWD/.ddl/beads" bd export -o .ddl/beads/issues.jsonl 2>/dev/null; then
+              git add -f .ddl/beads/issues.jsonl 2>/dev/null || echo "close-evidence: could not stage the refreshed export — gating the index as-is" >&2
             else
               echo "close-evidence: bd export failed — gating the staged export as-is" >&2
             fi

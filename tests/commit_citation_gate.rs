@@ -203,6 +203,22 @@ fn json_envelope_on_fail_is_an_error_envelope_on_stderr() {
     assert!(suggestions.contains(&Value::String("DDL-c0a9".into())));
 }
 
+/// DDL-2zi8: citations resolve against a store relocated to `.ddl/beads/`.
+#[test]
+fn relocated_store_resolves_citations() {
+    let (mut cmd, temp) = gate_repo();
+    let repo = temp.path().join("repo");
+    ok(std::fs::create_dir_all(repo.join(".ddl")), "mkdir .ddl");
+    ok(
+        std::fs::rename(repo.join(".beads"), repo.join(".ddl/beads")),
+        "relocate store",
+    );
+    let msg = msg_file(temp.path(), "feat(gates): x (DDL-c0a9)\n");
+    cmd.args(["gates", "commit-citation", &msg])
+        .assert()
+        .success();
+}
+
 #[test]
 fn missing_store_fails_closed() {
     let temp = ok(tempfile::tempdir(), "tempdir");

@@ -407,6 +407,13 @@ impl GateCommands {
                 String::new()
             };
         }
+        if config.gates.close_evidence.is_none() && crate::bd_relocated(repo_root) {
+            // The shipped script names the legacy store; once bd state is
+            // under .ddl/beads/ both the path and bd's own lookup move.
+            commands.close_evidence = DEFAULT_CLOSE_EVIDENCE
+                .replace(super::ISSUES_JSONL, super::RELOCATED_ISSUES_JSONL)
+                .replace("if bd export", "if BEADS_DIR=\"$PWD/.ddl/beads\" bd export");
+        }
         commands
     }
 

@@ -565,7 +565,7 @@ fn print_close_evidence_envelope(
 /// provenance family (DDL-c0a9.2) gets its own block.
 fn print_close_evidence_human(report: &crate::gates::CloseEvidenceReport, ok: bool) {
     println!(
-        "gates close-evidence: {} newly closed ticket(s) in the staged .beads/issues.jsonl",
+        "gates close-evidence: {} newly closed ticket(s) in the staged beads export",
         report.checked
     );
     if ok {

@@ -5,6 +5,18 @@ All notable changes to dulce-de-leche (ddl) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Beads gates follow the store into `.ddl/beads/`** (DDL-2zi8): in a
+  relocated repo `ddl gates close-evidence` scanned the old
+  `.beads/issues.jsonl`, found nothing and passed every close, while
+  `ddl gates commit-citation` rejected every citation for lack of a store.
+  Both gates, the emitted `ddl-close-evidence` hook and the doctor
+  measurements now resolve the store's real location. Relocated repos see
+  `ddl.repo.gates` drift until `ddl init --gates` re-renders the hook.
+
 ## [0.15.1] - 2026-12-15
 
 ### Fixed
