@@ -9,7 +9,7 @@ not exist yet; use the native tool until they land.
 
 ```bash
 ddl init --yes --gates   # installs all 18 tools, wires configs + lefthook gates
-lefthook install         # activate the git hooks ddl just wired
+lefthook install --force # activate the git hooks ddl just wired
 ddl doctor --strict      # 18/18 healthy, or named remediation per tool
 ddl status --refresh     # build .ddl/status.json, regenerate committed renders
 ```

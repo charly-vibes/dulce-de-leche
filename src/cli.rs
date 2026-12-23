@@ -93,6 +93,40 @@ pub enum GatesCmd {
     /// `.ddl/gates/selftest.json`.
     #[command(after_help = "Examples:\n  ddl gates selftest\n  ddl gates selftest --json")]
     Selftest,
+
+    /// Gate this repo against the fleet standard: a gap not accepted in
+    /// `.ddl/standard.toml` fails, and so does an acceptance that expired
+    /// or whose gap is fixed. Judges committed content only
+    #[command(
+        after_help = "Examples:\n  ddl gates standard\n  ddl gates standard --adopt --reason \"pre-standard debt\"\n  ddl gates standard --fleet ~/src/charly"
+    )]
+    Standard(StandardArgs),
+}
+
+/// `ddl gates standard` flags.
+#[derive(clap::Args, Debug)]
+pub struct StandardArgs {
+    /// Accept today's gaps into `.ddl/standard.toml`, enrolling the repo
+    #[arg(long, requires = "reason")]
+    pub adopt: bool,
+
+    /// Why the adopted gaps are acceptable for now
+    #[arg(long, requires = "adopt", value_name = "TEXT")]
+    pub reason: Option<String>,
+
+    /// Last day the adopted gaps are accepted (default: 90 days out, at
+    /// most 180)
+    #[arg(long, requires = "adopt", value_name = "YYYY-MM-DD")]
+    pub until: Option<chrono::NaiveDate>,
+
+    /// Report every repo directly under DIR; also fails repos that are not
+    /// enrolled or whose git hooks do not run in this checkout
+    #[arg(long, value_name = "DIR", conflicts_with = "adopt")]
+    pub fleet: Option<std::path::PathBuf>,
+
+    /// Skip this repo in the fleet report (repeatable)
+    #[arg(long, value_name = "NAME", requires = "fleet")]
+    pub exclude: Vec<String>,
 }
 
 /// `ddl agents` subcommands (DDL-5e98.2.4).

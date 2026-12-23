@@ -104,8 +104,12 @@ fmt-check:
 bootstrap-fixtures:
     bash tests/install_sh_fixtures.sh
 
+# Fleet-standard gate on this repo, with the HEAD build
+standard:
+    cargo run --quiet -- gates standard --human
+
 # Full CI pipeline
-ci: fmt-check lint test bootstrap-fixtures build-release
+ci: fmt-check lint test bootstrap-fixtures build-release standard
     @echo "✅ CI pipeline passed"
 
 # Dependency advisory audit (RustSec). Used by the release workflow's

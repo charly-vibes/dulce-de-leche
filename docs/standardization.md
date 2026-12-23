@@ -556,6 +556,36 @@ Run the whole set anywhere: `ddl doctor` (human) or `ddl doctor --json`
 git repository; the presence of `ddl.repo.*` items in a JSON report is the
 signal, absent items mean "not in a repo".
 
+**Enforcement — `ddl gates standard`** (DDL-khio). The gate runs every
+`ddl.repo.*` check that committed content decides; machine-local state
+(`env`, `path`, `hooks-path`, `beads-export`), feed freshness
+(`status-fresh`) and the advisory measurements stay doctor-only. Known debt
+lives in the committed `.ddl/standard.toml`:
+
+```toml
+[[accept]]
+check = "ddl.repo.readme-frontdoor"
+reason = "front door lands with the 0.6 docs pass"
+until = "2027-03-01"
+```
+
+The gate fails on a gap that is not accepted, on an acceptance past `until`
+or more than 180 days out, and on an acceptance whose gap is fixed, so the
+file only shrinks. An acceptance covers the whole check, not one finding.
+
+1. Enroll: `ddl gates standard --adopt --reason "<why>"`.
+2. Arm: `ddl init --gates` adds `ddl-standard` to the managed pre-push
+   block of an enrolled repo; `lefthook install --force` makes it run.
+   Then adopt again (`ddl gates standard --adopt`): init fixes freshly
+   accepted gaps (wiring, gitignore), and a fixed gap makes its
+   acceptance stale, so the gate fails on stale entries until the
+   second adopt clears them.
+3. CI: run `ddl gates standard`. A hook can be dead or bypassed, CI cannot.
+4. Fleet: `ddl gates standard --fleet <dir>` fails on any repo that is not
+   enrolled, has a problem, or whose declared git hooks do not run in this
+   checkout. Linked worktrees and submodule checkouts (`.git` is a file)
+   are named as skipped, never judged.
+
 ### 9.1 Upstream-license-compliance (recorded, not implemented)
 
 The LICENSE-matches-Cargo.toml predicate would NOT have caught gently's real

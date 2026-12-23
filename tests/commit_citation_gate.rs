@@ -101,6 +101,38 @@ fn hook_invocation_accepts_scoped_citation() {
     assert!(stdout.contains("DDL-c0a9"), "stdout: {stdout}");
 }
 
+/// The bug layout of DDL-3jm9.1: a tracked legacy store plus an EMPTY
+/// `.ddl/beads/` directory must still resolve to the legacy store.
+#[test]
+fn empty_relocated_dir_does_not_shadow_legacy_store() {
+    let (mut cmd, temp) = gate_repo();
+    let repo = temp.path().join("repo");
+    ok(
+        std::fs::create_dir_all(repo.join(".ddl/beads")),
+        "mkdir empty .ddl/beads",
+    );
+    // A known id still cites against the legacy store.
+    let msg = msg_file(temp.path(), "feat(DDL-c0a9): x\n");
+    cmd.args(["gates", "commit-citation", msg.as_str()])
+        .assert()
+        .success();
+    // An unknown id is still rejected with the usual message. Fresh
+    // command: assert_cmd args accumulate on reuse.
+    let mut cmd = Command::cargo_bin("ddl").unwrap_or_else(|e| panic!("cargo bin ddl: {e}"));
+    common::clean_git_env(&mut cmd);
+    cmd.current_dir(&repo).timeout(CMD_TIMEOUT);
+    let msg = msg_file(temp.path(), "feat: x\n");
+    let out = cmd
+        .args(["gates", "commit-citation", msg.as_str()])
+        .assert()
+        .failure()
+        .get_output()
+        .clone();
+    assert_eq!(out.status.code(), Some(1), "the gate exits 1 on FAIL");
+    let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert!(stderr.contains("no known ticket id"), "stderr: {stderr}");
+}
+
 #[test]
 fn refs_trailer_and_exempt_kinds_pass() {
     // Fresh command per invocation: assert_cmd args accumulate on reuse,

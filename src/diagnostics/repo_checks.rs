@@ -15,10 +15,12 @@
 //!   `ddl doctor --strict` exits non-zero on repo-scope findings
 //!
 //! - relocate-tool-state-into-dot-ddl (DDL-5e98.3.6): the root-clean check
-//!   warns on legacy root state whose locked version meets its floor,
-//!   reports below-floor tools informationally, and FAILS on the D5
-//!   corruption hazards — tracked state at both locations, machine-local
-//!   state left behind, and a hooksPath the relocation commit orphaned
+//!   FAILS on the D5 corruption hazard — tracked state at both locations —
+//!   and advises on machine-local disk state (a legacy dir left behind, a
+//!   relocatable legacy dir at the root, below-floor tools): the standard
+//!   gate decides from tracked files alone (DDL-3jm9.4), doctor still
+//!   reports every finding; a hooksPath the relocation commit orphaned
+//!   stays a fail (ddl.repo.hooks-path, machine-local, out of the gate)
 //! - add-tool-environments (DDL-5e98.1.10): the `ddl.repo.env` check verifies
 //!   the nearest environment is executable as locked — store presence and
 //!   digests, `Unverified-build` listings, local-checkout installs, and the
@@ -147,16 +149,21 @@ const INSTRUMENTATION: &[InstrumentationEntry] = &[
 ];
 
 impl InstrumentationEntry {
-    /// This repo uses the tool when its own directory is present or the repo
-    /// pins it. Neither signal is sufficient alone: genesis uses openspec
-    /// without pinning it, and a repo can pin a tool it has not initialized
-    /// yet (the artifact check then reports the missing artifact).
+    /// This repo uses the tool when it has committed content for it or the
+    /// repo pins it. Usage is judged from committed content only (DDL-3jm9.4):
+    /// the tool's directory counts when git tracks a file under it, and so
+    /// does a tracked file under the tool's `.ddl/` store. Neither signal is
+    /// sufficient alone: genesis uses openspec without pinning it, and a repo
+    /// can pin a tool it has not initialized yet (the artifact check then
+    /// reports the missing artifact). Untracked machine-local directories —
+    /// e.g. an ignored `.beads/` — never count, so a working copy and a fresh
+    /// clone of the same commit produce the same findings.
     fn is_scoped(&self, root: &Path, pins: &[String]) -> bool {
         match (self.dir, self.pin, self.ddl_dir) {
             (None, None, None) => true,
             (dir, pin, ddl_dir) => {
-                dir.is_some_and(|d| root.join(d).exists())
-                    || ddl_dir.is_some_and(|d| root.join(".ddl").join(d).exists())
+                dir.is_some_and(|d| tracks_any(root, d))
+                    || ddl_dir.is_some_and(|d| tracks_any(root, &format!(".ddl/{d}")))
                     || pin.is_some_and(|key| pins.iter().any(|p| p == key))
             }
         }
@@ -167,21 +174,37 @@ impl InstrumentationEntry {
     }
 }
 
-/// `[tools]` keys from the repo's own `versions.ddl.toml`, if committed.
-/// Unreadable or missing pins scope nothing — the dir check still applies.
+/// True when git tracks at least one file under `rel` (relative to the repo
+/// root) — a committed-content signal, blind to untracked working-copy state
+/// (DDL-3jm9.4). Named apart from the multi-prefix `tracked_under` below.
+fn tracks_any(root: &Path, rel: &str) -> bool {
+    !genesis::git::tracked_paths(root, &[root.join(rel)])
+        .unwrap_or_default()
+        .is_empty()
+}
+
+/// `[tools]` keys from the repo's own `versions.ddl.toml` and
+/// `.ddl/tools.toml`, each read from disk ONLY when git tracks that file.
+/// Untracked or missing pins scope nothing — usage is judged from committed
+/// content (DDL-3jm9.4), so an untracked local pin file never scopes a tool.
 fn repo_pins(root: &Path) -> Vec<String> {
-    let mut pins: Vec<String> = std::fs::read_to_string(root.join("versions.ddl.toml"))
-        .map(|text| {
-            crate::manifest::parse_fleet_pins(&text)
-                .into_iter()
-                .map(|(name, _)| name)
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut pins: Vec<String> = if tracks_any(root, "versions.ddl.toml") {
+        std::fs::read_to_string(root.join("versions.ddl.toml"))
+            .map(|text| {
+                crate::manifest::parse_fleet_pins(&text)
+                    .into_iter()
+                    .map(|(name, _)| name)
+                    .collect()
+            })
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     // The declared environment pins too (health § Repository
     // Instrumentation Check): `.ddl/tools.toml` keys are already registry
     // names, so they match the entries' `pin` keys directly.
-    if let Ok(text) = std::fs::read_to_string(root.join(".ddl/tools.toml"))
+    if tracks_any(root, ".ddl/tools.toml")
+        && let Ok(text) = std::fs::read_to_string(root.join(".ddl/tools.toml"))
         && let Ok(parsed) = ToolsToml::parse(&text)
     {
         for name in parsed.tools.keys() {
@@ -978,14 +1001,17 @@ fn leftover_entries(dir: &Path) -> String {
 ///
 /// Per relocatable tool with its legacy root state dir still on disk:
 /// tracked state at BOTH locations FAILs (D5 — the tool reads only
-/// `.ddl/<dir>/` and ddl never merges); `.ddl/<dir>/` tracked with only
-/// untracked or ignored leftovers at the legacy path FAILs naming them and
-/// `ddl migrate --local` (the clone that pulled the relocation commit has
-/// not finished); otherwise a locked version meeting the tool's floor WARNs
-/// toward `ddl migrate`, a version below it reports informationally
-/// (advisory, renders pass-level) naming the floor. A leftover
-/// `versions.ddl.toml` beside `.ddl/tools.toml` warns; a root with every
-/// relocatable tool moved and the pins file retired passes.
+/// `.ddl/<dir>/` and ddl never merges). Everything only a checkout's disk
+/// can know is Advisory since DDL-3jm9.4 — the standard gate must decide
+/// from tracked files alone, which a fresh clone of the same commit
+/// reproduces; doctor still reports it: `.ddl/<dir>/` tracked with only
+/// untracked or ignored leftovers at the legacy path names them and
+/// `ddl migrate --local` (this clone has not finished the move), a locked
+/// version meeting the tool's floor points at `ddl migrate`, a version
+/// below it reports informationally (renders pass-level) naming the floor.
+/// A leftover `versions.ddl.toml` beside the tracked `.ddl/tools.toml`
+/// warns; a root with every relocatable tool moved and the pins file
+/// retired passes.
 pub struct RepoRootCleanCheck;
 
 impl DoctorCheck for RepoRootCleanCheck {
@@ -1048,6 +1074,8 @@ impl DoctorCheck for RepoRootCleanCheck {
                          (databases, ledgers) would corrupt it",
                     )
                 } else {
+                    // Disk-only leftovers the commit does not carry: advisory,
+                    // since the gate reads tracked files alone (DDL-3jm9.4).
                     LintResult::with_fix(
                         format!(
                             "{legacy}/ still holds machine-local state ({}) left behind after \
@@ -1055,7 +1083,7 @@ impl DoctorCheck for RepoRootCleanCheck {
                              not finished the move; finish it with ddl migrate --local",
                             leftover_entries(&legacy_path)
                         ),
-                        Severity::Error,
+                        Severity::Advisory,
                         "ddl migrate --local",
                     )
                 };
@@ -1067,13 +1095,16 @@ impl DoctorCheck for RepoRootCleanCheck {
                 None => matches!(tool.relocation, Relocation::EnvOnly { .. }),
             };
             if relocatable_now {
+                // Nothing tracked at either location — the finding hangs on
+                // this checkout's legacy dir and lock, so advisory
+                // (DDL-3jm9.4); doctor keeps surfacing it.
                 findings.push(LintResult::with_fix(
                     format!(
                         "{legacy}/ still holds {name} state at the root and {name}'s locked \
                          version meets its relocation floor — relocate it into .ddl/{dir}/ \
                          with ddl migrate"
                     ),
-                    Severity::Warning,
+                    Severity::Advisory,
                     "ddl migrate",
                 ));
             } else {
@@ -1724,6 +1755,13 @@ impl DoctorCheck for RepoChangelogCheck {
 /// db-mode configs never flipped to no-db, exports missing entirely
 /// (funkalization), and exports present but untracked/stale (gently,
 /// uarup). This check flags all of them with their one-line fixes.
+///
+/// The store it judges is wherever the tracked export lives — `.beads/`
+/// legacy, `.ddl/beads/` relocated (DDL-3jm9.2) — never a hard-coded
+/// legacy path, so findings and fixes name the real paths. Its verdict
+/// reads the store's gitignored `config.yaml`, so it is machine-local by
+/// construction and stays out of the standard gate (DDL-3jm9.4); doctor
+/// keeps reporting it.
 pub struct RepoBeadsExportCheck;
 
 impl DoctorCheck for RepoBeadsExportCheck {
@@ -1731,7 +1769,7 @@ impl DoctorCheck for RepoBeadsExportCheck {
         "ddl.repo.beads-export"
     }
     fn description(&self) -> &'static str {
-        "Check that .beads/issues.jsonl exists, is tracked, and is fresh"
+        "Check that the beads store's issues.jsonl exists, is tracked, and is fresh"
     }
     fn run(
         &self,
@@ -1740,7 +1778,19 @@ impl DoctorCheck for RepoBeadsExportCheck {
         let Some(root) = find_git_root(repo_root) else {
             return Ok(vec![]);
         };
-        let beads_dir = root.join(".beads");
+        // DDL-3jm9.2: judge the store the repo actually uses — wherever
+        // `issues_jsonl` resolves the tracked export — never a hard-coded
+        // legacy `.beads/` a moved repo no longer holds. config.yaml, the
+        // embedded DB and the export all live beside the store file.
+        let store = root.join(crate::gates::issues_jsonl(&root));
+        let store_arg = store
+            .strip_prefix(&root)
+            .unwrap_or(&store)
+            .display()
+            .to_string();
+        let Some(beads_dir) = store.parent() else {
+            return Ok(vec![]);
+        };
         if !beads_dir.is_dir() {
             return Ok(vec![]);
         }
@@ -1753,13 +1803,12 @@ impl DoctorCheck for RepoBeadsExportCheck {
         let config_no_db = config
             .as_deref()
             .is_some_and(|t| t.lines().any(|l| l.trim_start().starts_with("no-db: true")));
-        let jsonl = beads_dir.join("issues.jsonl");
-        let jsonl_lines = jsonl
+        let jsonl_lines = store
             .exists()
-            .then(|| std::fs::read_to_string(&jsonl).map(|t| t.lines().count()))
+            .then(|| std::fs::read_to_string(&store).map(|t| t.lines().count()))
             .transpose()
             .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
-        let tracked = genesis::git::tracked(&root, &jsonl).ok();
+        let tracked = genesis::git::tracked(&root, &store).ok();
         let bd_count = crate::gates::find_in_path("bd").and_then(|bd| {
             std::process::Command::new(bd)
                 .arg("count")
@@ -1780,7 +1829,7 @@ impl DoctorCheck for RepoBeadsExportCheck {
             config_exists: config.is_some(),
             config_no_db,
             embeddeddolt_exists: beads_dir.join("embeddeddolt").is_dir(),
-            issues_jsonl_exists: jsonl.is_file(),
+            issues_jsonl_exists: store.is_file(),
             issues_jsonl_tracked: tracked,
             issues_jsonl_lines: jsonl_lines,
             bd_count,
@@ -1791,7 +1840,7 @@ impl DoctorCheck for RepoBeadsExportCheck {
                 LintResult::with_fix(
                     problem,
                     Severity::Warning,
-                    "bd export -o .beads/issues.jsonl && git add -f .beads/issues.jsonl",
+                    format!("bd export -o {store_arg} && git add -f {store_arg}"),
                 )
             })
             .collect())
@@ -1802,7 +1851,11 @@ impl DoctorCheck for RepoBeadsExportCheck {
 /// refuse ticket creations whose metadata violates the schema
 /// (validation.metadata.mode: error + fields, bd 1.3.0+). Unarmed
 /// validation is hygiene (Warning), not a status-pipeline failure: bd
-/// keeps working, it just accepts non-conforming tickets.
+/// keeps working, it just accepts non-conforming tickets. The config it
+/// reads sits beside the repo's real store — `.beads/config.yaml` legacy,
+/// `.ddl/beads/config.yaml` relocated (DDL-3jm9.2) — and findings name
+/// that path; the verdict hinges on a gitignored file, so the check is
+/// out of the standard gate (DDL-3jm9.4) and doctor keeps reporting it.
 pub struct RepoBeadsValidationCheck;
 
 impl DoctorCheck for RepoBeadsValidationCheck {
@@ -1810,7 +1863,7 @@ impl DoctorCheck for RepoBeadsValidationCheck {
         "ddl.repo.beads-validation"
     }
     fn description(&self) -> &'static str {
-        "Check that .beads/config.yaml arms bd ticket-schema validation (mode: error + fields)"
+        "Check that the beads config.yaml arms bd ticket-schema validation (mode: error + fields)"
     }
     fn run(
         &self,
@@ -1819,7 +1872,13 @@ impl DoctorCheck for RepoBeadsValidationCheck {
         let Some(root) = find_git_root(repo_root) else {
             return Ok(vec![]);
         };
-        let beads_dir = root.join(".beads");
+        // DDL-3jm9.2: the validation block lives in the config beside the
+        // store the repo actually uses, never at a hard-coded legacy
+        // `.beads/` a moved repo no longer holds.
+        let store = root.join(crate::gates::issues_jsonl(&root));
+        let Some(beads_dir) = store.parent() else {
+            return Ok(vec![]);
+        };
         if !beads_dir.is_dir() {
             return Ok(vec![]);
         }
@@ -1829,8 +1888,13 @@ impl DoctorCheck for RepoBeadsValidationCheck {
             .then(|| std::fs::read_to_string(&config_path))
             .transpose()
             .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+        let config_name = config_path
+            .strip_prefix(&root)
+            .unwrap_or(&config_path)
+            .display()
+            .to_string();
         Ok(
-            crate::gates::detect_beads_validation_problems(config.as_deref())
+            crate::gates::detect_beads_validation_problems_at(config.as_deref(), &config_name)
                 .into_iter()
                 .map(|(problem, fix)| LintResult::with_fix(problem, Severity::Warning, fix))
                 .collect(),
@@ -1914,7 +1978,7 @@ impl DoctorCheck for RepoHooksPathCheck {
             .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
         let value = String::from_utf8_lossy(&out.stdout).trim().to_string();
         if value.is_empty() {
-            return Ok(vec![]);
+            return Ok(dead_hooks(&root));
         }
         // git expands a leading `~/` in core.hooksPath against the user home.
         let expanded = if value == "~" || value.starts_with("~/") {
@@ -1932,7 +1996,7 @@ impl DoctorCheck for RepoHooksPathCheck {
             root.join(expanded)
         };
         if target.exists() {
-            return Ok(vec![]);
+            return Ok(dead_hooks(&root));
         }
         let relocation = MANAGED_TOOLS.iter().any(|tool| {
             legacy_state_dir(tool).is_some_and(|legacy| target.starts_with(root.join(&legacy)))
@@ -1959,6 +2023,67 @@ impl DoctorCheck for RepoHooksPathCheck {
             },
         )])
     }
+}
+
+/// Hooks declared in `lefthook.yml` that git never runs here (DDL-khio):
+/// no executable shim calling lefthook in the effective hooks directory.
+/// A directory check is not enough — bd installs its own shims there, and
+/// `lefthook install` refuses while `core.hooksPath` is set, so a declared
+/// hook can stay dead in a directory that looks healthy.
+fn dead_hooks(root: &Path) -> Vec<LintResult> {
+    const GIT_HOOKS: [&str; 7] = [
+        "pre-commit",
+        "prepare-commit-msg",
+        "commit-msg",
+        "post-commit",
+        "pre-push",
+        "post-merge",
+        "post-checkout",
+    ];
+    let Ok(config) = std::fs::read_to_string(root.join("lefthook.yml")) else {
+        return vec![];
+    };
+    // Resolves core.hooksPath, `~` and linked worktrees.
+    let hooks_dir = match std::process::Command::new("git")
+        .args(["rev-parse", "--git-path", "hooks"])
+        .current_dir(root)
+        .output()
+    {
+        Ok(out) if out.status.success() => {
+            root.join(String::from_utf8_lossy(&out.stdout).trim_end())
+        }
+        _ => return vec![],
+    };
+    let dead: Vec<&str> = config
+        .lines()
+        .filter_map(|line| line.split_once(':').map(|(key, _)| key))
+        .filter(|key| GIT_HOOKS.contains(key) && !is_live_shim(&hooks_dir.join(key)))
+        .collect();
+    if dead.is_empty() {
+        return vec![];
+    }
+    vec![LintResult::with_fix(
+        format!(
+            "hook(s) declared in lefthook.yml never run in this checkout: {} — no lefthook shim \
+             in {}",
+            dead.join(", "),
+            hooks_dir.display()
+        ),
+        Severity::Warning,
+        "lefthook install --force",
+    )]
+}
+
+/// An executable hook file that hands over to lefthook.
+fn is_live_shim(path: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if !std::fs::metadata(path).is_ok_and(|m| m.permissions().mode() & 0o111 != 0) {
+            return false;
+        }
+    }
+    std::fs::read_to_string(path).is_ok_and(|text| text.contains("lefthook"))
 }
 
 /// Surface the post-commit gate-guard's warning log (DDL-12ar).

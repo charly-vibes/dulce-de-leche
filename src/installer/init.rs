@@ -445,7 +445,18 @@ fn build_tool_init_command<S: AsRef<std::ffi::OsStr>>(
         Command::new(at_dest.expect("checked at_dest_exists above"))
     };
     command.args(args);
+    // DDL-3jm9.3: a repo whose store moved to `.ddl/beads/` must not gain a
+    // second store — point bd's init subprocess at the relocated store.
+    // Passed as a child-policy OVERRIDE: apply_child_policy replaces the
+    // inherited environment with its allowlist, so `command.env(...)` set
+    // beforehand is silently dropped.
     let mut overrides: Vec<(&str, std::ffi::OsString)> = Vec::new();
+    if tool.name == "bd"
+        && let Some(cwd) = std::env::current_dir().ok()
+        && crate::bd_relocated(&cwd)
+    {
+        overrides.push(("BEADS_DIR", cwd.join(".ddl").join("beads").into_os_string()));
+    }
     if let Some(bin_dir) = ddl_bin_dir() {
         overrides.push((
             "PATH",

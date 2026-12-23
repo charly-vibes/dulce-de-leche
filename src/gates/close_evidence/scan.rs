@@ -16,14 +16,16 @@ pub const ISSUES_JSONL: &str = ".beads/issues.jsonl";
 /// The tracked beads export once bd state is relocated into `.ddl/beads/`.
 pub const RELOCATED_ISSUES_JSONL: &str = ".ddl/beads/issues.jsonl";
 
-/// The tracked beads export of the repository at `repo_root`. Every gate
-/// and measurement resolves the store here: a hard-coded legacy path reads
-/// as an empty store in a relocated repo and passes vacuously (DDL-2zi8).
-pub fn issues_jsonl(repo_root: &Path) -> &'static str {
-    if crate::bd_relocated(repo_root) {
-        RELOCATED_ISSUES_JSONL
+/// The tracked beads export of the repository at `repo_root`. Decided by
+/// whether the store FILE exists, not by the `.ddl/beads` directory: a
+/// hard-coded legacy path reads as an empty store in a relocated repo and
+/// passes vacuously (DDL-2zi8), while an empty relocated dir must not
+/// shadow a tracked legacy store (DDL-3jm9.1).
+pub fn issues_jsonl(repo_root: &Path) -> std::path::PathBuf {
+    if repo_root.join(RELOCATED_ISSUES_JSONL).is_file() {
+        repo_root.join(RELOCATED_ISSUES_JSONL)
     } else {
-        ISSUES_JSONL
+        repo_root.join(ISSUES_JSONL)
     }
 }
 
@@ -182,9 +184,12 @@ pub fn scan_staged_closes(repo_root: &Path) -> Result<CloseEvidenceReport> {
 /// the commit that relocates the store diffs against its old location
 /// instead of re-checking every historical close.
 fn blob_at(repo_root: &Path, rev: &str) -> Result<String> {
-    for path in [issues_jsonl(repo_root), ISSUES_JSONL] {
+    // `git show <rev>:<path>` wants a repo-root-relative path, never the
+    // absolute one `issues_jsonl` hands back.
+    for path in [issues_jsonl(repo_root), repo_root.join(ISSUES_JSONL)] {
+        let relative = path.strip_prefix(repo_root).unwrap_or(&path).display();
         let output = std::process::Command::new("git")
-            .args(["show", &format!("{rev}:{path}")])
+            .args(["show", &format!("{rev}:{relative}")])
             .current_dir(repo_root)
             .stderr(std::process::Stdio::null())
             .output()?;

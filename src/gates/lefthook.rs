@@ -353,6 +353,11 @@ pub struct GateCommands {
     /// Commit-msg citation gate command (`ddl-commit-citation` entry,
     /// DDL-c0a9.13). Empty string omits the entry.
     pub commit_citation: String,
+    /// Fleet-standard gate command (`ddl-standard` pre-push entry,
+    /// DDL-khio). [`GateCommands::for_repo`] sets it where
+    /// `.ddl/standard.toml` is committed. No config key: the way out is an
+    /// acceptance with a date, not a switch.
+    pub standard: String,
 }
 
 impl Default for GateCommands {
@@ -365,6 +370,7 @@ impl Default for GateCommands {
             help_snapshot: String::new(),
             close_evidence: DEFAULT_CLOSE_EVIDENCE.to_string(),
             commit_citation: DEFAULT_COMMIT_CITATION.to_string(),
+            standard: String::new(),
         }
     }
 }
@@ -387,6 +393,7 @@ impl GateCommands {
             help_snapshot: pick(&config.help_snapshot, ""),
             close_evidence: pick(&config.close_evidence, DEFAULT_CLOSE_EVIDENCE),
             commit_citation: pick(&config.commit_citation, DEFAULT_COMMIT_CITATION),
+            standard: String::new(),
         }
     }
 
@@ -413,6 +420,9 @@ impl GateCommands {
             commands.close_evidence = DEFAULT_CLOSE_EVIDENCE
                 .replace(super::ISSUES_JSONL, super::RELOCATED_ISSUES_JSONL)
                 .replace("if bd export", "if BEADS_DIR=\"$PWD/.ddl/beads\" bd export");
+        }
+        if repo_root.join(super::STANDARD_FILE).is_file() {
+            commands.standard = super::DEFAULT_STANDARD.to_string();
         }
         commands
     }
@@ -561,6 +571,10 @@ pub fn render_pre_push_block(commands: &GateCommands) -> String {
     if !commands.ah_check.is_empty() {
         lines.push("    ddl-ah-check:".to_string());
         lines.push(format!("      run: {}", commands.ah_check));
+    }
+    if !commands.standard.is_empty() {
+        lines.push("    ddl-standard:".to_string());
+        lines.push(format!("      run: {}", commands.standard));
     }
     lines.push(format!("    {MARKER_END_PREFIX}pre-push)"));
     lines.join("\n")
@@ -777,8 +791,20 @@ fn wire_hook(lines: &mut Vec<String>, hook: &str, block: &str) -> Result<bool> {
 
 /// Ensure tool data dir entries are in the .gitignore `content`
 /// (None = file missing). Returns new content and the entries actually added.
-/// Idempotent: entries already present are not duplicated.
+/// Idempotent: entries already present are not duplicated. Includes the
+/// beads negation block (legacy `.beads/` stores).
 pub fn ensure_gitignore_tool_dirs(content: Option<&str>) -> (String, Vec<String>) {
+    ensure_gitignore_tool_dirs_beads(content, true)
+}
+
+/// [`ensure_gitignore_tool_dirs`] with the beads negation block optional
+/// (DDL-3jm9.3): a repo whose store moved to `.ddl/beads/` has no `.beads/`
+/// dir, so `!.beads/` would re-include a path that must never become a
+/// second ticket store.
+pub fn ensure_gitignore_tool_dirs_beads(
+    content: Option<&str>,
+    include_beads_negation: bool,
+) -> (String, Vec<String>) {
     let existing: Vec<String> = content
         .unwrap_or("")
         .lines()
@@ -795,7 +821,7 @@ pub fn ensure_gitignore_tool_dirs(content: Option<&str>) -> (String, Vec<String>
     // (negation present, DB re-ignore absent) is not produced by ddl and
     // must not be "fixed" by duplicating lines.
     let negation_absent = !existing.contains(&"!.beads/".to_string());
-    if negation_absent {
+    if include_beads_negation && negation_absent {
         to_add.extend(GITIGNORE_BEADS_NEGATION.iter().map(|e| e.to_string()));
     }
     if to_add.is_empty() {

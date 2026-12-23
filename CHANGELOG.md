@@ -5,9 +5,25 @@ All notable changes to dulce-de-leche (ddl) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.15.2] - 2026-12-23
+
+### Added
+
+- **`ddl gates standard`** (DDL-khio): an enforceable gate for the fleet
+  standard. `--adopt --reason <why>` records today's gaps in
+  `.ddl/standard.toml` with an expiry; from then on a new gap, an expired
+  acceptance or an acceptance for a fixed gap fails. Enrolled repos get a
+  managed `ddl-standard` pre-push entry from `ddl init --gates`.
+  `--fleet <dir>` reports every repo and fails on unenrolled ones and on
+  dead git hooks.
+- **Dead hooks are reported** (DDL-khio): `ddl.repo.hooks-path` warns when
+  a hook declared in `lefthook.yml` has no live lefthook shim.
 
 ### Fixed
+
+- **The hook activation hint works** (DDL-khio): `ddl init --gates` now
+  says `lefthook install --force`; without it lefthook refuses while
+  `core.hooksPath` is set, which bd does.
 
 - **Beads gates follow the store into `.ddl/beads/`** (DDL-2zi8): in a
   relocated repo `ddl gates close-evidence` scanned the old
@@ -16,6 +32,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Both gates, the emitted `ddl-close-evidence` hook and the doctor
   measurements now resolve the store's real location. Relocated repos see
   `ddl.repo.gates` drift until `ddl init --gates` re-renders the hook.
+
+- **The store is resolved by tracked file, not directory** (DDL-3jm9.1):
+  an empty `.ddl/beads/` directory no longer shadows a tracked `.beads`
+  store, and `git show` reads repo-root-relative paths.
+
+- **`ddl init --gates` keeps a moved repo on one ticket store**
+  (DDL-3jm9.3): config, export and staging follow `.ddl/beads/`; the
+  `bd init` in the tool cascade gets `BEADS_DIR` as a child-policy
+  override, so a relocated repo never gains a second `.beads/`.
+
+- **The standard gate judges committed content only** (DDL-3jm9.2,
+  DDL-3jm9.4): beads-validation/beads-export read the real store and stay
+  advisory to the gate; root-clean disk leftovers are advisory;
+  instrumentation usage is decided by tracked files. A repo and its fresh
+  clone now get the same verdict (fleet parity: 0 of 53 differ, was 10).
+
+- **The documented enrollment order ends green** (DDL-3jm9.5): adopt →
+  `ddl init --gates` → adopt again; `--adopt` prints both steps. The
+  fleet report lists linked worktree/submodule checkouts as skipped
+  (DDL-3jm9.6).
 
 ## [0.15.1] - 2026-12-15
 

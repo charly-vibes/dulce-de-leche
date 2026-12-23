@@ -272,6 +272,57 @@ fn git_init(path: &std::path::Path) {
     assert!(out.status.success(), "git init failed: {:?}", out.stderr);
 }
 
+/// Usage signals are judged from COMMITTED content (DDL-3jm9.4): a tool's
+/// state counts only once it is tracked. git tracks no empty directories,
+/// so a fixture's tool dirs and pin files must be added and committed.
+fn commit_all(path: &std::path::Path) {
+    for args in [
+        ["add", "-A"].as_slice(),
+        [
+            "commit",
+            "-q",
+            "-m",
+            "fixture",
+            "--no-verify",
+            "--allow-empty",
+        ]
+        .as_slice(),
+    ] {
+        let mut cmd = std::process::Command::new("git");
+        for var in [
+            "GIT_DIR",
+            "GIT_WORK_TREE",
+            "GIT_INDEX_FILE",
+            "GIT_OBJECT_DIRECTORY",
+            "GIT_COMMON_DIR",
+            "GIT_CONFIG",
+            "GIT_CONFIG_GLOBAL",
+            "GIT_CONFIG_SYSTEM",
+            "GIT_NAMESPACE",
+        ] {
+            cmd.env_remove(var);
+        }
+        let out = cmd
+            .args([
+                "-c",
+                "user.name=ddl-test",
+                "-c",
+                "user.email=ddl@test.local",
+                "-c",
+                "commit.gpgsign=false",
+            ])
+            .args(args)
+            .current_dir(path)
+            .output()
+            .expect("git runs");
+        assert!(
+            out.status.success(),
+            "git {args:?} failed: {:?}",
+            out.stderr
+        );
+    }
+}
+
 fn wired_git_repo() -> tempfile::TempDir {
     use dulce_de_leche::gates::{
         COMMIT_MSG_BLOCK, POST_COMMIT_BLOCK, PRE_COMMIT_BLOCK, PRE_PUSH_BLOCK,
@@ -279,6 +330,27 @@ fn wired_git_repo() -> tempfile::TempDir {
     };
     let temp = tempfile::tempdir().unwrap();
     git_init(temp.path());
+    // The dead-hook check (DDL-khio) needs the declared hooks to actually
+    // run: pin the hooksPath INSIDE the fixture and install executable
+    // lefthook shims — never the developer's global hooks directory.
+    std::process::Command::new("git")
+        .args(["config", "core.hooksPath", ".git/hooks"])
+        .current_dir(temp.path())
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .status()
+        .unwrap();
+    std::fs::create_dir_all(temp.path().join(".git/hooks")).unwrap();
+    for hook in ["pre-commit", "pre-push", "commit-msg", "post-commit"] {
+        let shim = temp.path().join(".git/hooks").join(hook);
+        std::fs::write(&shim, "#!/bin/sh\nexec lefthook run it \"$@\"\n").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&shim, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+    }
     let lefthook = format!(
         "pre-commit:\n  commands:\n{PRE_COMMIT_BLOCK}\n    bd:\n      run: bd hooks run pre-commit\n\npre-push:\n  commands:\n{PRE_PUSH_BLOCK}\n    bd:\n      run: bd hooks run pre-push\n\ncommit-msg:\n  commands:\n{COMMIT_MSG_BLOCK}\n\npost-commit:\n  commands:\n{POST_COMMIT_BLOCK}\n"
     );
@@ -338,6 +410,9 @@ fn wired_git_repo() -> tempfile::TempDir {
         "# x\n\n> One sentence.\n> **Why:** because.\n> **Status:** beta.\n\n## When to use\n\n- use it\n\n## Install\n\n```sh\ncargo install x\n```\n\n## Quick start\n\n```sh\nx run\n# → ok\n```\n\n## Common workflows\n\n1. job — `cmd` → result\n\n## Commands\n\n| c | d |\n|---|---|\n\n## FAQ\n\n- q?\n",
     )
     .unwrap();
+    // The wired state (pin file, .ddl guide, manifest) counts only once
+    // tracked — commit it before the checks run.
+    commit_all(temp.path());
     temp
 }
 
@@ -499,6 +574,9 @@ fn block_findings(
     if let Some(pins) = pins {
         std::fs::write(temp.path().join("versions.ddl.toml"), pins).unwrap();
     }
+    // repo_pins reads only tracked pin files and tracks_any only tracked
+    // tool files — commit the fixture so its usage signals count.
+    commit_all(temp.path());
     let check = dulce_de_leche::diagnostics::RepoAgentBlocksCheck;
     genesis::doctor::DoctorCheck::run(&check, temp.path()).unwrap()
 }
