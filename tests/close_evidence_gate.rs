@@ -118,6 +118,38 @@ fn mixed_closes(base_sha: &str) -> String {
     )
 }
 
+/// The bug layout of DDL-3jm9.1: a tracked legacy store plus an EMPTY
+/// `.ddl/beads/` directory must still resolve to the legacy store, so a
+/// staged close in `.beads/issues.jsonl` is still scanned.
+#[test]
+fn empty_relocated_dir_does_not_shadow_legacy_store() {
+    let (_temp, repo, _base_sha) = fixture_repo();
+    std::fs::create_dir_all(repo.join(".ddl/beads"))
+        .unwrap_or_else(|e| panic!("empty .ddl/beads dir: {e}"));
+    write_staged(
+        &repo,
+        &format!(
+            "{}\n{}\n{}\n",
+            issue_line(("DDL-a1", "fix the frobnicator", "closed", Some("done"))),
+            issue_line(("DDL-a2", "port the parser", "open", None)),
+            issue_line(("DDL-a3", "write the docs", "open", None)),
+        ),
+    );
+    let out = ddl_cmd(&repo)
+        .args(["gates", "close-evidence", "--staged", "--json"])
+        .assert()
+        .failure()
+        .get_output()
+        .clone();
+    let envelope = envelope(&out);
+    assert_eq!(envelope["data"]["ok"], serde_json::json!(false));
+    let offenders = envelope["data"]["offenders"]
+        .as_array()
+        .unwrap_or_else(|| panic!("offenders array"));
+    assert_eq!(offenders.len(), 1, "exactly one offender");
+    assert_eq!(offenders[0]["id"], serde_json::json!("DDL-a1"));
+}
+
 #[test]
 fn staged_close_without_evidence_fails_with_exactly_one_offender() {
     let (_temp, repo, base_sha) = fixture_repo();
