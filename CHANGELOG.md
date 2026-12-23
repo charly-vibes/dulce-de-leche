@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`ddl gates standard`** (DDL-khio): an enforceable gate for the fleet
+  standard. `--adopt --reason <why>` records today's gaps in
+  `.ddl/standard.toml` with an expiry; from then on a new gap, an expired
+  acceptance or an acceptance for a fixed gap fails. Enrolled repos get a
+  managed `ddl-standard` pre-push entry from `ddl init --gates`.
+  `--fleet <dir>` reports every repo and fails on unenrolled ones and on
+  dead git hooks.
+- **Dead hooks are reported** (DDL-khio): `ddl.repo.hooks-path` warns when
+  a hook declared in `lefthook.yml` has no live lefthook shim.
+
 ### Fixed
+
+- **The hook activation hint works** (DDL-khio): `ddl init --gates` now
+  says `lefthook install --force`; without it lefthook refuses while
+  `core.hooksPath` is set, which bd does.
 
 - **Beads gates follow the store into `.ddl/beads/`** (DDL-2zi8): in a
   relocated repo `ddl gates close-evidence` scanned the old

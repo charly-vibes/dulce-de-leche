@@ -24,8 +24,8 @@ mod status;
 pub use checks::*;
 pub use gate_fixtures::*;
 pub use repo_checks::*;
-pub(crate) use report::register_repo_checks;
 pub use report::*;
+pub(crate) use report::{hook_gaps, register_repo_checks, standard_gaps};
 pub(crate) use status::find_git_root;
 pub use status::{
     ProjectFeedStatus, ProjectStatus, build_project_status, build_status_report,

@@ -63,7 +63,9 @@ pub fn print_gates_report(report: &crate::gates::WiringReport) {
         );
         println!("  → commit the staged beads files to land the tracked export");
     }
-    println!("  → run `lefthook install` to activate the hooks (core.hooksPath shim)");
+    // --force: plain `lefthook install` refuses while core.hooksPath is
+    // set, and bd sets it (DDL-khio).
+    println!("  → run `lefthook install --force` to activate the hooks, then `ddl doctor`");
     let session_label = match report.session_protocol {
         crate::installer::SessionProtocolChange::Written => "written",
         crate::installer::SessionProtocolChange::Rewritten => "rewritten (drift fixed)",

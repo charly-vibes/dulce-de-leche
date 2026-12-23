@@ -22,7 +22,8 @@ ddl init --gates
 # (pre-commit: ah check, pretender gate, spk lint; pre-push: ah check),
 # .gitignore entries for tool data dirs (.testaruda/, .pretender/), and
 # beads no-db stamping. Also orders tool inits so openspec runs before ah.
-# Idempotent — safe to re-run. Follow with `lefthook install`.
+# Idempotent — safe to re-run. Follow with `lefthook install --force`
+# (without --force lefthook refuses while core.hooksPath is set; bd sets it).
 
 ddl init --yes --gates
 # Full bootstrap with gates wiring — the one-shot setup

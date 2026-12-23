@@ -1150,6 +1150,7 @@ fn gate_stamp_is_last_in_the_pre_commit_block_and_always_armed() {
         help_snapshot: String::new(),
         close_evidence: String::new(),
         commit_citation: String::new(),
+        standard: String::new(),
     };
     assert!(
         render_pre_commit_block(&empty).contains("    ddl-gate-stamp:"),

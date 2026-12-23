@@ -151,6 +151,8 @@ pre-push:
     # ddl:managed:start (pre-push)
     ddl-ah-check:
       run: ah check
+    ddl-standard:
+      run: ddl gates standard
     # ddl:managed:end (pre-push)
 # sad:managed:start
     sad-check:

@@ -1,0 +1,18 @@
+# Accepted gaps against the fleet standard (`ddl gates standard`).
+# A gap not listed here fails the gate; so does an entry past `until` or
+# one whose gap is fixed. Delete entries as you fix them.
+
+[[accept]]
+check = "ddl.repo.blocks"
+reason = "bd block not re-homed yet (ddl agents sync); dont, ah, podras and wai publish no agents-doc always section to re-home from"
+until = "2027-03-23"
+
+[[accept]]
+check = "ddl.repo.readme-frontdoor"
+reason = "DDL-cfd: apply the §5.1 front door to this README"
+until = "2027-03-23"
+
+[[accept]]
+check = "ddl.repo.root-clean"
+reason = "DDL-g2i1: versions.ddl.toml is still the source of the fleet pins"
+until = "2027-03-23"

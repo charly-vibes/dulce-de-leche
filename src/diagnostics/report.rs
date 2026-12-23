@@ -219,51 +219,101 @@ fn check_cadence(name: &str) -> Option<&'static str> {
 /// check result as a pass entry, so registering the checks outside a repo
 /// would fabricate "repo gates wired" claims in machine-scope runs. The
 /// presence/absence of `ddl.repo.*` items in the report IS the signal.
-pub(crate) fn register_repo_checks(runner: &mut genesis::doctor::DoctorRunner) {
-    runner.register(Box::new(RepoGatesCheck));
-    runner.register(Box::new(RepoAgentBlocksCheck));
-    runner.register(Box::new(RepoGitignoreCheck));
-    // Committed `.ddl/` state hidden by a root/global ignore rule
-    // (relocate-tool-state-into-dot-ddl task 2.3): fail, naming the rule.
-    runner.register(Box::new(crate::diagnostics::RepoDdlIgnoreCheck));
-    // Root-clean relocation check (relocate-tool-state-into-dot-ddl tasks
-    // 5.1-5.3): legacy root state, leftover pins file, the D5
-    // both-locations and left-behind failures.
-    runner.register(Box::new(crate::diagnostics::RepoRootCleanCheck));
-    // Environment check (DDL-5e98.1.10): the nearest environment is
-    // executable as locked — store presence, Unverified-build listing,
-    // local-checkout installs, fleet-lockstep divergence.
-    runner.register(Box::new(crate::diagnostics::RepoEnvCheck));
-    runner.register(Box::new(crate::diagnostics::ShimPathCheck));
-    runner.register(Box::new(RepoBeadsExportCheck));
-    runner.register(Box::new(RepoBeadsValidationCheck));
-    // EGRP G10 measurement (DDL-8e1k): advisory, rides on the export
-    // invariant the two beads checks above enforce.
-    runner.register(Box::new(RepoCloseEvidenceCheck));
-    // EGRP G10 citation/provenance baselines (DDL-c0a9.3): advisory,
-    // riding on the same export invariant as close-evidence.
-    runner.register(Box::new(RepoCommitCitationCheck));
-    runner.register(Box::new(RepoBugProvenanceCheck));
-    // EGRP fixture compliance (DDL-c0a9.14): armed gates must have a
-    // registered selftest fixture family; weekly cadence, advisory.
-    runner.register(Box::new(RepoGateFixturesCheck));
-    runner.register(Box::new(RepoPinsCheck));
-    runner.register(Box::new(RepoLicenseCheck));
-    runner.register(Box::new(RepoFmtCheck));
-    runner.register(Box::new(RepoBdHookChainCheck));
-    runner.register(Box::new(RepoChangelogCheck));
-    runner.register(Box::new(RepoHooksPathCheck));
-    runner.register(Box::new(RepoJustCiCheck));
-    runner.register(Box::new(RepoReadmeFrontdoorCheck));
-    // Env-signal declaration nudge (DDL-c0a9.19): advisory — used env
-    // signals no service-env probe declares.
-    runner.register(Box::new(RepoServiceEnvCheck));
-    // Status-pipeline checks (DDL-852c task 2.2): the record contract and
-    // the semantics statements around it.
-    runner.register(Box::new(RepoStatusFreshCheck));
-    runner.register(Box::new(RepoBeadsBlockCheck));
-    runner.register(Box::new(RepoBriefDriftGateCheck));
-    runner.register(Box::new(RepoUnmanagedArtifactsCheck));
+pub(crate) fn register_repo_checks(runner: &mut DoctorRunner) {
+    for check in repo_checks() {
+        runner.register(check);
+    }
+}
+
+/// Every repo-scope check, in report order.
+fn repo_checks() -> Vec<Box<dyn genesis::doctor::DoctorCheck>> {
+    vec![
+        Box::new(RepoGatesCheck),
+        Box::new(RepoAgentBlocksCheck),
+        Box::new(RepoGitignoreCheck),
+        // Committed `.ddl/` state hidden by a root/global ignore rule
+        // (relocate-tool-state-into-dot-ddl task 2.3): fail, naming the rule.
+        Box::new(crate::diagnostics::RepoDdlIgnoreCheck),
+        // Root-clean relocation check (relocate-tool-state-into-dot-ddl tasks
+        // 5.1-5.3): legacy root state, leftover pins file, the D5
+        // both-locations and left-behind failures.
+        Box::new(crate::diagnostics::RepoRootCleanCheck),
+        // Environment check (DDL-5e98.1.10): the nearest environment is
+        // executable as locked — store presence, Unverified-build listing,
+        // local-checkout installs, fleet-lockstep divergence.
+        Box::new(crate::diagnostics::RepoEnvCheck),
+        Box::new(crate::diagnostics::ShimPathCheck),
+        Box::new(RepoBeadsExportCheck),
+        Box::new(RepoBeadsValidationCheck),
+        // EGRP G10 measurement (DDL-8e1k): advisory, rides on the export
+        // invariant the two beads checks above enforce.
+        Box::new(RepoCloseEvidenceCheck),
+        // EGRP G10 citation/provenance baselines (DDL-c0a9.3): advisory,
+        // riding on the same export invariant as close-evidence.
+        Box::new(RepoCommitCitationCheck),
+        Box::new(RepoBugProvenanceCheck),
+        // EGRP fixture compliance (DDL-c0a9.14): armed gates must have a
+        // registered selftest fixture family; weekly cadence, advisory.
+        Box::new(RepoGateFixturesCheck),
+        Box::new(RepoPinsCheck),
+        Box::new(RepoLicenseCheck),
+        Box::new(RepoFmtCheck),
+        Box::new(RepoBdHookChainCheck),
+        Box::new(RepoChangelogCheck),
+        Box::new(RepoHooksPathCheck),
+        Box::new(RepoJustCiCheck),
+        Box::new(RepoReadmeFrontdoorCheck),
+        // Env-signal declaration nudge (DDL-c0a9.19): advisory — used env
+        // signals no service-env probe declares.
+        Box::new(RepoServiceEnvCheck),
+        // Status-pipeline checks (DDL-852c task 2.2): the record contract and
+        // the semantics statements around it.
+        Box::new(RepoStatusFreshCheck),
+        Box::new(RepoBeadsBlockCheck),
+        Box::new(RepoBriefDriftGateCheck),
+        Box::new(RepoUnmanagedArtifactsCheck),
+    ]
+}
+
+/// Repo checks that cannot decide a committed gate, because the same
+/// commit can pass here and fail elsewhere: this machine's tools, PATH and
+/// hook shims, the live bd database, and feed freshness. The advisory
+/// measurements are rates, not conformance. Every other check gates by
+/// default, a new one included.
+fn gates_the_standard(check: &str) -> bool {
+    ![
+        "ddl.repo.env",
+        "ddl.repo.path",
+        "ddl.repo.hooks-path",
+        "ddl.repo.beads-export",
+        "ddl.repo.status-fresh",
+    ]
+    .contains(&check)
+        && !crate::commands::is_advisory_measurement(check)
+}
+
+/// The repo's gaps against the fleet standard, from committed content.
+pub(crate) fn standard_gaps(repo_root: &Path) -> Result<Vec<DiagnosticItem>> {
+    failing(repo_root, gates_the_standard)
+}
+
+/// The git hooks this checkout declares but does not run.
+pub(crate) fn hook_gaps(repo_root: &Path) -> Result<Vec<DiagnosticItem>> {
+    failing(repo_root, |check| check == "ddl.repo.hooks-path")
+}
+
+/// Run the repo checks `keep` selects; return those at warn or fail.
+fn failing(repo_root: &Path, keep: impl Fn(&str) -> bool) -> Result<Vec<DiagnosticItem>> {
+    let checks = repo_checks()
+        .into_iter()
+        .filter(|check| keep(check.name()))
+        .collect();
+    let report = DoctorRunner::new(checks)
+        .run(repo_root, false)
+        .map_err(|e| crate::error::DdlError::Other(e.to_string()))?;
+    let mut items = report_to_diagnostics(&report).repo.checks;
+    items.retain(|item| item.level != "pass");
+    Ok(items)
 }
 
 /// Build the structured `ddl doctor` report (JSON path, DDL-6zn.4).

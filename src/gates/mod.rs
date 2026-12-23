@@ -44,6 +44,7 @@ mod help_snapshot;
 mod lefthook;
 mod run;
 mod selftest;
+mod standard;
 #[cfg(test)]
 mod tests;
 mod wiring;
@@ -56,4 +57,5 @@ pub use help_snapshot::*;
 pub use lefthook::*;
 pub use run::*;
 pub use selftest::*;
+pub use standard::*;
 pub use wiring::*;

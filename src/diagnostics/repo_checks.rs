@@ -1914,7 +1914,7 @@ impl DoctorCheck for RepoHooksPathCheck {
             .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
         let value = String::from_utf8_lossy(&out.stdout).trim().to_string();
         if value.is_empty() {
-            return Ok(vec![]);
+            return Ok(dead_hooks(&root));
         }
         // git expands a leading `~/` in core.hooksPath against the user home.
         let expanded = if value == "~" || value.starts_with("~/") {
@@ -1932,7 +1932,7 @@ impl DoctorCheck for RepoHooksPathCheck {
             root.join(expanded)
         };
         if target.exists() {
-            return Ok(vec![]);
+            return Ok(dead_hooks(&root));
         }
         let relocation = MANAGED_TOOLS.iter().any(|tool| {
             legacy_state_dir(tool).is_some_and(|legacy| target.starts_with(root.join(&legacy)))
@@ -1959,6 +1959,67 @@ impl DoctorCheck for RepoHooksPathCheck {
             },
         )])
     }
+}
+
+/// Hooks declared in `lefthook.yml` that git never runs here (DDL-khio):
+/// no executable shim calling lefthook in the effective hooks directory.
+/// A directory check is not enough — bd installs its own shims there, and
+/// `lefthook install` refuses while `core.hooksPath` is set, so a declared
+/// hook can stay dead in a directory that looks healthy.
+fn dead_hooks(root: &Path) -> Vec<LintResult> {
+    const GIT_HOOKS: [&str; 7] = [
+        "pre-commit",
+        "prepare-commit-msg",
+        "commit-msg",
+        "post-commit",
+        "pre-push",
+        "post-merge",
+        "post-checkout",
+    ];
+    let Ok(config) = std::fs::read_to_string(root.join("lefthook.yml")) else {
+        return vec![];
+    };
+    // Resolves core.hooksPath, `~` and linked worktrees.
+    let hooks_dir = match std::process::Command::new("git")
+        .args(["rev-parse", "--git-path", "hooks"])
+        .current_dir(root)
+        .output()
+    {
+        Ok(out) if out.status.success() => {
+            root.join(String::from_utf8_lossy(&out.stdout).trim_end())
+        }
+        _ => return vec![],
+    };
+    let dead: Vec<&str> = config
+        .lines()
+        .filter_map(|line| line.split_once(':').map(|(key, _)| key))
+        .filter(|key| GIT_HOOKS.contains(key) && !is_live_shim(&hooks_dir.join(key)))
+        .collect();
+    if dead.is_empty() {
+        return vec![];
+    }
+    vec![LintResult::with_fix(
+        format!(
+            "hook(s) declared in lefthook.yml never run in this checkout: {} — no lefthook shim \
+             in {}",
+            dead.join(", "),
+            hooks_dir.display()
+        ),
+        Severity::Warning,
+        "lefthook install --force",
+    )]
+}
+
+/// An executable hook file that hands over to lefthook.
+fn is_live_shim(path: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if !std::fs::metadata(path).is_ok_and(|m| m.permissions().mode() & 0o111 != 0) {
+            return false;
+        }
+    }
+    std::fs::read_to_string(path).is_ok_and(|text| text.contains("lefthook"))
 }
 
 /// Surface the post-commit gate-guard's warning log (DDL-12ar).
