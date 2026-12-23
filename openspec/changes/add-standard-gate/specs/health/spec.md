@@ -44,3 +44,33 @@ executable shim that calls lefthook in the effective hooks directory.
 - **WHEN** the hooks directory holds a shim that never calls lefthook
 - **THEN** doctor names the hook as not running and suggests
   `lefthook install --force`
+
+## MODIFIED Requirements
+
+### Requirement: Repository Instrumentation Check
+
+The `ddl doctor` repository checks SHALL verify that each tool used by the
+repository publishes its own agent-instruction artifact, and SHALL NOT require
+any tool to reproduce an artifact that tool has retired.
+
+Each check entry SHALL declare what the tool publishes — a managed block in
+`AGENTS.md` or a published artifact path — and SHALL be evaluated only when
+the repository uses that tool, defined entirely by COMMITTED content: git
+tracks a file under the tool's own directory (`openspec/`, `.wai/`,
+`.beads/`) or under its `.ddl/` store, or the tool is pinned in a TRACKED
+`versions.ddl.toml` or `.ddl/tools.toml`. Usage SHALL NEVER be decided by
+untracked machine-local directories or files, so a working copy and a fresh
+clone of the same commit produce identical findings (DDL-3jm9.4).
+
+#### Scenario: Untracked tool directory does not scope a check
+
+- **WHEN** the working copy contains the tool's directory (e.g. an ignored
+  `.beads/`) but git tracks no file under it and no tracked pin names the tool
+- **THEN** doctor emits no finding for that tool, matching a fresh clone
+
+#### Scenario: Tracked pin scopes a check
+
+- **WHEN** `versions.ddl.toml` is tracked and pins a tool whose directory is
+  absent
+- **THEN** the instrumentation check for that tool is evaluated (and reports
+  the missing artifact)

@@ -134,6 +134,7 @@ fn every_wired_gate_field_maps_to_families() {
         help_snapshot: "x".into(),
         close_evidence: "x".into(),
         commit_citation: "x".into(),
+        standard: String::new(),
     };
     let ids = armed_gate_ids(&all_armed);
     assert_eq!(ids.len(), 7, "all seven fields armed -> seven ids: {ids:?}");

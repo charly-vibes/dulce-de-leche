@@ -694,3 +694,89 @@ fn gates_wiring_arms_close_evidence_and_flags_its_drift() {
         "the fix must be the init command: {findings:?}"
     );
 }
+
+// ── DDL-3jm9.4: the standard gate judges the commit, not the machine ──
+
+/// The `ddl gates standard --json` problem list for the repo at `dir`.
+/// The gate exits non-zero on gaps by design, so the status is not
+/// asserted — the parsed problems ARE the verdict.
+fn gates_standard_problems(dir: &std::path::Path) -> Vec<Value> {
+    let out = Command::cargo_bin("ddl")
+        .unwrap()
+        .current_dir(dir)
+        .args(["gates", "standard", "--json"])
+        .timeout(CMD_TIMEOUT)
+        .output()
+        .unwrap();
+    let envelope: Value = serde_json::from_slice(&out.stdout).expect("valid JSON envelope");
+    envelope["data"]["report"]["problems"]
+        .as_array()
+        .cloned()
+        .expect("report.problems array")
+}
+
+/// A working copy whose COMMIT is clean but which carries an ignored,
+/// untracked tool-state dir (`.beads/config.yaml` under a `.beads/` ignore
+/// rule — the 10-of-53 fleet repro) must produce the SAME standard-gate
+/// problem set as a fresh clone of the same commit, which has no such
+/// dir. Any difference is machine state leaking into the gate.
+#[test]
+fn standard_gate_verdict_matches_fresh_clone() {
+    let (_temp, root) = real_git_repo();
+
+    // Committed content: one tracked file plus the ignore rule that hides
+    // tool state — exactly what a clone of HEAD carries.
+    std::fs::write(root.join("README.md"), "# x\n").unwrap();
+    std::fs::write(root.join(".gitignore"), ".beads/\n").unwrap();
+    let _ = std::process::Command::new("git")
+        .args(["add", "-A"])
+        .current_dir(&root)
+        .output()
+        .unwrap();
+    let _ = std::process::Command::new("git")
+        .args([
+            "-c",
+            "user.email=t@t",
+            "-c",
+            "user.name=t",
+            "commit",
+            "-q",
+            "-m",
+            "init",
+        ])
+        .current_dir(&root)
+        .output()
+        .unwrap();
+
+    // Machine-local working-copy state the commit does not carry: an
+    // unarmed beads config under the ignored legacy dir.
+    std::fs::create_dir_all(root.join(".beads")).unwrap();
+    std::fs::write(
+        root.join(".beads/config.yaml"),
+        "no-db: true\nvalidation:\n    metadata:\n        mode: warn\n",
+    )
+    .unwrap();
+
+    // A fresh clone of the same commit: tracked files only.
+    let clone_temp = tempfile::tempdir().unwrap();
+    let clone = clone_temp.path().join("clone");
+    let cloned = std::process::Command::new("git")
+        .args(["clone", "-q"])
+        .arg(root.to_str().unwrap())
+        .arg(&clone)
+        .output()
+        .unwrap();
+    assert!(
+        cloned.status.success(),
+        "clone failed: {}",
+        String::from_utf8_lossy(&cloned.stderr)
+    );
+
+    let working = gates_standard_problems(&root);
+    let fresh = gates_standard_problems(&clone);
+    assert_eq!(
+        working, fresh,
+        "gate must judge the commit, not the machine: \
+         working copy {working:?} vs fresh clone {fresh:?}"
+    );
+}

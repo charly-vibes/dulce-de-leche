@@ -285,7 +285,12 @@ fn gates_the_standard(check: &str) -> bool {
         "ddl.repo.env",
         "ddl.repo.path",
         "ddl.repo.hooks-path",
+        // No-db verdict reads the store's config.yaml, gitignored in the
+        // legacy layout — no fresh clone can pass it (DDL-3jm9.4).
         "ddl.repo.beads-export",
+        // Same store config.yaml: a fresh clone reads it as missing, so
+        // armed validation can never pass (DDL-3jm9.4).
+        "ddl.repo.beads-validation",
         "ddl.repo.status-fresh",
     ]
     .contains(&check)
