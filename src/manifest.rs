@@ -181,7 +181,7 @@ impl LockEntry {
     /// Validated constructor for a recorded install identity. Both digests
     /// must parse as SHA-256 — a malformed digest is refused here, at the
     /// record's construction, never stored into the lock.
-    pub fn new(
+    pub(crate) fn new(
         recorded: RecordedTool,
         sha256: String,
         recorded_epoch_day: u64,

@@ -142,26 +142,22 @@ impl ToolsLock {
         let current = Platform::detect().map(|p| p.as_str());
         let mut tools = BTreeMap::new();
         for (name, version) in declarations {
-            if let Some(prev) = unchanged_entry(existing, name, version) {
-                tools.insert(name.clone(), prev.clone());
-                continue;
+            match unchanged_entry(existing, name, version) {
+                Some(prev) => {
+                    tools.insert(name.clone(), prev.clone());
+                    continue;
+                }
+                None => {
+                    let targets = resolved_targets(name, version, current.as_deref(), legacy)?;
+                    tools.insert(
+                        name.clone(),
+                        ToolLock {
+                            version: version.clone(),
+                            targets,
+                        },
+                    );
+                }
             }
-            let mut targets = default_targets(name, version);
-            let legacy_pair = current
-                .as_deref()
-                .filter(|key| targets.contains_key(*key))
-                .and_then(|key| legacy.entries.get(name).map(|entry| (key, entry)))
-                .filter(|(_, entry)| entry.version == *version);
-            if let Some((key, entry)) = legacy_pair {
-                merge_legacy_target(&mut targets, key, entry)?;
-            }
-            tools.insert(
-                name.clone(),
-                ToolLock {
-                    version: version.clone(),
-                    targets,
-                },
-            );
         }
         Ok(Self {
             schema: LOCK_SCHEMA,
@@ -231,6 +227,24 @@ fn unchanged_entry<'a>(
     existing
         .and_then(|lock| lock.tools.get(name))
         .filter(|prev| prev.version == version)
+}
+/// Build a tool's target map: platform defaults, plus the legacy lock's
+/// committed target when it matches the declared version and the platform.
+fn resolved_targets(
+    name: &str,
+    version: &str,
+    current: Option<&str>,
+    legacy: &InstallLock,
+) -> Result<BTreeMap<String, ToolTarget>> {
+    let mut targets = default_targets(name, version);
+    let legacy_pair = current
+        .filter(|key| targets.contains_key(*key))
+        .and_then(|key| legacy.entries.get(name).map(|entry| (key, entry)))
+        .filter(|(_, entry)| entry.version == *version);
+    if let Some((key, entry)) = legacy_pair {
+        merge_legacy_target(&mut targets, key, entry)?;
+    }
+    Ok(targets)
 }
 
 /// Per-tool target entries as the lock first records them: release-asset
