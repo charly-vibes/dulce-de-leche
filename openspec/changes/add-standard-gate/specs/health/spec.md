@@ -62,6 +62,40 @@ tracks a file under the tool's own directory (`openspec/`, `.wai/`,
 untracked machine-local directories or files, so a working copy and a fresh
 clone of the same commit produce identical findings (DDL-3jm9.4).
 
+#### Scenario: Block-publishing tool is missing its block
+
+- **WHEN** the repository uses a tool that owns a managed block (ddl, wai,
+  beads) and `AGENTS.md` does not contain that tool's block markers
+- **THEN** doctor reports a warning naming the tool and the command that
+  writes the block
+- **AND** the finding stays a warning; `ddl doctor`'s exit code is unchanged
+
+#### Scenario: Artifact-publishing tool is present
+
+- **WHEN** the repository contains `openspec/config.yaml`
+- **THEN** the openspec instrumentation check passes with no warning
+- **AND** no managed block is required
+
+#### Scenario: Legacy openspec layout is reported as migration, not failure
+
+- **WHEN** `openspec/project.md` exists and `openspec/config.yaml` does not
+- **THEN** doctor reports a warning stating that the layout is legacy, naming
+  `openspec update` and the `project.md` → `config.yaml` migration
+- **AND** the fix hint does not name `ddl init`
+
+#### Scenario: Hybrid openspec layout
+
+- **WHEN** both `openspec/project.md` and `openspec/config.yaml` exist
+- **THEN** the instrumentation check passes on the artifact
+- **AND** doctor emits an advisory that `config.yaml` is authoritative and
+  `project.md` is stale migration input
+
+#### Scenario: Tool not used by this repository
+
+- **WHEN** git tracks neither a file under the tool's directory or `.ddl`
+  store, nor a tracked pin for it
+- **THEN** doctor emits no finding for that tool
+
 #### Scenario: Untracked tool directory does not scope a check
 
 - **WHEN** the working copy contains the tool's directory (e.g. an ignored
@@ -74,3 +108,17 @@ clone of the same commit produce identical findings (DDL-3jm9.4).
   absent
 - **THEN** the instrumentation check for that tool is evaluated (and reports
   the missing artifact)
+
+#### Scenario: Tool used but not installed
+
+- **WHEN** the repository uses openspec and the `openspec` binary is not
+  reachable on PATH
+- **THEN** doctor reports the artifact state together with "tool not
+  installed"
+- **AND** emits no fix hint that requires the missing binary
+
+#### Scenario: A retired block is never demanded
+
+- **WHEN** the repository's `AGENTS.md` contains no `OPENSPEC:START` block
+- **THEN** no warning is produced for its absence, whether the repository is
+  on the legacy or the artifact openspec layout
