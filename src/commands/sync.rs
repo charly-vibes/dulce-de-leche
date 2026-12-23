@@ -244,7 +244,7 @@ fn install_shims(
 fn write_lock(cwd: &Path, tools: &Declarations, locked: bool, json: bool) -> Result<()> {
     let legacy = InstallLock::load(&cwd.join(LEGACY_LOCK))?;
     let existing = ToolsLock::load(&cwd.join(LOCK))?;
-    let lock = ToolsLock::resolve(tools, &legacy, existing.as_ref());
+    let lock = ToolsLock::resolve(tools, &legacy, existing.as_ref())?;
     if let Some(current) = &existing
         && locked
         && current.render() != lock.render()

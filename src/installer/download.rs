@@ -56,16 +56,19 @@ pub(crate) fn parse_checksums(content: &str) -> Option<std::collections::HashMap
     (!map.is_empty()).then_some(map)
 }
 
-/// Verify `bytes` hash to `expected` (case-insensitive). Mismatch is a hard
+/// Verify `bytes` hash to `expected`. `expected` is a recorded digest, so it
+/// must parse as SHA-256 (64 lowercase hex digits, DDL-ajw) — malformed or
+/// uppercase input is refused, never normalized. Mismatch is a hard
 /// `ChecksumMismatch` naming the tool — the caller must not install the asset.
 pub(crate) fn verify_checksum(bytes: &[u8], expected: &str, tool: &str, url: &str) -> Result<()> {
+    let expected = crate::manifest::lock_sha256(expected)?;
     let actual = sha256_hex(bytes);
-    if actual == expected.to_lowercase() {
+    if actual == expected.hex() {
         Ok(())
     } else {
         Err(DdlError::ChecksumMismatch {
             tool: tool.to_string(),
-            expected: expected.to_lowercase(),
+            expected: expected.hex().to_string(),
             actual,
             url: url.to_string(),
         })
@@ -249,7 +252,7 @@ mod checksum_parse_tests {
             Some(LINUX_DIGEST)
         );
         assert!(
-            map.get("./kaya_0.4.2_linux_amd64.tar.gz").is_none(),
+            !map.contains_key("./kaya_0.4.2_linux_amd64.tar.gz"),
             "the ./ spelling normalizes away; lookups use plain asset names"
         );
     }

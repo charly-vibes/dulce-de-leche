@@ -122,6 +122,9 @@ fn install_version(
         if let Some(digest) =
             read_store_identity(store_root, tool.name, version, key).and_then(|i| i.sha256)
         {
+            // DDL-ajw: the identity digest enters the committed lock — a
+            // malformed record fails the tool's upgrade, it is never copied.
+            let digest = crate::manifest::lock_sha256(&digest)?.hex().to_string();
             digests.insert(key.clone(), digest);
         }
     }
@@ -247,7 +250,14 @@ fn upgrade_environment(
             continue;
         }
 
-        let new_entry = resolved_entry(tool, &target);
+        let new_entry = match resolved_entry(tool, &target) {
+            Ok(entry) => entry,
+            Err(error) => {
+                tally.failed.push((name.clone(), error.to_string()));
+                println!("✗ {name}: {error}");
+                continue;
+            }
+        };
         match install_version(&store_root, tool, &target, &new_entry, verbose) {
             Ok(digests) => {
                 let mut merged = new_entry;

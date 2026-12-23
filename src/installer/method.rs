@@ -173,16 +173,16 @@ pub fn upgrade_decision(
     }
     Ok(UpgradeDecision::Upgrade {
         from: current.clone(),
-        to: Box::new(LockEntry {
-            tool: current.tool.clone(),
-            version: candidate.version.clone(),
-            artifact_url: candidate.artifact_url.clone(),
-            sha256: candidate.sha256.clone(),
-            recorded_epoch_day: today_epoch_day,
+        to: Box::new(LockEntry::new(
+            current.tool.clone(),
+            candidate.version.clone(),
+            candidate.artifact_url.clone(),
+            candidate.sha256.clone(),
+            today_epoch_day,
             // Unknown until the candidate's bundle is fetched and verified
             // during the upgrade — the shadow path records it then (wild-xgd).
-            contract_sha256: None,
-        }),
+            None,
+        )?),
     })
 }
 

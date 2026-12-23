@@ -118,10 +118,12 @@ fn test_verify_checksum_aborts_on_mismatch_naming_tool() {
 }
 
 #[test]
-fn test_verify_checksum_accepts_uppercase_expected() {
-    // Some release pipelines emit uppercase hex — normalize before comparing
+fn test_verify_checksum_refuses_uppercase_expected() {
+    // DDL-ajw: a recorded digest must parse as SHA-256 — uppercase is
+    // refused, never normalized; a digest that does not name verifiable
+    // digits cannot authenticate an asset.
     let digest = sha256_hex(b"payload").to_uppercase();
-    assert!(verify_checksum(b"payload", &digest, "wai", "https://example.test").is_ok());
+    assert!(verify_checksum(b"payload", &digest, "wai", "https://example.test").is_err());
 }
 
 /// github_token reads GITHUB_TOKEN, then GH_TOKEN, and ignores empty

@@ -143,11 +143,16 @@ impl ToolsLock {
     /// whose version is unchanged — the merge-once semantics (design D4)
     /// that keeps later runs byte-identical even after the legacy file is
     /// gone.
+    ///
+    /// Errors when the merged legacy entry records a malformed digest
+    /// (DDL-ajw): the entry is copied into the committed lock, so a corrupt
+    /// `.ddl/lock.json` refuses the merge, it never reaches the record
+    /// reviewed in PRs.
     pub fn resolve(
         declarations: &BTreeMap<String, String>,
         legacy: &InstallLock,
         existing: Option<&ToolsLock>,
-    ) -> Self {
+    ) -> Result<Self> {
         let current = Platform::detect().map(|p| p.as_str());
         let mut tools = BTreeMap::new();
         for (name, version) in declarations {
@@ -167,6 +172,7 @@ impl ToolsLock {
                 && let Some(entry) = legacy.entries.get(name)
                 && entry.version == *version
             {
+                entry.validate()?;
                 let slot = targets.entry(key.to_string()).or_default();
                 slot.source = Some(entry.artifact_url.clone());
                 slot.sha256 = Some(entry.sha256.clone());
@@ -181,10 +187,10 @@ impl ToolsLock {
                 },
             );
         }
-        Self {
+        Ok(Self {
             schema: LOCK_SCHEMA,
             tools,
-        }
+        })
     }
 
     /// Load the lock from `.ddl/tools.lock`; a missing file is None.
@@ -264,7 +270,8 @@ mod tests {
             ]),
             &InstallLock::new(),
             None,
-        );
+        )
+        .expect("resolve of an empty legacy lock cannot fail");
         let text = lock.render();
         assert!(text.starts_with("# Tool lock"));
         assert!(text.contains("schema = 1"));
@@ -280,8 +287,25 @@ mod tests {
             &BTreeMap::from([("openspec".to_string(), "7.3.0".to_string())]),
             &InstallLock::new(),
             None,
-        );
+        )
+        .expect("resolve of an empty legacy lock cannot fail");
         let parsed = ToolsLock::parse(&lock.render()).unwrap();
         assert_eq!(parsed, lock);
+    }
+
+    #[test]
+    fn resolve_refuses_a_legacy_entry_with_malformed_digest() {
+        // DDL-ajw: the legacy `.ddl/lock.json` entry merges into the
+        // committed lock — a malformed digest refuses the merge, it is
+        // never copied into the reviewed record.
+        let legacy = InstallLock::parse(
+            r#"{"entries":{"wai":{"tool":"wai","version":"2026.11.17","artifact_url":"https://example.test/wai.tar.gz","sha256":"short","recorded_epoch_day":20470}}}"#,
+        )
+        .expect("tolerant parse of a corrupt legacy lock");
+        let decls = BTreeMap::from([("wai".to_string(), "2026.11.17".to_string())]);
+        assert!(
+            ToolsLock::resolve(&decls, &legacy, None).is_err(),
+            "a malformed legacy digest must refuse the merge"
+        );
     }
 }

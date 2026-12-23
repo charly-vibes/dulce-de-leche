@@ -313,7 +313,7 @@ fn current_target_key() -> String {
 
 fn write_legacy_lock_json(dir: &Path, tool: &str, version: &str) {
     let entry = format!(
-        r#"{{"tool":"{tool}","version":"{version}","artifact_url":"https://fixture.example/{tool}_{version}_archive.tar.gz","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","recorded_epoch_day":20797,"contract_sha256":"cafeboundbadcodedecafefeedface15517967f37ff8afc9ecab685a1bdbcabbcd"}}"#
+        r#"{{"tool":"{tool}","version":"{version}","artifact_url":"https://fixture.example/{tool}_{version}_archive.tar.gz","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","recorded_epoch_day":20797,"contract_sha256":"cafecafecafecafecafecafecafecafecafecafecafecafecafecafecafecafe"}}"#
     );
     std::fs::write(
         dir.join(".ddl/lock.json"),
@@ -441,7 +441,9 @@ fn legacy_pins_imported() {
     .unwrap();
     std::fs::write(
         temp.path().join(".ddl/lock.json"),
-        r#"{"entries":{"pretender":{"tool":"pretender","version":"0.12.0","artifact_url":"https://example/pretender","sha256":"abc","recorded_epoch_day":1}}}"#,
+        // Digest-shaped (DDL-ajw): sync refuses a legacy entry whose digest
+        // is not SHA-256, so the import fixture records a real one.
+        r#"{"entries":{"pretender":{"tool":"pretender","version":"0.12.0","artifact_url":"https://example/pretender","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","recorded_epoch_day":1}}}"#,
     )
     .unwrap();
 

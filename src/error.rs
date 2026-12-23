@@ -77,6 +77,14 @@ pub enum DdlError {
     #[error("Partial failure — some operations completed, some failed")]
     PartialFailure,
 
+    // DDL-ajw: a recorded digest must parse as SHA-256 (64 lowercase hex
+    // digits) before it is stored, compared or copied. The genesis
+    // DigestError message names the expected algo:hex shape; the text never
+    // leaks the genesis type itself.
+    #[error("Malformed digest in a lock record: {0}")]
+    #[diagnostic(help("Lock digests are SHA-256: exactly 64 lowercase hex digits"))]
+    InvalidDigest(String),
+
     #[error("{0}")]
     Other(String),
 }

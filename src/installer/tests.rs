@@ -321,18 +321,22 @@ fn test_upgrade_decision_policy_covers_up_to_date_and_rejections() {
     // UpToDate / Deferred (cool-down) / Upgrade deterministically.
     use crate::installer::method::{ReleaseCandidate, UpgradeDecision, upgrade_decision};
     use crate::manifest::LockEntry;
+    // Digest-shaped fixtures (DDL-ajw): the Upgrade arm constructs the new
+    // identity through a validated SHA-256 boundary.
+    const SHA_CURRENT: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const SHA_NEW: &str = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
     let current = LockEntry {
         tool: "wai".to_string(),
         version: "2026.1.0".to_string(),
         artifact_url: "https://example.com/wai.tar.gz".to_string(),
-        sha256: "abc".to_string(),
+        sha256: SHA_CURRENT.to_string(),
         recorded_epoch_day: 20_000,
         contract_sha256: None,
     };
     let candidate = ReleaseCandidate {
         version: "2026.1.0".to_string(),
         artifact_url: "https://example.com/wai.tar.gz".to_string(),
-        sha256: "abc".to_string(),
+        sha256: SHA_CURRENT.to_string(),
         published_epoch_day: 20_000,
     };
     assert!(
@@ -345,7 +349,7 @@ fn test_upgrade_decision_policy_covers_up_to_date_and_rejections() {
     let newer = ReleaseCandidate {
         version: "2026.2.0".to_string(),
         artifact_url: "https://example.com/wai-2.tar.gz".to_string(),
-        sha256: "def".to_string(),
+        sha256: SHA_NEW.to_string(),
         published_epoch_day: 20_008,
     };
     assert!(

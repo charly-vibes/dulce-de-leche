@@ -495,8 +495,18 @@ pub(crate) fn install_binary(
     report_contract_channel(tool, contract_sha256.as_deref());
 
     // Last fallible computation before mutation: the lock's deterministic
-    // age input comes from the release stamp, never the wall clock.
+    // age input comes from the release stamp, never the wall clock, and the
+    // identity's digests are validated at construction (DDL-ajw) — a
+    // malformed digest refuses the install, it never records itself.
     let recorded_epoch_day = release_published_epoch_day(&release)?;
+    let entry = LockEntry::new(
+        tool.name.to_string(),
+        version.to_string(),
+        download_url.clone(),
+        sha256_hex(&archive_bytes),
+        recorded_epoch_day,
+        contract_sha256,
+    )?;
 
     stage_and_replace_binary(&archive_bytes, &dest_path, tool.name, &download_url)?;
 
@@ -504,19 +514,11 @@ pub(crate) fn install_binary(
 
     eprintln!("  ✓ {} downloaded to {}", tool.name, dest_path.display());
 
-    // DDL-5bs: record what was verified — now including the contract digest
+    // DDL-5bs: record what was verified — including the contract digest
     // (null for the Contractless channel, so old locks and bundle-less
     // releases share one schema). Bookkeeping is best-effort: a failed
     // recording leaves the identity absent (replay then requires a fresh
     // install), never a corrupt lock or a false "failed" install.
-    let entry = LockEntry {
-        tool: tool.name.to_string(),
-        version: version.to_string(),
-        artifact_url: download_url.clone(),
-        sha256: sha256_hex(&archive_bytes),
-        recorded_epoch_day,
-        contract_sha256,
-    };
     let lock_path = ddl_dir.join("lock.json");
     if let Err(e) = record_install_identity(&lock_path, entry) {
         eprintln!(

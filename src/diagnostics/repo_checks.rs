@@ -717,16 +717,36 @@ impl DoctorCheck for RepoEnvCheck {
             let identity = read_store_identity(&entry_path);
             let verified = identity.as_ref().and_then(|i| i.sha256.as_deref());
             match (target_entry.sha256.as_deref(), verified) {
-                (Some(expected), Some(actual)) if !expected.eq_ignore_ascii_case(actual) => {
-                    findings.push(LintResult::with_fix(
-                        format!(
-                            "{tool} {} is stored with a digest that does not match the lock — \
-                             the entry was not installed from the locked artifact",
-                            entry.version
-                        ),
-                        Severity::Error,
-                        "ddl sync",
-                    ));
+                (Some(expected), Some(actual)) => {
+                    // DDL-ajw: both recorded digests must parse as SHA-256 —
+                    // a corrupt lock or identity is its own finding, never a
+                    // silent pass.
+                    match (
+                        crate::manifest::lock_sha256(expected),
+                        crate::manifest::lock_sha256(actual),
+                    ) {
+                        (Ok(expected), Ok(actual)) if expected != actual => {
+                            findings.push(LintResult::with_fix(
+                                format!(
+                                    "{tool} {} is stored with a digest that does not match the lock — \
+                                     the entry was not installed from the locked artifact",
+                                    entry.version
+                                ),
+                                Severity::Error,
+                                "ddl sync",
+                            ));
+                        }
+                        (Err(e), _) | (_, Err(e)) => findings.push(LintResult::with_fix(
+                            format!(
+                                "{tool} {} records a malformed sha256 ({e}) — \
+                                 the lock or the store identity is corrupt",
+                                entry.version
+                            ),
+                            Severity::Error,
+                            "ddl sync",
+                        )),
+                        _ => {}
+                    }
                 }
                 (_, None) => findings.push(LintResult::new(
                     format!(

@@ -249,7 +249,7 @@ pub(crate) fn read_store_identity(
 
 /// Rebuild the environment's lock with `tool` at `version`, keeping every
 /// other tool's entries verbatim (only the nearest environment changes).
-pub(crate) fn rebuild_lock(existing: &ToolsLock, tool: &str, version: &str) -> ToolsLock {
+pub(crate) fn rebuild_lock(existing: &ToolsLock, tool: &str, version: &str) -> Result<ToolsLock> {
     let mut decls: BTreeMap<String, String> = existing
         .tools
         .iter()
@@ -383,7 +383,7 @@ fn install_into_environment(tool: &Tool, global: bool, args: &crate::cli::Args) 
 
     // The lock: other tools' entries kept verbatim, this entry resolved.
     let existing = load_env_lock(&env, &ddl_home)?;
-    let mut updated = rebuild_lock(&existing, tool.name, &version);
+    let mut updated = rebuild_lock(&existing, tool.name, &version)?;
 
     // Install this machine's target entry from the resolved lock entry.
     let Some(target) = crate::store::current_target_key() else {
@@ -477,7 +477,11 @@ fn verify_stored_entry(
     else {
         return Ok(());
     };
-    if !actual.eq_ignore_ascii_case(expected) {
+    // DDL-ajw: both recorded digests must parse as SHA-256 — a corrupt
+    // record refuses the verification, it never compares equal to itself.
+    let expected = crate::manifest::lock_sha256(expected)?;
+    let actual = crate::manifest::lock_sha256(&actual)?;
+    if actual != expected {
         return Err(DdlError::InstallFailed(format!(
             "{tool} {version} is in the store but its recorded digest does not \
              match the lock — the entry was not installed from the locked \
@@ -531,13 +535,15 @@ fn declared_here(tool: &Tool) -> Result<bool> {
 
 /// A single tool's resolved lock entry (the rebuild of one tool at one
 /// version), shared with the upgrade flow.
-pub(crate) fn resolved_entry(tool: &Tool, version: &str) -> ToolLock {
+pub(crate) fn resolved_entry(tool: &Tool, version: &str) -> Result<ToolLock> {
     let decls = BTreeMap::from([(tool.name.to_string(), version.to_string())]);
-    ToolsLock::resolve(&decls, &crate::manifest::InstallLock::default(), None)
-        .tools
-        .get(tool.name)
-        .cloned()
-        .unwrap_or_default()
+    Ok(
+        ToolsLock::resolve(&decls, &crate::manifest::InstallLock::default(), None)?
+            .tools
+            .get(tool.name)
+            .cloned()
+            .unwrap_or_default(),
+    )
 }
 
 #[cfg(test)]
