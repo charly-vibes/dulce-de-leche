@@ -166,6 +166,133 @@ fn fleet_reports_unenrolled_repos_and_dead_hooks() {
     assert_eq!(ddl(temp.path(), &only_good).0, 0);
 }
 
+/// The documented enrollment order (docs/standardization.md §9): adopt,
+/// `ddl init --gates`, adopt again. Init fixes freshly accepted gaps
+/// (wiring, gitignore), which makes their acceptances stale, so the first
+/// gate after init fails until a second adopt clears the stale entries.
+#[test]
+fn documented_order_ends_green() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = repo_in(temp.path(), "r");
+
+    let mut adopt_cmd = assert_cmd::Command::cargo_bin("ddl").expect("ddl builds");
+    common::clean_git_env(&mut adopt_cmd);
+    let adopt_out = adopt_cmd
+        .current_dir(&root)
+        .args(["gates", "standard", "--adopt", "--reason", "r", "--human"])
+        .output()
+        .expect("ddl runs");
+    assert_eq!(adopt_out.status.code(), Some(0), "enroll passes");
+    assert!(
+        String::from_utf8_lossy(&adopt_out.stdout).contains("run `ddl init --gates`"),
+        "the adopt hint names init as the next step"
+    );
+
+    // Init's skill-install step must run a stub, not a real `npx` network
+    // install (gates_command.rs pattern).
+    let stub_dir = temp.path().join("stub-bin");
+    std::fs::create_dir_all(&stub_dir).expect("stub dir");
+    let stub = stub_dir.join("incitaciones");
+    std::fs::write(&stub, "#!/bin/sh\nexit 0\n").expect("stub script");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    }
+    let mut init_cmd = assert_cmd::Command::cargo_bin("ddl").expect("ddl builds");
+    common::clean_git_env(&mut init_cmd);
+    let mut path = vec![stub_dir];
+    path.extend(std::env::split_paths(
+        &std::env::var_os("PATH").unwrap_or_default(),
+    ));
+    let init_out = init_cmd
+        .env("PATH", std::env::join_paths(path).expect("PATH"))
+        .current_dir(&root)
+        .args(["init", "--gates", "--no-install", "--yes"])
+        .output()
+        .expect("ddl runs");
+    assert_eq!(init_out.status.code(), Some(0), "init arms the gate");
+
+    assert_eq!(
+        ddl(&root, &["gates", "standard", "--human"]).0,
+        1,
+        "init fixed accepted gaps, so their entries are stale"
+    );
+    assert_eq!(
+        ddl(
+            &root,
+            &["gates", "standard", "--adopt", "--reason", "r", "--human"]
+        )
+        .0,
+        0,
+        "the second adopt accepts the gaps init fixed"
+    );
+    assert_eq!(
+        ddl(&root, &["gates", "standard", "--human"]).0,
+        0,
+        "the documented order ends green"
+    );
+}
+
+/// A linked worktree (`.git` is a file) is named as skipped, never judged:
+/// it changes neither the fleet rows nor the exit code.
+#[test]
+fn fleet_reports_skipped_checkouts() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let fleet_dir = temp.path().join("fleet");
+    std::fs::create_dir_all(&fleet_dir).expect("fleet dir");
+
+    let enrolled = repo_in(&fleet_dir, "enrolled");
+    assert_eq!(ddl(&enrolled, ADOPT).0, 0);
+
+    // The base repo stays outside the fleet dir; only its linked worktree
+    // is inside, so the worktree is the only `.git`-is-a-file entry.
+    let base = repo_in(temp.path(), "base");
+    git(&base, &["config", "user.email", "t@t"]);
+    git(&base, &["config", "user.name", "t"]);
+    std::fs::write(base.join("f.txt"), "x\n").expect("file");
+    git(&base, &["add", "f.txt"]);
+    git(&base, &["commit", "-q", "-m", "seed"]);
+    git(
+        &base,
+        &[
+            "worktree",
+            "add",
+            "--detach",
+            fleet_dir.join("linked").to_str().expect("utf-8 path"),
+        ],
+    );
+
+    let dir = fleet_dir.to_str().expect("utf-8 path");
+    let (code, json) = ddl(
+        temp.path(),
+        &["gates", "standard", "--fleet", dir, "--json"],
+    );
+    assert_eq!(code, 0, "a skipped checkout cannot fail the fleet: {json}");
+    assert_eq!(json["data"]["repos"], 1, "only the repo is judged");
+    assert_eq!(json["data"]["failing"], 0);
+    let rows = json["data"]["fleet"].as_array().expect("fleet rows");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["repo"], "enrolled");
+    assert_eq!(rows[0]["ok"], true);
+    assert_eq!(
+        json["data"]["skipped"],
+        serde_json::json!(["linked"]),
+        "the linked checkout is named as skipped"
+    );
+
+    let mut human = assert_cmd::Command::cargo_bin("ddl").expect("ddl builds");
+    common::clean_git_env(&mut human);
+    let human_out = human
+        .current_dir(temp.path())
+        .args(["gates", "standard", "--fleet", dir])
+        .output()
+        .expect("ddl runs");
+    assert_eq!(human_out.status.code(), Some(0));
+    let stdout = String::from_utf8_lossy(&human_out.stdout);
+    assert!(stdout.contains("skipped"), "{stdout}");
+}
+
 /// A bd-only shim, a non-executable shim and a missing shim are all dead;
 /// an executable lefthook shim is live.
 #[cfg(unix)]

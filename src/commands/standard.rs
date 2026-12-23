@@ -46,7 +46,10 @@ pub fn cmd_gates_standard(opts: &StandardArgs, args: &crate::cli::Args) -> Resul
     } else {
         print_report(&report);
         if opts.adopt {
-            println!("  → wrote {STANDARD_FILE}; run `ddl init --gates` to arm the pre-push hook");
+            println!(
+                "  → wrote {STANDARD_FILE}; run `ddl init --gates` to arm the pre-push \
+                 hook, then `ddl gates standard --adopt` again to accept the gaps init fixes"
+            );
         }
     }
     exit(ok)
@@ -66,8 +69,9 @@ struct FleetRow {
 }
 
 fn fleet(dir: &Path, exclude: &[String], today: NaiveDate, args: &crate::cli::Args) -> Result<()> {
+    let found = checkouts_under(dir)?;
     let mut rows = Vec::new();
-    for root in repos_under(dir)? {
+    for root in found.repos {
         let repo = root
             .file_name()
             .unwrap_or_default()
@@ -77,6 +81,13 @@ fn fleet(dir: &Path, exclude: &[String], today: NaiveDate, args: &crate::cli::Ar
             rows.push(fleet_row(repo, &root, today)?);
         }
     }
+    // A linked checkout repeats work another checkout already judges; it
+    // is named, not judged, so it cannot fail the fleet.
+    let skipped: Vec<String> = found
+        .skipped
+        .into_iter()
+        .filter(|name| !exclude.contains(name))
+        .collect();
     if rows.is_empty() {
         return Err(DdlError::Other(format!(
             "--fleet: no git repositories directly under {}",
@@ -85,11 +96,19 @@ fn fleet(dir: &Path, exclude: &[String], today: NaiveDate, args: &crate::cli::Ar
     }
     let failing = rows.iter().filter(|r| !r.ok).count();
     if args.is_json() {
-        let data = serde_json::json!({ "repos": rows.len(), "failing": failing, "fleet": rows });
+        let data = serde_json::json!({
+            "repos": rows.len(),
+            "failing": failing,
+            "fleet": rows,
+            "skipped": skipped,
+        });
         print_envelope(failing == 0, data)?;
     } else {
         for row in &rows {
             print_row(row);
+        }
+        for name in &skipped {
+            println!("○ {name} skipped (linked checkout)");
         }
         println!(
             "{failing} of {} repo(s) fail the fleet standard",
@@ -118,18 +137,38 @@ fn fleet_row(repo: String, root: &Path, today: NaiveDate) -> Result<FleetRow> {
     })
 }
 
-/// The checkouts directly under `dir`, by name. A linked worktree (`.git`
-/// is a file) repeats its main checkout and is skipped.
-fn repos_under(dir: &Path) -> Result<Vec<PathBuf>> {
-    let mut repos = Vec::new();
+/// The checkouts directly under `dir`, split by how they hold their git
+/// data: a `.git` directory judges as a repo of its own, a `.git` file is
+/// a linked worktree or submodule checkout repeating a repo judged
+/// elsewhere, so the fleet reports it as skipped instead of judging it
+/// twice.
+struct Checkouts {
+    repos: Vec<PathBuf>,
+    skipped: Vec<String>,
+}
+
+fn checkouts_under(dir: &Path) -> Result<Checkouts> {
+    let mut found = Checkouts {
+        repos: Vec::new(),
+        skipped: Vec::new(),
+    };
     for entry in std::fs::read_dir(dir)? {
         let path = entry?.path();
-        if path.join(".git").is_dir() {
-            repos.push(path);
+        let git = path.join(".git");
+        if git.is_dir() {
+            found.repos.push(path);
+        } else if git.is_file() {
+            found.skipped.push(
+                path.file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned(),
+            );
         }
     }
-    repos.sort();
-    Ok(repos)
+    found.repos.sort();
+    found.skipped.sort();
+    Ok(found)
 }
 
 fn print_report(report: &StandardReport) {

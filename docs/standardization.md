@@ -576,10 +576,15 @@ file only shrinks. An acceptance covers the whole check, not one finding.
 1. Enroll: `ddl gates standard --adopt --reason "<why>"`.
 2. Arm: `ddl init --gates` adds `ddl-standard` to the managed pre-push
    block of an enrolled repo; `lefthook install --force` makes it run.
+   Then adopt again (`ddl gates standard --adopt`): init fixes freshly
+   accepted gaps (wiring, gitignore), and a fixed gap makes its
+   acceptance stale, so the gate fails on stale entries until the
+   second adopt clears them.
 3. CI: run `ddl gates standard`. A hook can be dead or bypassed, CI cannot.
 4. Fleet: `ddl gates standard --fleet <dir>` fails on any repo that is not
    enrolled, has a problem, or whose declared git hooks do not run in this
-   checkout.
+   checkout. Linked worktrees and submodule checkouts (`.git` is a file)
+   are named as skipped, never judged.
 
 ### 9.1 Upstream-license-compliance (recorded, not implemented)
 
