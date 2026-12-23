@@ -22,11 +22,11 @@ pub(super) struct BeadsStore {
 }
 
 impl BeadsStore {
-    /// Parse `.beads/issues.jsonl` under `repo_root`; `None` when missing.
+    /// Parse the tracked beads export under `repo_root`; `None` when missing.
     ///
     /// A missing store fails closed upstream: no store, no verification.
     pub(super) fn load(repo_root: &Path) -> Option<BeadsStore> {
-        let path = repo_root.join(".beads/issues.jsonl");
+        let path = repo_root.join(super::issues_jsonl(repo_root));
         let text = std::fs::read_to_string(path).ok()?;
         let ids: Vec<String> = text
             .lines()

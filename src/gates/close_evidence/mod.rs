@@ -39,6 +39,6 @@ pub use provenance::{
     FOUND_BY_VALUES, ProvenanceOffender, ProvenanceVerdict, scan_new_bug_provenance,
 };
 pub use scan::{
-    BeadRecord, CloseEvidenceReport, CloseOffender, ISSUES_JSONL, parse_issues, reopen_hint,
-    scan_close_transitions, scan_staged_closes,
+    BeadRecord, CloseEvidenceReport, CloseOffender, ISSUES_JSONL, RELOCATED_ISSUES_JSONL,
+    issues_jsonl, parse_issues, reopen_hint, scan_close_transitions, scan_staged_closes,
 };

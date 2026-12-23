@@ -341,9 +341,9 @@ fn nearest_suggestions(citations: &Citations, store: Option<&BeadsStore>) -> Vec
 /// The store clause of the FAIL message.
 fn store_note(known_id_count: usize, missing: bool) -> String {
     if missing {
-        ".beads/issues.jsonl not found in this repo (fail-closed: no store to verify against)"
+        "tracked beads export (issues.jsonl) not found in this repo (fail-closed: no store to verify against)"
             .to_string()
     } else {
-        format!("{known_id_count} known ids in .beads/issues.jsonl")
+        format!("{known_id_count} known ids in the tracked beads export")
     }
 }

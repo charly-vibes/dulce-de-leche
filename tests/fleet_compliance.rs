@@ -586,7 +586,11 @@ fn doctor_strict_exits_zero_when_wired() {
     std::fs::write(root.join(".gitignore"), ".testaruda/\n.pretender/\n").unwrap();
     let lefthook = format!(
         "pre-commit:\n  commands:\n{}\n    bd:\n      run: bd hooks run pre-commit\n\npre-push:\n  commands:\n{}\n    bd:\n      run: bd hooks run pre-push\n\ncommit-msg:\n  commands:\n{}\n\npost-commit:\n  commands:\n{}\n",
-        dulce_de_leche::gates::PRE_COMMIT_BLOCK,
+        // Rendered for THIS repo: bd is relocated here, so the static
+        // legacy-path block would gate a store that does not exist (DDL-2zi8).
+        dulce_de_leche::gates::render_pre_commit_block(
+            &dulce_de_leche::gates::GateCommands::for_repo(root)
+        ),
         dulce_de_leche::gates::PRE_PUSH_BLOCK,
         dulce_de_leche::gates::COMMIT_MSG_BLOCK,
         dulce_de_leche::gates::POST_COMMIT_BLOCK
