@@ -63,6 +63,119 @@ fn help_advertises_gates_flag() {
     );
 }
 
+/// Prepare `dir` as a git repo with a committed (tracked) beads store under
+/// `store_rel` so `ddl init --gates` runs its staging step against it.
+fn git_repo_with_store(dir: &Path, store_rel: &str, jsonl: &str) {
+    let run = |args: &[&str]| {
+        let mut git = std::process::Command::new("git");
+        git.args(args).current_dir(dir);
+        common::with_hermetic_git_env(&mut git);
+        let out = git.output().unwrap();
+        assert!(
+            out.status.success(),
+            "git {args:?} failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    std::fs::create_dir_all(dir.join(store_rel)).unwrap();
+    std::fs::write(dir.join(store_rel).join("issues.jsonl"), jsonl).unwrap();
+    run(&["init"]);
+    run(&["add", store_rel]);
+    run(&[
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@t",
+        "commit",
+        "-m",
+        "store",
+    ]);
+}
+
+/// Re-run `ddl init --gates` inside an existing fixture repo.
+fn init_gates_in(dir: &Path, temp: &tempfile::TempDir) {
+    let (mut cmd, _t) = ddl_cmd();
+    cmd.current_dir(dir);
+    stub_incitaciones_on_path(&mut cmd, temp);
+    cmd.args(["init", "--yes", "--no-install", "--gates"]);
+    cmd.timeout(CMD_TIMEOUT);
+    cmd.assert().success();
+}
+
+/// DDL-3jm9.3: a repo whose store moved to `.ddl/beads/` must never gain a
+/// second `.beads/` store — no `.beads` path after init, nothing staged
+/// under `.beads/`, and the real store's export byte-identical. Idempotent:
+/// a second run changes nothing either.
+fn assert_no_second_store_after_init(temp: &tempfile::TempDir, jsonl_before: &[u8]) {
+    let dir = temp.path();
+    assert!(
+        !dir.join(".beads").exists(),
+        "second .beads/ store was created in a relocated repo"
+    );
+    let mut git = std::process::Command::new("git");
+    git.args(["status", "--porcelain"]).current_dir(dir);
+    common::with_hermetic_git_env(&mut git);
+    let out = git.output().unwrap();
+    assert!(out.status.success());
+    let status = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        !status.lines().any(|l| l.contains(".beads/")),
+        "git status lists .beads/ entries: {status}"
+    );
+    let jsonl_after = std::fs::read(dir.join(".ddl/beads/issues.jsonl")).unwrap();
+    assert_eq!(
+        jsonl_after, jsonl_before,
+        "relocated store export must stay byte-identical"
+    );
+}
+
+#[test]
+fn gates_keeps_relocated_store_on_one_ticket_store() {
+    let temp = tempfile::tempdir().unwrap();
+    let jsonl = "{\"id\":\"t-1\"}\n";
+    git_repo_with_store(temp.path(), ".ddl/beads", jsonl);
+
+    init_gates_in(temp.path(), &temp);
+    assert_no_second_store_after_init(&temp, jsonl.as_bytes());
+
+    // The negation block is a legacy-layout concern: a relocated repo must
+    // not gain `!.beads/`.
+    let gitignore = read(temp.path(), ".gitignore");
+    assert!(!gitignore.contains("!.beads/"));
+
+    // Idempotent second run: still one store, still byte-identical.
+    init_gates_in(temp.path(), &temp);
+    assert_no_second_store_after_init(&temp, jsonl.as_bytes());
+}
+
+#[test]
+fn gates_still_stages_legacy_beads_store() {
+    let temp = tempfile::tempdir().unwrap();
+    let jsonl = "{\"id\":\"legacy-1\"}\n";
+    git_repo_with_store(temp.path(), ".beads", jsonl);
+
+    init_gates_in(temp.path(), &temp);
+
+    // Legacy layout: the store is stamped in place and the tracked export
+    // is staged (the global gitignore excludes .beads/, hence `-f`).
+    // The seeded jsonl IS the db's export, so `bd export` may refresh it
+    // from the freshly created (empty) db — byte-identity is NOT pinned;
+    // only that the file exists and stays tracked.
+    let beads = read(temp.path(), ".beads/config.yaml");
+    assert!(beads.contains("no-db: true"));
+    assert!(temp.path().join(".beads/issues.jsonl").is_file());
+    let mut git = std::process::Command::new("git");
+    git.args(["ls-files", ".beads"]).current_dir(temp.path());
+    common::with_hermetic_git_env(&mut git);
+    let out = git.output().unwrap();
+    assert!(out.status.success());
+    let tracked = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        tracked.lines().any(|l| l == ".beads/issues.jsonl"),
+        ".beads/issues.jsonl not staged/tracked: {tracked}"
+    );
+}
+
 #[test]
 fn gates_wires_lefthook_gitignore_and_beads_in_fresh_repo() {
     let (mut cmd, temp) = ddl_cmd();

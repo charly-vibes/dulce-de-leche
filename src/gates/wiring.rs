@@ -26,10 +26,11 @@ pub struct WiringReport {
     pub sad: SadGateOutcome,
     pub gitignore_added: Vec<String>,
     pub beads: BeadsChange,
-    /// `bd export -o .beads/issues.jsonl` was run (pre-flip data rescue).
+    /// `bd export -o <store>/issues.jsonl` was run (pre-flip data rescue).
     pub beads_exported: bool,
-    /// Untracked beads files were staged with `git add -f` (the global
-    /// `~/.gitignore` excludes `.beads/`, so a plain add silently no-ops).
+    /// Untracked store files were staged (`git add -f` for the legacy
+    /// `.beads/` layout, whose global gitignore entry would silently no-op a
+    /// plain add; plain add for a relocated `.ddl/beads/` store).
     pub beads_staged: Vec<String>,
     /// What the session-close protocol block step did (DDL-9kz.1).
     pub session_protocol: crate::installer::SessionProtocolChange,
@@ -82,16 +83,26 @@ pub fn apply_gates_wiring_with_sad(
     // abort the wiring the user asked for.
     let sad = wire_sad_gate(repo_root, sad_bin);
 
-    // 2. .gitignore tool data dirs
+    // 2. .gitignore tool data dirs. The `!.beads/` negation block only
+    //    applies to a legacy `.beads/` store: a repo whose store moved to
+    //    `.ddl/beads/` (DDL-3jm9.3) has no `.beads/` dir, so negating the
+    //    global ignore for it would describe a store that must not exist.
+    let relocated = crate::bd_relocated(repo_root);
     let gitignore_path = repo_root.join(".gitignore");
     let (gitignore_out, gitignore_added) =
-        ensure_gitignore_tool_dirs(read(&gitignore_path)?.as_deref());
+        ensure_gitignore_tool_dirs_beads(read(&gitignore_path)?.as_deref(), !relocated);
     if !gitignore_added.is_empty() {
         write(&gitignore_path, &gitignore_out)?;
     }
 
-    // 3. beads export guard + no-db stamping (creates .beads/ if absent)
-    let beads_dir = repo_root.join(".beads");
+    // 3. beads export guard + no-db stamping — always against the repo's
+    //    real store dir (relocated `.ddl/beads/` or legacy `.beads/`), so
+    //    wiring never creates a second ticket store next to the real one.
+    let beads_dir = if relocated {
+        repo_root.join(".ddl").join("beads")
+    } else {
+        repo_root.join(".beads")
+    };
     let beads_path = beads_dir.join("config.yaml");
     let export_input = BeadsExportInput {
         embeddeddolt_exists: beads_dir.join("embeddeddolt").is_dir(),
@@ -101,7 +112,7 @@ pub fn apply_gates_wiring_with_sad(
     if beads_export_needs_export(&export_input) {
         // Best-effort: bd may be missing or broken; failure must not abort
         // wiring — the doctor's beads-export check re-flags it either way.
-        beads_exported = run_bd_export(repo_root);
+        beads_exported = run_bd_export(repo_root, &beads_dir);
     }
     let (beads_out, beads) = ensure_beads_nodb(read(&beads_path)?.as_deref());
     if beads != BeadsChange::Unchanged {
@@ -130,8 +141,9 @@ pub fn apply_gates_wiring_with_sad(
     }
 
     // 4. stage the JSONL export (and config) so the tracked-export invariant
-    // holds — `~/.gitignore` commonly excludes `.beads/`, hence `-f`.
-    let beads_staged = stage_beads_files(repo_root);
+    // holds — a legacy `~/.gitignore` excludes `.beads/`, hence `-f`; the
+    // relocated `.ddl/beads/` path is not globally ignored, so a plain add.
+    let beads_staged = stage_beads_files(repo_root, &beads_dir, relocated);
 
     // 5. session-close protocol block (DDL-9kz.1): the ritual must be
     // visible at the repo root for every harness, and gates wiring is the
@@ -188,14 +200,18 @@ fn wire_sad_gate(repo_root: &std::path::Path, sad_bin: Option<&std::path::Path>)
     }
 }
 
-/// Run `bd export -o .beads/issues.jsonl` in `repo_root` (best-effort).
+/// Run `bd export -o <store>/issues.jsonl` in `repo_root` (best-effort),
+/// with `BEADS_DIR` pointing bd at the store dir so a relocated store is
+/// both written and read at `.ddl/beads/` — never a second `.beads/`.
 /// Returns true only when the command ran and exited successfully.
-fn run_bd_export(repo_root: &std::path::Path) -> bool {
+fn run_bd_export(repo_root: &std::path::Path, beads_dir: &std::path::Path) -> bool {
     let Some(bd) = find_in_path("bd") else {
         return false;
     };
     std::process::Command::new(bd)
-        .args(["export", "-o", ".beads/issues.jsonl"])
+        .args(["export", "-o"])
+        .arg(beads_dir.join("issues.jsonl"))
+        .env("BEADS_DIR", beads_dir)
         .current_dir(repo_root)
         .stdin(std::process::Stdio::null())
         .output()
@@ -203,15 +219,22 @@ fn run_bd_export(repo_root: &std::path::Path) -> bool {
         .unwrap_or(false)
 }
 
-/// Stage `.beads/issues.jsonl` (+ config, .gitignore) with `git add -f` when
-/// they exist but are untracked. Best-effort: returns the files successfully
-/// staged; failures (no git repo, no changes) yield an empty Vec.
-fn stage_beads_files(repo_root: &std::path::Path) -> Vec<String> {
+/// Stage the store's `issues.jsonl` (+ config, .gitignore) when they exist
+/// but are untracked. Legacy `.beads/` candidates are added with `-f` (the
+/// global `~/.gitignore` excludes `.beads/`, so a plain add silently no-ops);
+/// relocated `.ddl/beads/` candidates take a plain add. Best-effort: returns
+/// the files successfully staged; failures (no git repo, no changes) yield
+/// an empty Vec.
+fn stage_beads_files(
+    repo_root: &std::path::Path,
+    beads_dir: &std::path::Path,
+    relocated: bool,
+) -> Vec<String> {
     let candidates = ["issues.jsonl", "config.yaml", ".gitignore"];
     let existing: Vec<String> = candidates
         .iter()
-        .filter(|f| repo_root.join(".beads").join(**f).is_file())
-        .map(|f| format!(".beads/{f}"))
+        .filter(|f| beads_dir.join(**f).is_file())
+        .map(|f| beads_dir.join(f).to_string_lossy().into_owned())
         .collect();
     if existing.is_empty() {
         return Vec::new();
@@ -233,7 +256,10 @@ fn stage_beads_files(repo_root: &std::path::Path) -> Vec<String> {
         return Vec::new();
     }
     let mut cmd = std::process::Command::new("git");
-    cmd.args(["add", "-f"]);
+    cmd.args(["add"]);
+    if !relocated {
+        cmd.arg("-f");
+    }
     for f in &untracked {
         cmd.arg(f);
     }

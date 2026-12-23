@@ -791,8 +791,20 @@ fn wire_hook(lines: &mut Vec<String>, hook: &str, block: &str) -> Result<bool> {
 
 /// Ensure tool data dir entries are in the .gitignore `content`
 /// (None = file missing). Returns new content and the entries actually added.
-/// Idempotent: entries already present are not duplicated.
+/// Idempotent: entries already present are not duplicated. Includes the
+/// beads negation block (legacy `.beads/` stores).
 pub fn ensure_gitignore_tool_dirs(content: Option<&str>) -> (String, Vec<String>) {
+    ensure_gitignore_tool_dirs_beads(content, true)
+}
+
+/// [`ensure_gitignore_tool_dirs`] with the beads negation block optional
+/// (DDL-3jm9.3): a repo whose store moved to `.ddl/beads/` has no `.beads/`
+/// dir, so `!.beads/` would re-include a path that must never become a
+/// second ticket store.
+pub fn ensure_gitignore_tool_dirs_beads(
+    content: Option<&str>,
+    include_beads_negation: bool,
+) -> (String, Vec<String>) {
     let existing: Vec<String> = content
         .unwrap_or("")
         .lines()
@@ -809,7 +821,7 @@ pub fn ensure_gitignore_tool_dirs(content: Option<&str>) -> (String, Vec<String>
     // (negation present, DB re-ignore absent) is not produced by ddl and
     // must not be "fixed" by duplicating lines.
     let negation_absent = !existing.contains(&"!.beads/".to_string());
-    if negation_absent {
+    if include_beads_negation && negation_absent {
         to_add.extend(GITIGNORE_BEADS_NEGATION.iter().map(|e| e.to_string()));
     }
     if to_add.is_empty() {
