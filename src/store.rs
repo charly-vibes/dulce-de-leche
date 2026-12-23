@@ -464,11 +464,14 @@ fn ensure_bundle_entry(
         source,
         contract_sha256,
     } = *binding;
+    // DDL-ajw: the bundle manifest's recorded digest must parse as SHA-256 —
+    // a malformed binding refuses the entry, it is never compared or copied.
+    let expected = crate::manifest::lock_sha256(archive_sha256)?;
     let actual = sha256_hex(archive);
-    if actual != archive_sha256.to_lowercase() {
+    if actual != expected.hex() {
         return Err(DdlError::ChecksumMismatch {
             tool: tool.to_string(),
-            expected: archive_sha256.to_lowercase(),
+            expected: expected.hex().to_string(),
             actual,
             url: source.to_string(),
         });
@@ -477,7 +480,7 @@ fn ensure_bundle_entry(
         tool: tool.to_string(),
         version: version.to_string(),
         target: target.to_string(),
-        sha256: Some(archive_sha256.to_lowercase()),
+        sha256: Some(expected.hex().to_string()),
         source: Some(source.to_string()),
         provenance: Some(BUNDLE_PROVENANCE.to_string()),
         contract_sha256: contract_sha256.map(str::to_string),
@@ -1193,7 +1196,7 @@ pub fn ensure_global_lock(ddl_home: &Path) -> Result<ToolsLock> {
         &declarations,
         &crate::manifest::InstallLock::default(),
         None,
-    );
+    )?;
     std::fs::create_dir_all(ddl_home)?;
     lock.write(&path)?;
     Ok(lock)

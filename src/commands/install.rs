@@ -295,17 +295,28 @@ pub(crate) fn env_manifest(root: &Path) -> Result<DdlDir> {
     DdlDir::create_at(&root.join(".ddl"))
 }
 
+/// One store entry's coordinates: which tool, at which version, for which
+/// target key. Groups the identity arguments the store-entry flows share.
+pub(crate) struct StoreEntry<'a> {
+    pub tool: &'a Tool,
+    pub version: &'a str,
+    pub target: &'a str,
+}
+
 /// Ensure one `(tool, version, target)` store entry, falling back to a
 /// cargo build into the store when the release publishes no binary
 /// (bootstrap § Install known tool).
 pub(crate) fn ensure_with_fallback(
     store_root: &Path,
-    tool: &Tool,
-    version: &str,
-    target: &str,
+    entry: &StoreEntry<'_>,
     source: &ArtifactSource,
     verbose: bool,
 ) -> Result<EntryOutcome> {
+    let StoreEntry {
+        tool,
+        version,
+        target,
+    } = entry;
     match crate::store::ensure_entry(store_root, tool.name, version, target, source, verbose) {
         Err(DdlError::NoReleaseBinary { .. }) => {
             let fallback = ArtifactSource::Cargo {
@@ -398,11 +409,16 @@ fn install_into_environment(tool: &Tool, global: bool, args: &crate::cli::Args) 
         .cloned()
         .unwrap_or_default();
     let source = artifact_source_for(tool, &version, &lock_target);
-    let outcome = ensure_with_fallback(&store_root, tool, &version, &target, &source, verbose)?;
+    let store_entry = StoreEntry {
+        tool,
+        version: &version,
+        target: &target,
+    };
+    let outcome = ensure_with_fallback(&store_root, &store_entry, &source, verbose)?;
 
     let already = outcome == EntryOutcome::Present;
     if already {
-        verify_stored_entry(&store_root, tool.name, &version, &target, &lock_target)?;
+        verify_stored_entry(&store_root, &store_entry, &lock_target)?;
     } else if let Some(digest) =
         read_store_identity(&store_root, tool.name, &version, &target).and_then(|i| i.sha256)
     {
@@ -464,11 +480,12 @@ fn install_into_environment(tool: &Tool, global: bool, args: &crate::cli::Args) 
 /// disagree, the entry was not installed from the locked artifact.
 fn verify_stored_entry(
     store_root: &Path,
-    tool: &str,
-    version: &str,
-    target: &str,
+    entry: &StoreEntry<'_>,
     lock_target: &ToolTarget,
 ) -> Result<()> {
+    let tool = entry.tool.name;
+    let version = entry.version;
+    let target = entry.target;
     let Some(expected) = lock_target.sha256.as_deref() else {
         return Ok(());
     };

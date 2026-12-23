@@ -168,18 +168,30 @@ pub(crate) fn lock_sha256(hex: &str) -> Result<genesis::digest::Digest> {
         .map_err(|e| DdlError::InvalidDigest(e.to_string()))
 }
 
+/// The naming identity of a recorded install: everything about an entry
+/// except its digests. Groups [`LockEntry::new`]'s descriptive fields so
+/// the validated constructor stays at the params threshold.
+pub(crate) struct RecordedTool {
+    pub tool: String,
+    pub version: String,
+    pub artifact_url: String,
+}
+
 impl LockEntry {
     /// Validated constructor for a recorded install identity. Both digests
     /// must parse as SHA-256 — a malformed digest is refused here, at the
     /// record's construction, never stored into the lock.
     pub fn new(
-        tool: String,
-        version: String,
-        artifact_url: String,
+        recorded: RecordedTool,
         sha256: String,
         recorded_epoch_day: u64,
         contract_sha256: Option<String>,
     ) -> Result<Self> {
+        let RecordedTool {
+            tool,
+            version,
+            artifact_url,
+        } = recorded;
         lock_sha256(&sha256)?;
         if let Some(contract) = &contract_sha256 {
             lock_sha256(contract)?;
@@ -314,6 +326,9 @@ pub fn parse_fleet_pins(text: &str) -> Vec<(String, String)> {
 }
 
 #[cfg(test)]
+mod digest_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -379,111 +394,5 @@ mod tests {
         assert!(m.is_installed("wai"));
         assert!(!m.is_inited("wai"));
         assert!(m.inited.is_empty());
-    }
-
-    #[test]
-    fn lock_entry_construction_refuses_malformed_sha256() {
-        // DDL-ajw: a recorded identity is built through a validated
-        // constructor — wrong length, uppercase, and non-hex digits are
-        // refused at construction, never stored.
-        let short = LockEntry::new(
-            "wai".into(),
-            "2026.10.3".into(),
-            "https://example.test/wai.tar.gz".into(),
-            "abc".into(),
-            20_470,
-            None,
-        );
-        assert!(short.is_err(), "a 3-char digest must be refused");
-        let upper = LockEntry::new(
-            "wai".into(),
-            "2026.10.3".into(),
-            "https://example.test/wai.tar.gz".into(),
-            "A".repeat(64),
-            20_470,
-            None,
-        );
-        assert!(
-            upper.is_err(),
-            "uppercase hex must be refused, not normalized"
-        );
-        let bad_contract = LockEntry::new(
-            "wai".into(),
-            "2026.10.3".into(),
-            "https://example.test/wai.tar.gz".into(),
-            "a".repeat(64),
-            20_470,
-            Some("cafecode".into()),
-        );
-        assert!(
-            bad_contract.is_err(),
-            "a malformed contract digest must be refused"
-        );
-        let ok = LockEntry::new(
-            "wai".into(),
-            "2026.10.3".into(),
-            "https://example.test/wai.tar.gz".into(),
-            "a".repeat(64),
-            20_470,
-            Some("c".repeat(64)),
-        )
-        .expect("well-formed digests must construct");
-        assert_eq!(ok.sha256, "a".repeat(64));
-        assert_eq!(ok.contract_sha256.as_deref(), Some("c".repeat(64).as_str()));
-    }
-
-    #[test]
-    fn lock_sha256_boundary_refuses_wrong_length_uppercase_and_non_hex() {
-        assert!(
-            lock_sha256(&"a".repeat(63)).is_err(),
-            "short digest refused"
-        );
-        assert!(lock_sha256(&"a".repeat(65)).is_err(), "long digest refused");
-        assert!(
-            lock_sha256(&"a".repeat(64).to_uppercase()).is_err(),
-            "uppercase refused"
-        );
-        assert!(
-            lock_sha256(&format!("{}zz", "a".repeat(62))).is_err(),
-            "non-hex digits refused"
-        );
-        assert!(
-            lock_sha256(&"a".repeat(64)).is_ok(),
-            "64 lowercase hex digits accepted"
-        );
-    }
-
-    #[test]
-    fn old_bare_hex_lock_still_loads_and_round_trips_byte_identically() {
-        // The persisted lock format is bare hex — no `sha256:` prefix. A
-        // 0.15.x-era lock (both digests present) must parse unchanged, and
-        // parse → serialize must not move a byte.
-        let old = format!(
-            r#"{{"entries":{{"wai":{{"tool":"wai","version":"2026.10.3","artifact_url":"https://example.test/wai.tar.gz","sha256":"{}","recorded_epoch_day":20470,"contract_sha256":"{}"}}}}}}"#,
-            "a".repeat(64),
-            "c".repeat(64),
-        );
-        let lock = InstallLock::parse(&old).expect("an old-format lock must still load");
-        let entry = lock.get("wai").expect("entry present");
-        assert_eq!(entry.sha256, "a".repeat(64));
-        let serialized = serde_json::to_string(&lock).expect("serialize");
-        assert_eq!(serialized, old, "parse → serialize must be byte-identical");
-    }
-
-    #[test]
-    fn old_lock_without_contract_digest_parses_and_reloads_identically() {
-        // Locks recorded before bundle caching (wild-xgd) carry no
-        // contract_sha256; serde's default keeps them loading, and the
-        // round-trip stays semantically identical.
-        let old = format!(
-            r#"{{"entries":{{"wai":{{"tool":"wai","version":"2026.10.3","artifact_url":"https://example.test/wai.tar.gz","sha256":"{}","recorded_epoch_day":20470}}}}}}"#,
-            "a".repeat(64),
-        );
-        let lock = InstallLock::parse(&old).expect("old lock must load");
-        let entry = lock.get("wai").expect("entry present");
-        assert!(entry.contract_sha256.is_none());
-        let reloaded =
-            InstallLock::parse(&serde_json::to_string(&lock).expect("serialize")).expect("reload");
-        assert_eq!(lock, reloaded);
     }
 }

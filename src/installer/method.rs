@@ -174,9 +174,11 @@ pub fn upgrade_decision(
     Ok(UpgradeDecision::Upgrade {
         from: current.clone(),
         to: Box::new(LockEntry::new(
-            current.tool.clone(),
-            candidate.version.clone(),
-            candidate.artifact_url.clone(),
+            crate::manifest::RecordedTool {
+                tool: current.tool.clone(),
+                version: candidate.version.clone(),
+                artifact_url: candidate.artifact_url.clone(),
+            },
             candidate.sha256.clone(),
             today_epoch_day,
             // Unknown until the candidate's bundle is fetched and verified

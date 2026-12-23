@@ -28,11 +28,21 @@ use crate::platform::Tool;
 use crate::store;
 
 use super::install::{
-    EnvTarget, artifact_source_for, declaration_doc, declaration_path, declare_divergence,
-    diverge_reason, ensure_with_fallback, env_manifest, fleet_pin, load_env_lock, mirrored,
-    read_store_identity, reject, remove_declaration_diverge, resolve_env_target, resolved_entry,
-    set_declaration_tool, write_declaration, write_env_lock_if_changed,
+    EnvTarget, StoreEntry, artifact_source_for, declaration_doc, declaration_path,
+    declare_divergence, diverge_reason, ensure_with_fallback, env_manifest, fleet_pin,
+    load_env_lock, mirrored, read_store_identity, reject, remove_declaration_diverge,
+    resolve_env_target, resolved_entry, set_declaration_tool, write_declaration,
+    write_env_lock_if_changed,
 };
+
+/// A store entry's coordinates for this upgrade's tool and version.
+fn store_entry<'a>(tool: &'a Tool, version: &'a str, target: &'a str) -> StoreEntry<'a> {
+    StoreEntry {
+        tool,
+        version,
+        target,
+    }
+}
 
 /// The tally of one environment's upgrade run.
 #[derive(Default)]
@@ -103,7 +113,12 @@ fn install_version(
     if tool.npm_package.is_some() {
         let lock_target = new_entry.targets.get(&current).cloned().unwrap_or_default();
         let source = artifact_source_for(tool, version, &lock_target);
-        ensure_with_fallback(store_root, tool, version, &current, &source, verbose)?;
+        ensure_with_fallback(
+            store_root,
+            &store_entry(tool, version, &current),
+            &source,
+            verbose,
+        )?;
         return Ok(digests);
     }
     for (key, lock_target) in &new_entry.targets {
@@ -115,7 +130,12 @@ fn install_version(
         // The cargo fallback applies to the current machine's target only:
         // other targets have no local build to fall back to.
         if *key == current {
-            ensure_with_fallback(store_root, tool, version, key, &source, verbose)?;
+            ensure_with_fallback(
+                store_root,
+                &store_entry(tool, version, key),
+                &source,
+                verbose,
+            )?;
         } else {
             store::ensure_entry(store_root, tool.name, version, key, &source, verbose)?;
         }

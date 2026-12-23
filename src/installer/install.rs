@@ -500,9 +500,11 @@ pub(crate) fn install_binary(
     // malformed digest refuses the install, it never records itself.
     let recorded_epoch_day = release_published_epoch_day(&release)?;
     let entry = LockEntry::new(
-        tool.name.to_string(),
-        version.to_string(),
-        download_url.clone(),
+        crate::manifest::RecordedTool {
+            tool: tool.name.to_string(),
+            version: version.to_string(),
+            artifact_url: download_url.clone(),
+        },
         sha256_hex(&archive_bytes),
         recorded_epoch_day,
         contract_sha256,

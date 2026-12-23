@@ -115,21 +115,7 @@ impl ToolsLock {
             ));
             for (key, entry) in &tool.targets {
                 out.push_str(&format!("\n[tools.{name}.targets.{key}]\n"));
-                if let Some(v) = &entry.source {
-                    out.push_str(&format!("source = \"{v}\"\n"));
-                }
-                if let Some(v) = &entry.sha256 {
-                    out.push_str(&format!("sha256 = \"{v}\"\n"));
-                }
-                if let Some(v) = &entry.provenance {
-                    out.push_str(&format!("provenance = \"{v}\"\n"));
-                }
-                if let Some(v) = &entry.contract_sha256 {
-                    out.push_str(&format!("contract_sha256 = \"{v}\"\n"));
-                }
-                if let Some(v) = &entry.method {
-                    out.push_str(&format!("method = \"{v}\"\n"));
-                }
+                render_target_fields(&mut out, entry);
             }
         }
         out
@@ -156,28 +142,18 @@ impl ToolsLock {
         let current = Platform::detect().map(|p| p.as_str());
         let mut tools = BTreeMap::new();
         for (name, version) in declarations {
-            if let Some(prev) = existing.and_then(|l| l.tools.get(name))
-                && prev.version == *version
-            {
+            if let Some(prev) = unchanged_entry(existing, name, version) {
                 tools.insert(name.clone(), prev.clone());
                 continue;
             }
-            let mut targets = match crate::platform::find_tool(name) {
-                Some(tool) if tool.npm_package.is_none() => binary_targets(tool, version),
-                Some(_) => npm_targets(),
-                None => BTreeMap::new(),
-            };
-            if let Some(key) = current.as_deref()
-                && targets.contains_key(key)
-                && let Some(entry) = legacy.entries.get(name)
-                && entry.version == *version
-            {
-                entry.validate()?;
-                let slot = targets.entry(key.to_string()).or_default();
-                slot.source = Some(entry.artifact_url.clone());
-                slot.sha256 = Some(entry.sha256.clone());
-                slot.provenance = Some("machine-verified".to_string());
-                slot.contract_sha256 = entry.contract_sha256.clone();
+            let mut targets = default_targets(name, version);
+            let legacy_pair = current
+                .as_deref()
+                .filter(|key| targets.contains_key(*key))
+                .and_then(|key| legacy.entries.get(name).map(|entry| (key, entry)))
+                .filter(|(_, entry)| entry.version == *version);
+            if let Some((key, entry)) = legacy_pair {
+                merge_legacy_target(&mut targets, key, entry)?;
             }
             tools.insert(
                 name.clone(),
@@ -212,37 +188,98 @@ impl ToolsLock {
 /// an archive for every release target; digests are attached later from a
 /// verified identity.
 fn binary_targets(tool: &Tool, version: &str) -> BTreeMap<String, ToolTarget> {
-    let mut targets = BTreeMap::new();
-    for os in &RELEASE_OS {
-        for arch in &RELEASE_ARCH {
-            targets.insert(
+    RELEASE_OS
+        .iter()
+        .flat_map(|os| RELEASE_ARCH.iter().map(move |arch| (os, arch)))
+        .map(|(os, arch)| {
+            (
                 target_key(os, arch),
                 ToolTarget {
                     source: Some(release_asset_url(tool, version, os, arch)),
                     ..ToolTarget::default()
                 },
-            );
-        }
-    }
-    targets
+            )
+        })
+        .collect()
 }
 
 /// Per-target entries for a tool without release binaries: the install
 /// method, no source and no sha256 (design D3).
 fn npm_targets() -> BTreeMap<String, ToolTarget> {
-    let mut targets = BTreeMap::new();
-    for os in &RELEASE_OS {
-        for arch in &RELEASE_ARCH {
-            targets.insert(
+    RELEASE_OS
+        .iter()
+        .flat_map(|os| RELEASE_ARCH.iter().map(move |arch| (os, arch)))
+        .map(|(os, arch)| {
+            (
                 target_key(os, arch),
                 ToolTarget {
                     method: Some("npm install".to_string()),
                     ..ToolTarget::default()
                 },
-            );
-        }
+            )
+        })
+        .collect()
+}
+
+/// A tool's entry in an existing lock whose recorded version is unchanged:
+/// kept verbatim (design D4 merge-once semantics).
+fn unchanged_entry<'a>(
+    existing: Option<&'a ToolsLock>,
+    name: &str,
+    version: &str,
+) -> Option<&'a ToolLock> {
+    existing
+        .and_then(|lock| lock.tools.get(name))
+        .filter(|prev| prev.version == version)
+}
+
+/// Per-tool target entries as the lock first records them: release-asset
+/// sources for binary-distributed tools, npm entries otherwise, and an
+/// empty map for tools the platform does not know.
+fn default_targets(name: &str, version: &str) -> BTreeMap<String, ToolTarget> {
+    match crate::platform::find_tool(name) {
+        Some(tool) if tool.npm_package.is_none() => binary_targets(tool, version),
+        Some(_) => npm_targets(),
+        None => BTreeMap::new(),
     }
-    targets
+}
+
+/// Merge the legacy `.ddl/lock.json` entry into the current machine's
+/// target slot: the machine-verified source and digests win. The entry is
+/// copied into the committed lock, so its digests are validated first —
+/// a corrupt legacy record refuses the merge (DDL-ajw), it never reaches
+/// the reviewed file.
+fn merge_legacy_target(
+    targets: &mut BTreeMap<String, ToolTarget>,
+    key: &str,
+    entry: &crate::manifest::LockEntry,
+) -> Result<()> {
+    entry.validate()?;
+    let slot = targets.entry(key.to_string()).or_default();
+    slot.source = Some(entry.artifact_url.clone());
+    slot.sha256 = Some(entry.sha256.clone());
+    slot.provenance = Some("machine-verified".to_string());
+    slot.contract_sha256 = entry.contract_sha256.clone();
+    Ok(())
+}
+
+/// Render one target's optional fields in fixed order.
+fn render_target_fields(out: &mut String, entry: &ToolTarget) {
+    if let Some(v) = &entry.source {
+        out.push_str(&format!("source = \"{v}\"\n"));
+    }
+    if let Some(v) = &entry.sha256 {
+        out.push_str(&format!("sha256 = \"{v}\"\n"));
+    }
+    if let Some(v) = &entry.provenance {
+        out.push_str(&format!("provenance = \"{v}\"\n"));
+    }
+    if let Some(v) = &entry.contract_sha256 {
+        out.push_str(&format!("contract_sha256 = \"{v}\"\n"));
+    }
+    if let Some(v) = &entry.method {
+        out.push_str(&format!("method = \"{v}\"\n"));
+    }
 }
 
 #[cfg(test)]
@@ -270,8 +307,11 @@ mod tests {
             ]),
             &InstallLock::new(),
             None,
-        )
-        .expect("resolve of an empty legacy lock cannot fail");
+        );
+        let lock = match lock {
+            Ok(lock) => lock,
+            Err(e) => panic!("resolve of an empty legacy lock cannot fail: {e}"),
+        };
         let text = lock.render();
         assert!(text.starts_with("# Tool lock"));
         assert!(text.contains("schema = 1"));
@@ -287,8 +327,11 @@ mod tests {
             &BTreeMap::from([("openspec".to_string(), "7.3.0".to_string())]),
             &InstallLock::new(),
             None,
-        )
-        .expect("resolve of an empty legacy lock cannot fail");
+        );
+        let lock = match lock {
+            Ok(lock) => lock,
+            Err(e) => panic!("resolve of an empty legacy lock cannot fail: {e}"),
+        };
         let parsed = ToolsLock::parse(&lock.render()).unwrap();
         assert_eq!(parsed, lock);
     }
@@ -298,10 +341,13 @@ mod tests {
         // DDL-ajw: the legacy `.ddl/lock.json` entry merges into the
         // committed lock — a malformed digest refuses the merge, it is
         // never copied into the reviewed record.
-        let legacy = InstallLock::parse(
+        let parsed = InstallLock::parse(
             r#"{"entries":{"wai":{"tool":"wai","version":"2026.11.17","artifact_url":"https://example.test/wai.tar.gz","sha256":"short","recorded_epoch_day":20470}}}"#,
-        )
-        .expect("tolerant parse of a corrupt legacy lock");
+        );
+        let legacy = match parsed {
+            Ok(lock) => lock,
+            Err(e) => panic!("tolerant parse of a corrupt legacy lock failed: {e}"),
+        };
         let decls = BTreeMap::from([("wai".to_string(), "2026.11.17".to_string())]);
         assert!(
             ToolsLock::resolve(&decls, &legacy, None).is_err(),
