@@ -80,7 +80,7 @@ serial_test = "3"
 # DDL-5e98.1.19 (tasks 3.6, design D2): the 5 ms lock-resolution budget is
 # measured with criterion in benches/shim.rs ([[bench]] name = "shim",
 # harness = false). Dev-only: the shim binary itself never links it.
-criterion = "0.5"
+criterion = "0.8"
 
 [[bench]]
 name = "shim"
