@@ -1,12 +1,12 @@
 {
   "ok": true,
   "envelope_version": "0.1",
-  "cli_version": "0.4.0",
+  "cli_version": "0.5.0",
   "envelope_kind": "ok",
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-14",
-    "generated_at": "2026-12-14T20:05:31.796482302Z",
+    "generated_at": "2026-12-27T18:14:07.182682027Z",
     "sources": [
       {
         "name": "beads",
@@ -18,34 +18,34 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-14T20:04:54Z",
+        "observed_at": "2026-12-24T14:06:56Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "openspec",
         "status": "present",
-        "observed_at": "2026-12-14T19:14:53.622028358Z",
+        "observed_at": "2026-12-23T13:15:49Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "whisper",
         "status": "present",
-        "observed_at": "2026-12-14T15:36:24Z",
+        "observed_at": "2026-12-16T15:24:00Z",
         "staleness": "fresh",
         "detail": null
       },
       {
         "name": "curation",
         "status": "present",
-        "observed_at": "2026-11-18T21:37:03.806048164Z",
-        "staleness": "stale",
+        "observed_at": "2026-12-27T18:11:56.919152013Z",
+        "staleness": "fresh",
         "detail": null
       }
     ],
     "curation": {
-      "updated_at": "2026-11-18T21:37:03.806048164Z",
+      "updated_at": "2026-12-27T18:11:56.919152013Z",
       "confirmed_at": "2026-11-18T00:00:00Z"
     },
     "purpose_lite": "dulce-de-leche (ddl) — orchestrator that installs, configures, and updates every charly-vibes tool",
@@ -57,33 +57,33 @@
     "needs_retriage": [],
     "recent": [
       {
-        "sha": "5b4bf1d428275eafaa640b7fc0ccb2e4e67f5252",
-        "committed_at": "2026-12-14T20:04:54Z",
-        "subject": "docs: fleet-incidents — relocation dogfood incidents (DDL-5e98.3.7)",
+        "sha": "56edd72a3c81200df22644fda3a3e503bcb6e246",
+        "committed_at": "2026-12-24T14:06:56Z",
+        "subject": "chore(record): capture scheduled snapshot",
         "outcome": null
       },
       {
-        "sha": "f623b8e92dd8a268c940468da774bf703d232ada",
-        "committed_at": "2026-12-14T20:02:21Z",
-        "subject": "chore(ddl): ignore relocated machine-local dont state and bd gate lock",
+        "sha": "c1fef86b63eeb0f3497f45042380d96d897ab2d9",
+        "committed_at": "2026-12-23T14:08:22Z",
+        "subject": "Merge pull request #150 from charly-vibes/fix/advisory-0.15.2",
         "outcome": null
       },
       {
-        "sha": "d00e96a366339163b774c4671a770745296c93b9",
-        "committed_at": "2026-12-14T19:51:04Z",
-        "subject": "chore(ddl): relocate tool state into .ddl/",
+        "sha": "ff523ad78b4c7d45ca9cbebf172ef3df337b5bab",
+        "committed_at": "2026-12-23T14:03:34Z",
+        "subject": "chore(record): capture scheduled snapshot",
         "outcome": null
       },
       {
-        "sha": "84b01bae40ca419a51a09dbb52db8c2d96243725",
-        "committed_at": "2026-12-14T19:50:10Z",
-        "subject": "fix(migrate): refresh the brief render pair into the relocation commit",
+        "sha": "35287e85f5a0194c9337a82e5c6d140f15a0f79b",
+        "committed_at": "2026-12-23T13:53:26Z",
+        "subject": "fix(deps): drop yanked serde/chacha20/pin-project-lite, tokio 1.55 for RUSTSEC-2026-0386 (DDL-3jm9)",
         "outcome": null
       },
       {
-        "sha": "be8abd34c98ad06c3d34fe199dcf4fab9a61e392",
-        "committed_at": "2026-12-14T19:45:12Z",
-        "subject": "docs(session): carry branch session notes and handoff onto the epic branch",
+        "sha": "83f788344a5d84295172f4bdedbd45bc0abe83be",
+        "committed_at": "2026-12-23T13:36:13Z",
+        "subject": "Merge pull request #149 from charly-vibes/feat/standard-gate",
         "outcome": null
       }
     ],
@@ -100,8 +100,8 @@
         "recent": 195
       }
     },
-    "head_sha": "5b4bf1d428275eafaa640b7fc0ccb2e4e67f5252",
-    "source_hash": "8fb6490a41a9500123e7c2e7e6e967b516515a25ea8b6e4bd308979b6f51d56b",
+    "head_sha": "56edd72a3c81200df22644fda3a3e503bcb6e246",
+    "source_hash": "c71ffb71a27444cab006e95215068e9a664cf25907a6f5a169d91e42e400a1a9",
     "warnings": [
       {
         "source": "beads",

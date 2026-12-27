@@ -30,11 +30,11 @@ none
 
 ## Recent
 
-- 5b4bf1d428275eafaa640b7fc0ccb2e4e67f5252 docs: fleet-incidents — relocation dogfood incidents (DDL-5e98.3.7) (2026-12-14T20:04:54Z)
-- f623b8e92dd8a268c940468da774bf703d232ada chore(ddl): ignore relocated machine-local dont state and bd gate lock (2026-12-14T20:02:21Z)
-- d00e96a366339163b774c4671a770745296c93b9 chore(ddl): relocate tool state into .ddl/ (2026-12-14T19:51:04Z)
-- 84b01bae40ca419a51a09dbb52db8c2d96243725 fix(migrate): refresh the brief render pair into the relocation commit (2026-12-14T19:50:10Z)
-- be8abd34c98ad06c3d34fe199dcf4fab9a61e392 docs(session): carry branch session notes and handoff onto the epic branch (2026-12-14T19:45:12Z)
+- 56edd72a3c81200df22644fda3a3e503bcb6e246 chore(record): capture scheduled snapshot (2026-12-24T14:06:56Z)
+- c1fef86b63eeb0f3497f45042380d96d897ab2d9 Merge pull request #150 from charly-vibes/fix/advisory-0.15.2 (2026-12-23T14:08:22Z)
+- ff523ad78b4c7d45ca9cbebf172ef3df337b5bab chore(record): capture scheduled snapshot (2026-12-23T14:03:34Z)
+- 35287e85f5a0194c9337a82e5c6d140f15a0f79b fix(deps): drop yanked serde/chacha20/pin-project-lite, tokio 1.55 for RUSTSEC-2026-0386 (DDL-3jm9) (2026-12-23T13:53:26Z)
+- 83f788344a5d84295172f4bdedbd45bc0abe83be Merge pull request #149 from charly-vibes/feat/standard-gate (2026-12-23T13:36:13Z)
 (195 more omitted)
 
 ## Health + confidence
@@ -46,11 +46,11 @@ Health: **unknown** — basis: none — owner: charly — reason: none
 | source | status | observed_at | staleness | detail |
 | --- | --- | --- | --- | --- |
 | beads | missing | none | unknown | .beads/issues.jsonl does not exist |
-| git | present | 2026-12-14T20:04:54Z | fresh | none |
-| openspec | present | 2026-12-14T19:14:53Z | fresh | none |
-| whisper | present | 2026-12-14T15:36:24Z | fresh | none |
-| curation | present | 2026-11-18T21:37:03Z | stale | none |
+| git | present | 2026-12-24T14:06:56Z | fresh | none |
+| openspec | present | 2026-12-23T13:15:49Z | fresh | none |
+| whisper | present | 2026-12-16T15:24:00Z | fresh | none |
+| curation | present | 2026-12-27T18:11:56Z | fresh | none |
 
-Curation: updated_at 2026-11-18T21:37:03Z; confirmed_at 2026-11-18T00:00:00Z.
+Curation: updated_at 2026-12-27T18:11:56Z; confirmed_at 2026-11-18T00:00:00Z.
 
-Freshness: generated_at 2026-12-14T20:05:31Z; per-source observed_at and staleness are listed above.
+Freshness: generated_at 2026-12-27T18:14:07Z; per-source observed_at and staleness are listed above.
