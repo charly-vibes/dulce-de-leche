@@ -89,6 +89,7 @@ Reader question: how is it structured and why
 - kaya/Artifact/1ea7a2a — 1ea7a2abbccc90138f9e7970e8db2c70ad864a47
 - kaya/Artifact/1edf6d1 — 1edf6d16c741d94e6ca363bccc7468517bcb0d0f
 - kaya/Artifact/1f66b85 — 1f66b85b0c214dd702ec567987f3e49b5c440cf1
+- kaya/Artifact/1f6aaee — 1f6aaee9c90c672917e9ef8d4cc80c325c31703f
 - kaya/Artifact/201cb52 — 201cb52d2c1ad5d7fdf5abb8e18ed411f61ff927
 - kaya/Artifact/20712d0 — 20712d0b328fc5abedf5180750b84766d21caebb
 - kaya/Artifact/20a37b2 — 20a37b226ab745ba1bae777c94026c582542c531
@@ -299,6 +300,7 @@ Reader question: how is it structured and why
 - kaya/Artifact/a662281 — a662281f1a6811799656af162f757b3183b6dd66
 - kaya/Artifact/a6fb33d — a6fb33d424ec74f0ad16f819dccea7465bfccd5f
 - kaya/Artifact/a7045b3 — a7045b3328d2adb22bb91ebf593112e2ff9cd0b3
+- kaya/Artifact/a75b43b — a75b43b64b65c2460f4fe4f30d9d137a4e5ac072
 - kaya/Artifact/a7c2ee2 — a7c2ee2e63484bbd851cae61e16898e216370fb1
 - kaya/Artifact/a8115b6 — a8115b6aace429b72861cf41c9fd8d35d01bed3f
 - kaya/Artifact/a899c08 — a899c08c9b6351faac07772c9e43dca55d4a79e1
@@ -458,6 +460,6 @@ Reader question: how is it structured and why
 - kaya/Source/openspec-changes@d559ed4 — openspec/changes@d559ed4
 - kaya/Source/wai-projects-dulce-de-leche@d559ed4 — .wai/projects/dulce-de-leche@d559ed4
 
-_448 nodes from 451 events._
+_450 nodes from 453 events._
 
 <!-- kaya:end generated:publication.product.architecture-design -->
