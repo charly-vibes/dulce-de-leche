@@ -255,7 +255,6 @@ pub fn enforcement_phase(args: &crate::cli::Args) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
 
     fn quiet_args() -> crate::cli::Args {
         <crate::cli::Args as clap::Parser>::parse_from(["ddl"])

@@ -1519,10 +1519,7 @@ fn stale_enforcement_pins(pins_text: &str) -> Vec<String> {
         let Some(current) = pins.get(*tool).and_then(|v| v.as_str()) else {
             continue;
         };
-        match (
-            semver::Version::parse(current),
-            semver::Version::parse(min),
-        ) {
+        match (semver::Version::parse(current), semver::Version::parse(min)) {
             (Ok(cur), Ok(min)) if cur < min => {
                 stale.push(format!("{tool} {current} (enforcement needs {min})"))
             }
