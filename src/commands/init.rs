@@ -8,10 +8,12 @@
 
 use super::*;
 
+mod enforcement;
 mod gates;
 mod phases;
 mod select;
 
+pub(crate) use enforcement::enforcement_phase;
 pub(crate) use gates::*;
 pub(crate) use phases::*;
 pub(crate) use select::*;
@@ -54,6 +56,11 @@ fn init_tail_phase(
 ) -> Result<()> {
     if gates {
         gates_phase(args)?;
+        // Enforcement, not just harness (dulce-de-leche#154): gate mode,
+        // the canonical [[boundaries]] table, the features/core layout,
+        // enforcement-current pins, and the wai-way next steps. Advisory:
+        // a malformed pretender.toml warns and is left untouched.
+        enforcement_phase(args)?;
     }
     force_wai(args);
     let incit_selected = selected.iter().any(|t| t == "incitaciones");
