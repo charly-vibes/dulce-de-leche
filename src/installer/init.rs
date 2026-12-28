@@ -453,9 +453,9 @@ fn build_tool_init_command<S: AsRef<std::ffi::OsStr>>(
     let mut overrides: Vec<(&str, std::ffi::OsString)> = Vec::new();
     if tool.name == "bd"
         && let Some(cwd) = std::env::current_dir().ok()
-        && crate::bd_relocated(&cwd)
+        && let Some(dest) = bd_store_birth_override(&cwd)
     {
-        overrides.push(("BEADS_DIR", cwd.join(".ddl").join("beads").into_os_string()));
+        overrides.push(("BEADS_DIR", dest.into_os_string()));
     }
     if let Some(bin_dir) = ddl_bin_dir() {
         overrides.push((
@@ -467,6 +467,27 @@ fn build_tool_init_command<S: AsRef<std::ffi::OsStr>>(
         DdlError::InstallFailed(format!("{} init rejected by child policy: {e}", tool.name))
     })?;
     Ok(command)
+}
+
+/// Where `bd init` should birth its store, if ddl must steer it
+/// (dulce-de-leche#157 posture: migration should not be necessary on
+/// setup — fresh repos are born relocated).
+///
+/// - relocated repo → `.ddl/beads` (DDL-3jm9.3: never gain a second store)
+/// - fresh repo (no store anywhere) → `.ddl/beads`: nothing is tracked
+///   yet, so birthing relocated costs nothing and a later `ddl migrate
+///   --force` becomes unnecessary
+/// - existing root store (`.beads/` present, not relocated) → `None`: the
+///   user's store is where it is; creating `.ddl/beads` beside it would
+///   manufacture the second-store hazard this override exists to prevent
+///   (relocation of that repo stays `ddl migrate`'s reviewable commit)
+fn bd_store_birth_override(cwd: &std::path::Path) -> Option<std::path::PathBuf> {
+    let dest = cwd.join(".ddl").join("beads");
+    if crate::bd_relocated(cwd) || !cwd.join(".beads").exists() {
+        Some(dest)
+    } else {
+        None
+    }
 }
 
 /// Print the success line for a finished init child.
@@ -777,5 +798,42 @@ mod openspec_init_args_tests {
             );
         }
         assert_eq!(openspec_init_args(None), vec!["init", "--tools", "none"]);
+    }
+}
+
+#[cfg(test)]
+mod bd_store_birth_override_tests {
+    use super::*;
+
+    #[test]
+    fn fresh_repo_births_relocated() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(
+            bd_store_birth_override(dir.path()),
+            Some(dir.path().join(".ddl").join("beads")),
+            "a fresh repo must be born relocated — migration should never be needed on setup"
+        );
+    }
+
+    #[test]
+    fn relocated_repo_stays_pointed_at_the_relocated_store() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(".ddl/beads")).unwrap();
+        assert_eq!(
+            bd_store_birth_override(dir.path()),
+            Some(dir.path().join(".ddl").join("beads")),
+            "DDL-3jm9.3: a relocated repo must never gain a second store"
+        );
+    }
+
+    #[test]
+    fn existing_root_store_is_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(".beads")).unwrap();
+        assert_eq!(
+            bd_store_birth_override(dir.path()),
+            None,
+            "an existing root store must not gain a relocated twin — that repo's move belongs to ddl migrate"
+        );
     }
 }
