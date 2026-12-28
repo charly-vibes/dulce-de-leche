@@ -5,6 +5,38 @@ All notable changes to dulce-de-leche (ddl) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.16.0] - 2026-12-28
+
+### Added
+
+- **Architecture enforcement on `ddl init --gates`** (#154): gates wiring
+  now sets up enforcement, not just the harness. `pretender.toml` flips to
+  `mode = "gate"` (surgical text edit — comments and unrelated tables
+  survive byte-for-byte), the canonical `[[boundaries]]` table is appended
+  when undeclared (features may not import features; everything may use
+  core), `src/features/` + `src/core/` are scaffolded, and
+  `versions.ddl.toml` pins move to the enforcement minimums (pretender
+  0.15.0, testaruda 0.5.12) with rationale comments preserved. Idempotent:
+  a rerun prints already-set lines and touches nothing. An unparseable
+  `pretender.toml` is left untouched with a named warning — init never
+  clobbers what it cannot read. Init prints the wai way as next steps:
+  spec first in openspec (intent + 2–3 examples + one "not now"), `wai
+  add research` / `wai add design` for decisions, `bd ready` for work.
+
+- **`ddl.repo.enforcement` doctor check** (#154): raises notifications
+  when architecture enforcement needs change — malformed `pretender.toml`,
+  `mode` other than `gate`, no `[[boundaries]]` table, boundaries declared
+  without the `features`/`core` layout, pins predating the enforcement
+  minimums. Silent on live setups.
+
+### Changed
+
+- Fleet pins: pretender 0.15.0 (boundary enforcement, gate participation,
+  baseline bypass), testaruda 0.5.12 (fail-closed zero-inventory exit 21,
+  fail-closed genesis init).
+
 ## [0.15.2] - 2026-12-23
 
 ### Added
