@@ -229,6 +229,9 @@ pub(crate) fn register_repo_checks(runner: &mut DoctorRunner) {
 fn repo_checks() -> Vec<Box<dyn genesis::doctor::DoctorCheck>> {
     vec![
         Box::new(RepoGatesCheck),
+        // Enforcement readiness (dulce-de-leche#154): boundaries declared,
+        // gate mode on, layout present, pins enforcement-current.
+        Box::new(RepoEnforcementCheck),
         Box::new(RepoAgentBlocksCheck),
         Box::new(RepoGitignoreCheck),
         // Committed `.ddl/` state hidden by a root/global ignore rule

@@ -1489,6 +1489,130 @@ fn bug_provenance_message(total: usize, unknown: usize) -> String {
     }
 }
 
+/// Check architecture-enforcement readiness (dulce-de-leche#154).
+///
+/// Fires only where the gate stack lives (a `pretender.toml` exists —
+/// otherwise `ddl.repo.gates` already owns the wiring debt). Notifications
+/// name exactly what must change for the crystal/fluid rule to be
+/// enforced, not merely wired:
+///
+/// - malformed `pretender.toml`: `ddl init --gates` refuses it (the
+///   testaruda#111 posture); doctor must not pretend it reads.
+/// - `check.mode` other than `gate`: boundary findings only hard-fail in
+///   gate mode; tiered silently degrades to advisory.
+/// - no `[[boundaries]]` table: the rule is undeclared.
+/// - `[[boundaries]]` declared but `src/features`/`src/core` absent: the
+///   table addresses paths that do not exist.
+/// - `versions.ddl.toml` pins predating enforcement (pretender 0.15.0,
+///   testaruda 0.5.12): the wiring would run binaries that cannot enforce.
+pub struct RepoEnforcementCheck;
+
+/// Versions below which the gate stack cannot enforce boundaries.
+const ENFORCEMENT_MINIMUMS: &[(&str, &str)] = &[("pretender", "0.15.0"), ("testaruda", "0.5.12")];
+
+fn stale_enforcement_pins(pins_text: &str) -> Vec<String> {
+    let Ok(pins) = toml::from_str::<toml::Value>(pins_text) else {
+        return vec![];
+    };
+    let mut stale = Vec::new();
+    for (tool, min) in ENFORCEMENT_MINIMUMS {
+        let Some(current) = pins.get(*tool).and_then(|v| v.as_str()) else {
+            continue;
+        };
+        match (
+            semver::Version::parse(current),
+            semver::Version::parse(min),
+        ) {
+            (Ok(cur), Ok(min)) if cur < min => {
+                stale.push(format!("{tool} {current} (enforcement needs {min})"))
+            }
+            _ => {}
+        }
+    }
+    stale
+}
+
+impl DoctorCheck for RepoEnforcementCheck {
+    fn name(&self) -> &'static str {
+        "ddl.repo.enforcement"
+    }
+    fn description(&self) -> &'static str {
+        "Check that architecture boundaries are declared and enforceable"
+    }
+    fn run(
+        &self,
+        repo_root: &Path,
+    ) -> std::result::Result<Vec<LintResult>, Box<dyn std::error::Error>> {
+        let Some(root) = find_git_root(repo_root) else {
+            return Ok(vec![]);
+        };
+        let path = root.join("pretender.toml");
+        if !path.exists() {
+            return Ok(vec![]);
+        }
+        let content = std::fs::read_to_string(&path)
+            .map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+        let parsed = toml::from_str::<toml::Value>(&content);
+        if parsed.is_err() {
+            return Ok(vec![LintResult::with_fix(
+                "pretender.toml is malformed — gate wiring cannot read it",
+                Severity::Warning,
+                "fix or remove pretender.toml; ddl init --gates refuses to overwrite it",
+            )]);
+        }
+        let parsed = parsed.unwrap();
+
+        let mut findings = Vec::new();
+        let mode = parsed
+            .get("check")
+            .and_then(|c| c.get("mode"))
+            .and_then(|m| m.as_str());
+        if mode != Some("gate") {
+            findings.push(LintResult::with_fix(
+                format!(
+                    "boundary enforcement inactive: check.mode is {} — findings only hard-fail in gate mode",
+                    mode.map(|m| format!("`{m}`")).unwrap_or_else(|| "unset".into())
+                ),
+                Severity::Warning,
+                "set mode = \"gate\" in pretender.toml, or rerun ddl init --gates",
+            ));
+        }
+        let has_boundaries = parsed.get("boundaries").is_some();
+        if !has_boundaries {
+            findings.push(LintResult::with_fix(
+                "no [[boundaries]] table — the crystal/fluid rule is undeclared",
+                Severity::Warning,
+                "declare [[boundaries]] (from = \"src/features/*\", \
+                 may_use = [\"src/core/**\"]) or rerun ddl init --gates",
+            ));
+        } else if !root.join("src/features").exists() || !root.join("src/core").exists() {
+            findings.push(LintResult::with_fix(
+                "boundaries declared but the features/core layout is missing",
+                Severity::Warning,
+                "scaffold src/features/ and src/core/ (ddl init --gates does it)",
+            ));
+        }
+        for pins_file in ["versions.ddl.toml", ".ddl/tools.toml"] {
+            let Ok(text) = std::fs::read_to_string(root.join(pins_file)) else {
+                continue;
+            };
+            let stale = stale_enforcement_pins(&text);
+            if !stale.is_empty() {
+                findings.push(LintResult::with_fix(
+                    format!(
+                        "pins predate boundary enforcement: {} — the gate would run binaries that cannot enforce",
+                        stale.join(", ")
+                    ),
+                    Severity::Warning,
+                    format!("bump {pins_file} to pretender 0.15.0 / testaruda 0.5.12"),
+                ));
+                break; // one pins notice is enough; the declaration is the fix site
+            }
+        }
+        Ok(findings)
+    }
+}
+
 /// Check the repo's version pins (DDL-6zn.5, DDL-abwi).
 ///
 /// Only meaningful for Rust repos (a `Cargo.toml` at the repo root):
