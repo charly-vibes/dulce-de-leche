@@ -19,6 +19,13 @@ description = "Multi-language structural code-quality checks"
 type = "file"
 path = "pretender.toml"
 
+[tools.specodelic]
+description = "Specodelic spec format linter + pipeline (spk)"
+
+[tools.specodelic.detector]
+type = "file"
+path = "AGENTS.md"
+
 [tools.testaruda]
 description = "Language-agnostic test selection engine"
 

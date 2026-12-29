@@ -22,3 +22,12 @@ wai = "2026.11.17"
 # commands (`sync`, `install`, `upgrade`, `gc`) always run the resolver.
 [dev]
 ddl = { bin = "target/release/ddl", build = "cargo build --release --quiet" }
+# Deliberate divergences from the fleet pins (versions.ddl.toml): the local
+# environment runs newer releases than the pins name; the pins catch up at
+# the next pins release. Declared so doctor treats the drift as deliberate.
+[diverge]
+bajan = "local 0.4.2 ahead of fleet pin 0.1.0 (bajan-23s pipeline)"
+dont = "crate channel 0.4.2 ahead of fleet pin 0.2.2 (pins name the crates.io channel)"
+kaya = "local 0.4.2 ahead of fleet pin 0.4.1"
+podras = "local 0.5.1 ahead of fleet pin 0.3.0 (brief renders regenerate on 0.5.x)"
+sad = "local 0.3.0 ahead of fleet pin 0.2.0"
