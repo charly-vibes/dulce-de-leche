@@ -1,5 +1,5 @@
 <!-- BEADS:START -->
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:46cd31e7 -->
+<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ca08a54f -->
 ## Beads Issue Tracker
 
 This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
@@ -19,40 +19,19 @@ bd close <id>         # Complete work
 - Run `bd prime` for detailed command reference and session close protocol
 - Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
 
-**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
-
-## Agent Context Profiles
-
-The managed Beads block is task-tracking guidance, not permission to override repository, user, or orchestrator instructions.
-
-- **Conservative (default)**: Use `bd` for task tracking. Do not run git commits, git pushes, or Dolt remote sync unless explicitly asked. At handoff, report changed files, validation, and suggested next commands.
-- **Minimal**: Keep tool instruction files as pointers to `bd prime`; use the same conservative git policy unless active instructions say otherwise.
-- **Team-maintainer**: Only when the repository explicitly opts in, agents may close beads, run quality gates, commit, and push as part of session close. A current "do not commit" or "do not push" instruction still wins.
-
 ## Session Completion
 
-This protocol applies when ending a Beads implementation workflow. It is subordinate to explicit user, repository, and orchestrator instructions.
+**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
 
-1. **File issues for remaining work** - Create beads for anything that needs follow-up
+**MANDATORY WORKFLOW:**
+
+1. **File issues for remaining work** - Create issues for anything that needs follow-up
 2. **Run quality gates** (if code changed) - Tests, linters, builds
 3. **Update issue status** - Close finished work, update in-progress items
-4. **Handle git/sync by active profile**:
-   ```bash
-   # Conservative/minimal/default: report status and proposed commands; wait for approval.
-   git status
-
-   # Team-maintainer opt-in only, unless current instructions forbid it:
-   git pull --rebase
-   bd dolt push
-   git push
-   git status
-   ```
-5. **Hand off** - Summarize changes, validation, issue status, and any blocked sync/commit/push step
-
-**Critical rules:**
-- Explicit user or orchestrator instructions override this Beads block.
-- Do not commit or push without clear authority from the active profile or the current user request.
-- If a required sync or push is blocked, stop and report the exact command and error.
+4. **PUSH TO REMOTE** - This is MANDATORY.
+5. **Clean up** - Clear stashes, prune remote branches
+6. **Verify** - All changes committed AND pushed
+7. **Hand off** - Provide context for next session
 <!-- END BEADS INTEGRATION -->
 <!-- BEADS:END -->
 
@@ -276,61 +255,15 @@ bd close <id>         # Complete work
 - **Full suite**: `just test-full` is the plain cargo test run. The push
   gate remains lefthook pre-push (testaruda select/exec + the other
   gates); selection is for fast feedback, never a gate substitute.
-<!-- DDL:START -->
 
-## dulce-de-leche (ddl v0.10.0)
-
-Orchestrator for the charly-vibes tool ecosystem. Run `ddl init` to
-install and configure all tools. Run `ddl status` for a health overview.
-
-Commands:
-- init     Bootstrap the toolset
-- install  Install a single tool
-- status   Show health overview
-- doctor   Run diagnostics
-- version  Show versions
-- upgrade  Update tools
-- migrate  Migrate configs
-- scope    Show active .ddl/
-
-<!-- DDL:END -->
 
 ## Primary Objective
 
 **dulce-de-leche (ddl)** will enable **agents and human maintainers of charly-vibes repositories** to **install, configure, diagnose, and upgrade the full 17-tool charly-vibes ecosystem with zero manual per-tool steps** by **collapsing install, config migration, health diagnosis, and version upgrades into the single commands `ddl init`, `ddl install`, `ddl migrate`, `ddl status`, `ddl doctor`, `ddl upgrade`, and `ddl scope`** within **one `ddl init` run under 30 minutes for a clean machine and one `ddl upgrade` run under 5 minutes for the whole fleet**, as measured by **`ddl doctor` reporting 17/17 managed tools healthy with zero drift findings**, compared to **the pre-ddl baseline of a dozen independent install paths, per-tool config formats, and untracked version drift across the ecosystem**.
 
 **Kill criteria:** if by **2027-03-01** `ddl doctor` cannot reach ≥15/17 managed tools healthy on clean macOS, Linux, and Windows machines in under 30 minutes from bare `ddl init`, or a routine `ddl upgrade` still requires more than 15 minutes of documented manual intervention per release cycle, the ecosystem-orchestrator value proposition is falsified and **charly** (project owner) must either re-scope ddl to the subset that works or archive the tool.
-<!-- SESSION-PROTOCOL:START -->
 
-## Session-close protocol (every harness, every session)
 
-A work session is NOT complete when the edits are done — it is complete
-when the tracker and git reflect it. Close out with this ritual:
-
-1. File issues for remaining work: `bd create <title>` (bd owns issue
-   lifecycle; do not leave follow-ups in chat or TODO comments).
-2. Run the quality gates: `just ci` (tests/linters/build; red -> green
-   before you commit).
-3. Close finished work with evidence: `bd close <id> -r "<what shipped,
-   how verified>"`.
-4. Export the tracker (git is the sync mechanism; the global gitignore
-   excludes `.beads/`, hence the forced add):
-   `bd export -o .beads/issues.jsonl && git add -f .beads/issues.jsonl && git commit`
-5. `git pull --rebase` then `git push`. Work is NOT complete until the
-   push succeeds; never say "ready to push when you are" — push.
-6. `wai close` so the next session can resume cleanly.
-
-<!-- SESSION-PROTOCOL:END -->
-<!-- BEADS-SEMANTICS:START -->
-
-## Beads storage semantics
-
-- The live bd database is per-machine — it is never committed.
-- `.beads/issues.jsonl` is the committed export, an output of `bd export`.
-- Git is the sync mechanism: commit and pull/push the export like any
-  tracked file. There is no dolt remote and no `bd dolt push`/`bd dolt pull`.
-
-<!-- BEADS-SEMANTICS:END -->
 
 <!-- BEGIN BEADS CODEX SETUP: generated by bd setup codex -->
 ## Beads Issue Tracker
@@ -355,3 +288,52 @@ bd prime                # Refresh Beads context
 
 **Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
 <!-- END BEADS CODEX SETUP -->
+<!-- DDL:START -->
+## dulce-de-leche (ddl v0.15.1)
+
+Orchestrator for the charly-vibes tool ecosystem. Run `ddl init` to
+install and configure all tools. Run `ddl status` for a health overview.
+
+Commands:
+- init     Bootstrap the toolset
+- install  Install a single tool
+- status   Show health overview
+- doctor   Run diagnostics
+- version  Show versions
+- upgrade  Update tools
+- migrate  Migrate configs
+- scope    Show active .ddl/
+
+## Beads storage semantics
+
+- The live bd database is per-machine — it is never committed.
+- `.beads/issues.jsonl` is the committed export, an output of `bd export`.
+- Git is the sync mechanism: commit and pull/push the export like any
+  tracked file. There is no dolt remote and no `bd dolt push`/`bd dolt pull`.
+
+## Session-close protocol (every harness, every session)
+
+A work session is NOT complete when the edits are done — it is complete
+when the tracker and git reflect it. Close out with this ritual:
+
+1. File issues for remaining work: `bd create <title>` (bd owns issue
+   lifecycle; do not leave follow-ups in chat or TODO comments).
+2. Run the quality gates: `just ci` (tests/linters/build; red -> green
+   before you commit).
+3. Close finished work with evidence: `bd close <id> -r "<what shipped,
+   how verified>"`.
+4. Export the tracker (git is the sync mechanism; bd lives under
+   `.ddl/beads/`, which no global gitignore excludes):
+   `bd export -o .ddl/beads/issues.jsonl && git add .ddl/beads/issues.jsonl && git commit`
+5. `git pull --rebase` then `git push`. Work is NOT complete until the
+   push succeeds; never say "ready to push when you are" — push.
+6. `wai close` so the next session can resume cleanly.
+
+## Guides
+
+Read a guide when its trigger applies:
+
+- Read when writing or validating behavioral scenarios and change bindings. — .ddl/agents/ah.md
+- Read at session start for the project brief, focus, and parked items. — .ddl/agents/podras.md
+
+<!-- DDL:END -->
