@@ -526,3 +526,32 @@
   
 - 2026-12-29T16:52:07Z [id:b1c550be52aa02bfde2a42e0f32b06deaca3e4f2ab1611ae4642f570b302efa2] Next action: operator browser-merges record.yml bumps when filed; owner fixes Actions billing on both accounts; optional Allow-auto-merge toggle (DDL-ub79).
 - 2026-12-23T10:14:54Z [id:40c7c38c26afa19ca2fc37d7379dad4d5fe9b8b3beba0842aeeaa93de2b6eb8f] HEAD 7b7a0b8 (mislabeled 'lock: fix...') arrastra ediciones pre-existentes del usuario: .gitignore AGENTS.md CLAUDE.md .claude/settings.json store.rs — preservadas pero mal atribuidas; NO revertir. Ediciones reales de DDL-ajw viven en cb8b7bf y 33f235e.
+- 2026-12-29T16:40:52Z [id:3085cf33f801213e70657956c75e13d879053c32458cf343149a55242d7cccd7] (#resume-DDL-7gzo) - 2026-12-29T16:40:00Z (#resume-DDL-7gzo) Format: 1
+  Repo: cv:charly-vibes/dulce-de-leche · branch: main · HEAD: e3799f0 · session: omp main (continuation of the 2026-12-29 AIX fleet handoff; exact session id unknown)
+  Task: ship the bombadil-inspired AIX agent-doc-stubs simplification across the fleet and land the concurrently-developed gates-standard-removal stream with housekeeping.
+  Phase: commit — everything landed, pushed, tracker synced; no review requested.
+  
+- 2026-12-29T16:52:07Z [id:283ad1aa08af6637dc1d88849a0bf170801a9b4c5cd8fa2d93656ff1e53d36f8] Objective: genesis + ddl changes add-aix-agent-stubs / add-agent-doc-stubs implemented, reviewed, committed, pushed, released; then "commit everything and do some housekeeping".
+  
+- 2026-12-29T16:52:07Z [id:acd4a327ef7c8764b221db0718c7320af86c2aac61e2b4c09723fd8834944766] Current state:
+  - genesis fully released: genesis-vibes 0.19.0 on crates.io, tag v0.19.0 pushed, doc pins (README 82/89, docs/src/getting-started 20/27) match the manifest.
+  - ddl origin/main = e3799f0, working tree clean, up to date with origin. Commits: 05ad1cb (openspec change), 6285eb8 (impl: stub rendering, agents status/remove, sync --global, doctor currency, genesis 0.19 pin, help snapshot), 2e08bd8 + 3c9ce9d (docs), 90a00ed (dogfood + export), bdbb38c → 3b8edf0 (corrected doctor test sync), c460a85 (ddl gates standard removed: command, .ddl/standard.toml, add-standard-gate change, pre-push hook, CI recipe, docs), f1b9623 (beads store back to .beads/ + doctor registration refactor + 0.16.0 RepoEnforcementCheck spliced into it), b4855f1 (changelog/whisper/renders kept), e3799f0 (tracker export + brief renders + status record refresh).
+  - Doctor 22/27 pass; warns: enforcement (mode guidance), blocks conflicts (DDL-7gzo.5), root-clean (DDL-1idv), env (lock 0.15.2 vs running 0.16.0), readme-frontdoor (DDL-cfd). The former hooks-path FAIL and status-fresh FAIL are fixed.
+  
+- 2026-12-29T16:52:07Z [id:7f0095e497d4ddad1399a0bf562682706d7c963a060201319545a55d2d87101e] Exact next action: nothing in flight — remaining debt only: DDL-7gzo.5 task 5.4 Tool Guides reconciliation (blocked on add-progressive-agent-docs archive; ah check already green); DDL-1idv root-clean fix; optional `ddl upgrade` to clear the env lock warn; enforcement guidance→gate flip is a human decision.
+  
+- 2026-12-29T16:52:07Z [id:d9ba6b2d217b2e345732e18466a3226a515cea71d25cbbb948763965b210400d] Decisions/constraints:
+  - The staged "foreign" stream rode a pre-Dec-23 base: its version downgrades, ledger deletions, and enforcement.rs/frontier-doc deletions were stale noise and deliberately dropped; only its real intent (gates-standard removal, beads revert, registration refactor, whisper notes) landed, rebuilt on current origin/main in a throwaway worktree.
+  - BRIEF.json/BRIEF.md renders stay committed: brief_drift_gate self-test pins this repo armed (DDL-4jvz auto-arming is for other repos).
+  - Beads relocation DDL-3jm9 reverted and the epic closed as retired; .beads/config.yaml stamped machine-locally (no-db: true + canonical ticket-schema span), core.hooksPath → .beads/hooks (the old hooks-dir config was dead — previous pushes ran no hooks).
+  - Selective commits on mixed files took only attributed units; the 3b8edf0 test correction replaced a bad wholesale file sync (7 fails) with HEAD tests + stub suite adapted to tracked-content semantics.
+  - Authorization limits: "commit push and release whats needed" + "commit everything and do some housekeeping" covered these pushes; an ddl release itself was NOT requested — version stays 0.16.0, CHANGELOG carries [Unreleased] entries.
+  
+- 2026-12-29T16:52:07Z [id:d8b641d4a3b0d8984f4a2cae6295ae60234850b8776a984381ed64281969234a] Observed ticket ownership: I hold no claims; DDL-5e98.2.7 and DDL-5e98.3.8 are pre-existing in_progress claims not from this session (untouched). DDL-3jm9 closed, DDL-1idv filed (P3), DDL-7gzo.5 open.
+  
+- 2026-12-29T16:52:07Z [id:a2ffcad262b7e7a20393de1ae099be8693a0978aabf23b6ae6befd6e05d89f34] Validation: just ci green on the merged tree (334 test results; one real failure — brief_drift self-test — fixed by keeping renders); ah check 0 issues; push passed live pre-push gates (first gated push through the rewired hooks).
+  
+- 2026-12-29T16:52:07Z [id:49bf5a84db4feef351c0d78e9530a7c75ee0e643a3ba33cc6d5f5feb1851dd82] Unresolved findings/blockers: `wai close` deliberately not run (minimal footprint; worktree was foreign-owned earlier). No foreign paths remain. Session id unrecorded.
+  
+- 2026-12-29T16:52:07Z [id:cd9e8f56c329e4a9e689db76d9a56051005fcc83a5b75bf6552379c9d2795c15] References: openspec/changes/add-agent-doc-stubs (specs agent-docs + health); CHANGELOG [Unreleased]; DDL-7gzo notes carry the bd-primary mirror of this state.
+  Previous entry: none
