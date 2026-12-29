@@ -10,7 +10,7 @@
 //! Rationale (DDL-5e98.2.4): `cmd_agents` registers here so
 //! `ddl agents sync` can re-home foreign managed blocks into guides.
 
-mod agents;
+pub(crate) mod agents;
 mod gc;
 mod init;
 mod install;

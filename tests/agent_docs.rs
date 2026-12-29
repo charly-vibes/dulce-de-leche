@@ -898,6 +898,8 @@ fn duplicate_beads_fixture() -> String {
 
 #[test]
 fn rehome_duplicate_identical_blocks_collapse_into_one_guide() {
+    // Same determinism pin as distinct_blocks_of_one_tool_never_conflict.
+    dulce_de_leche::agent_docs::disable_live_agentsdoc_for_test();
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     std::fs::write(root.join("AGENTS.md"), duplicate_beads_fixture()).unwrap();
@@ -1008,6 +1010,10 @@ fn rehome_duplicate_identical_blocks_collapse_into_one_guide() {
 /// blocks stay.
 #[test]
 fn distinct_blocks_of_one_tool_never_conflict() {
+    // The capture path under test requires the tool's `agents-doc`
+    // contract to be unreachable; disable the live lookup so the test
+    // stays deterministic on machines with the fleet installed.
+    dulce_de_leche::agent_docs::disable_live_agentsdoc_for_test();
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let mut agents = String::from("# Repo\n\n");

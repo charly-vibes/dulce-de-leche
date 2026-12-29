@@ -38,7 +38,7 @@ pub fn cmd_agents(cmd: &crate::cli::AgentsCmd, args: &crate::cli::Args) -> Resul
 /// invocation name), else the binary at the platform's `.ddl/bin`
 /// destination (DDL-6zn.3: freshly installed binaries are not on PATH
 /// yet). `None` when neither is runnable-shaped.
-fn resolve_tool_binary(tool: &crate::platform::Tool) -> Option<std::path::PathBuf> {
+pub(crate) fn resolve_tool_binary(tool: &crate::platform::Tool) -> Option<std::path::PathBuf> {
     let invocation = crate::platform::invocation_name(tool.name).into_owned();
     if crate::installer::is_tool_installed(&invocation) {
         return Some(std::path::PathBuf::from(invocation));
@@ -311,6 +311,12 @@ fn cmd_agents_sync(
     }
     for tool in &report.rehomed {
         println!("  ✓ agents: {tool} block re-homed into .ddl/agents/{tool}.md");
+    }
+    for tool in &report.agents_doc {
+        println!(
+            "  ✓ agents: {tool} guide refreshed from `{tool} agents-doc` — stub written; \
+             always-on lines re-homed into the root block"
+        );
     }
     for tool in &report.captured {
         if report.rehomed.iter().any(|t| t == tool) {

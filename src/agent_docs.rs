@@ -101,6 +101,52 @@ fn extract_always_section(output: &str) -> Option<String> {
     Some(body.to_string()).filter(|b| !b.is_empty())
 }
 
+/// The tool's own guide via its `agents-doc` contract (spec § The
+/// agents-doc contract): run the resolved binary's `agents-doc` and build
+/// the guide from stdout. `None` when the binary is unresolvable, the
+// Test seam: `true` forces the capture fallback regardless of the
+// machine's installed binaries (which now implement the contract, making
+// "no always-on source" scenarios unreachable otherwise). Thread-local —
+// parallel tests isolate. Set it via `disable_live_agentsdoc_for_test`.
+thread_local! {
+    static LIVE_AGENTSDOC_DISABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Test-only: force [`sync_agents`] onto the capture-fallback path for the
+/// calling thread, so capture-path tests stay deterministic on machines
+/// with contract-implementing binaries installed. Hidden from the public
+/// API surface.
+#[doc(hidden)]
+pub fn disable_live_agentsdoc_for_test() {
+    LIVE_AGENTSDOC_DISABLED.with(|cell| cell.set(true));
+}
+
+/// The tool's own guide via its `agents-doc` contract (spec § The
+/// agents-doc contract): run the resolved binary's `agents-doc` and build
+/// the guide from stdout. `None` when the binary is unresolvable, the
+/// command fails, or prints nothing — the caller falls back to the
+/// captured-guide path.
+fn live_agents_doc_guide(tool: &str) -> Option<Guide> {
+    if LIVE_AGENTSDOC_DISABLED.with(std::cell::Cell::get) {
+        return None;
+    }
+    let registry_tool = crate::platform::find_tool(tool)?;
+    let binary = crate::commands::agents::resolve_tool_binary(registry_tool)?;
+    let mut cmd = tool_cmd(Some(&binary), tool);
+    cmd.arg("agents-doc");
+    let out = cmd.output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let text = text.trim();
+    if text.is_empty() {
+        return None;
+    }
+    let version = resolved_version(Some(&binary), tool).unwrap_or_default();
+    Some(Guide::from_agents_doc(tool, text, &version))
+}
+
 /// The root block's always-on section for `tool` (spec § Always-On
 /// Sources): the `always` section of its `agents-doc` guide when the tool
 /// declares one, else the lines ddl's registry owns for it. `None` when
@@ -1144,6 +1190,9 @@ fn read_optional(path: &std::path::Path) -> Result<Option<String>, crate::error:
 pub struct SyncReport {
     /// Tools whose blocks were removed from the root into their guide.
     pub rehomed: Vec<String>,
+    /// Tools whose guide was refreshed from their `agents-doc` output
+    /// (spec § The agents-doc contract): the written file is a stub.
+    pub agents_doc: Vec<String>,
     /// Tools whose differing variants stayed in place; every variant is
     /// listed in `<tool>.conflict.md`.
     pub conflicted: Vec<String>,
@@ -1277,6 +1326,7 @@ pub fn sync_agents(repo_root: &std::path::Path) -> Result<SyncReport, crate::err
     let mut rehomed: Vec<String> = Vec::new();
     let mut conflicted: Vec<String> = Vec::new();
     let mut captured: Vec<Guide> = Vec::new();
+    let mut live_guides: Vec<Guide> = Vec::new();
     let mut conflicts: Vec<(&'static str, String)> = Vec::new();
     let mut removals: Vec<&RootBlock> = Vec::new();
 
@@ -1298,9 +1348,20 @@ pub fn sync_agents(repo_root: &std::path::Path) -> Result<SyncReport, crate::err
             continue;
         }
         let mut captured_this_tool = false;
-        let guide = existing.iter().find(|g| g.tool == *tool);
+        // The tool's own `agents-doc` contract owns the guide when the
+        // resolved binary answers (spec § The agents-doc contract): its
+        // `always` section re-homes the block, and the guide file becomes a
+        // stub stamped with this version's content sha. Capture stays the
+        // fallback for tools the contract can't reach.
+        let live = live_agents_doc_guide(tool);
+        if let Some(lg) = &live {
+            live_guides.push(lg.clone());
+        }
+        let guide = live
+            .as_ref()
+            .or_else(|| existing.iter().find(|g| g.tool == *tool));
         for name_group in by_name.values() {
-            if !captured_this_tool && !existing.iter().any(|g| g.tool == *tool) {
+            if !captured_this_tool && guide.is_none() {
                 captured.push(Guide::from_captured(
                     tool,
                     &name_group[0].body,
@@ -1323,6 +1384,12 @@ pub fn sync_agents(repo_root: &std::path::Path) -> Result<SyncReport, crate::err
     // render everything BEFORE writing so a failure writes nothing.
     let mut combined = existing.clone();
     combined.extend(captured.iter().cloned());
+    // A live `agents-doc` guide supersedes the stored one for this run:
+    // index and root sections render from the tool's current output.
+    for lg in &live_guides {
+        combined.retain(|g| g.tool != lg.tool);
+        combined.push(lg.clone());
+    }
     combined.sort_by(|a, b| a.tool.cmp(&b.tool));
     let index = index_lines(&combined);
     // A tool's always-on lines render while its block is OUT of the root:
@@ -1336,7 +1403,11 @@ pub fn sync_agents(repo_root: &std::path::Path) -> Result<SyncReport, crate::err
             if by_tool.contains_key(g.tool.as_str()) && !rehomed_now {
                 return None;
             }
-            always_section(&g.tool, existing.iter().find(|eg| eg.tool == g.tool))
+            let guide = live_guides
+                .iter()
+                .find(|lg| lg.tool == g.tool)
+                .or_else(|| existing.iter().find(|eg| eg.tool == g.tool));
+            always_section(&g.tool, guide)
         })
         .collect();
 
@@ -1372,6 +1443,10 @@ pub fn sync_agents(repo_root: &std::path::Path) -> Result<SyncReport, crate::err
     for guide in &captured {
         write_guide(&agents_dir, guide).map_err(crate::error::DdlError::Io)?;
         report.captured.push(guide.tool.clone());
+    }
+    for guide in &live_guides {
+        write_guide(&agents_dir, guide).map_err(crate::error::DdlError::Io)?;
+        report.agents_doc.push(guide.tool.clone());
     }
     if !conflicts.is_empty() {
         std::fs::create_dir_all(&agents_dir).map_err(crate::error::DdlError::Io)?;

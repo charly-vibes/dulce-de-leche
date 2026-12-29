@@ -167,7 +167,13 @@ fn status_not_installed_when_binary_missing() {
     let fx = Fixture::new();
     fx.write_wai_guide();
     // No `wai` on PATH, and none at HOME/.ddl/bin — the binary cannot run.
+    // PATH is pinned to an empty dir: the fleet now installs real
+    // contract-implementing binaries (e.g. cargo bin), which would make
+    // the verdict "stale" instead of "not-installed".
+    let no_wai_path = fx.temp.path().join("no-wai-bin");
+    std::fs::create_dir_all(&no_wai_path).unwrap();
     let mut cmd = fx.ddl_cmd();
+    cmd.env("PATH", &no_wai_path);
     cmd.args(["agents", "status", "--json"]);
     let out = cmd.assert().success().get_output().stdout.clone();
     let rows = verdicts(&fx.json(&out));
@@ -177,6 +183,7 @@ fn status_not_installed_when_binary_missing() {
     assert_eq!(wai["version"], "0.9.3");
     // And the human output names no fix that requires the binary.
     let mut human = fx.ddl_cmd();
+    human.env("PATH", &no_wai_path);
     human.args(["agents", "status", "--human"]);
     let output = human.assert().success().get_output().clone();
     let text = String::from_utf8_lossy(&output.stdout);
