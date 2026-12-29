@@ -1,12 +1,12 @@
 {
   "ok": true,
   "envelope_version": "0.1",
-  "cli_version": "0.5.0",
+  "cli_version": "0.5.1",
   "envelope_kind": "ok",
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-29",
-    "generated_at": "2026-12-29T16:55:06.477559328Z",
+    "generated_at": "2026-12-29T17:29:04.437669959Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-29T16:54:53Z",
+        "observed_at": "2026-12-29T17:19:39Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -57,6 +57,24 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "06c30f2526823ed02cb8839f198e6ee28cb8bae2",
+        "committed_at": "2026-12-29T17:19:39Z",
+        "subject": "chore: init wai workspace",
+        "outcome": null
+      },
+      {
+        "sha": "400293459e12850b82b4b79fa577434eddd4b052",
+        "committed_at": "2026-12-29T17:16:03Z",
+        "subject": "migrate/root-clean: keep versions.ddl.toml in the self source repo; declare ah/specodelic; README front door",
+        "outcome": null
+      },
+      {
+        "sha": "f443769c16e4ebbbec1f5a0f43d4e224ecfa2c59",
+        "committed_at": "2026-12-29T16:55:06Z",
+        "subject": "chore(ddl): relocate tool state into .ddl/",
+        "outcome": null
+      },
+      {
         "sha": "4e3ad60a4650ca9caa3d5e6a2792793080c21cea",
         "committed_at": "2026-12-29T16:54:53Z",
         "subject": "housekeeping: commit pending whisper session note (resume-DDL-7gzo handoff entry)",
@@ -66,24 +84,6 @@
         "sha": "d265a9ed4b3d19731c6a5a05cc572a5850dcc7c3",
         "committed_at": "2026-12-29T16:54:41Z",
         "subject": "whisper: adopt Format:1 entries, truncate token-shaped references; drop resolved conflict files",
-        "outcome": null
-      },
-      {
-        "sha": "7acad0c58f5ca7804789a3ebd11e2141ad50efb8",
-        "committed_at": "2026-12-29T16:54:26Z",
-        "subject": "resolve doctor findings: block conflicts, agent-doc blocks, leak fixes, divergence declarations",
-        "outcome": null
-      },
-      {
-        "sha": "e3799f047e9f2934791999d9eed062a4eed63aca",
-        "committed_at": "2026-12-29T16:08:56Z",
-        "subject": "housekeeping: refresh tracker export, brief renders, status record",
-        "outcome": null
-      },
-      {
-        "sha": "b4855f19d12ff0ce30df348454c124c138cb7ca3",
-        "committed_at": "2026-12-29T16:00:03Z",
-        "subject": "chore: housekeeping — brief renders stay, whisper session notes, changelog",
         "outcome": null
       }
     ],
@@ -100,8 +100,8 @@
         "recent": 195
       }
     },
-    "head_sha": "4e3ad60a4650ca9caa3d5e6a2792793080c21cea",
-    "source_hash": "253f8f1a8fc1485abde137ac37a0a0c1e1e85d96653d506e2cf894c00a2d6886",
+    "head_sha": "06c30f2526823ed02cb8839f198e6ee28cb8bae2",
+    "source_hash": "7a6f1046d08113793956e96021378a471fd5be7be5bbf7d0e94c58212f2e700b",
     "warnings": [
       {
         "source": "beads",

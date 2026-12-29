@@ -10,7 +10,7 @@
 # convention; horizon matches wai + testaruda.
 
 [pretender]
-mode = "guidance"
+mode = "gate"
 advisory_until = "2027-03-31"
 
 [roles.test]
@@ -27,3 +27,9 @@ paths = ["**/*.pb.go", "**/*_generated.*"]
 
 [roles.vendor]
 paths = ["vendor/**", "node_modules/**"]
+
+# Architecture boundaries (crystal/fluid): features may not import each
+# other; anything may use core. Enforced by pretender gate mode.
+[[boundaries]]
+from = "src/features/*"
+may_use = ["src/core/**"]

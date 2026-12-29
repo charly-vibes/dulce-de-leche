@@ -67,3 +67,9 @@ docs/src/ecosystem-map.md
 # Beads / Dolt files (added by bd init)
 .beads/proxieddb/
 *.gate.lock*
+
+# tool data dirs (managed by `ddl init --gates`)
+
+# ddl: tracked beads export negates the global ignore (DDL-9kz.2)
+!.beads/
+.beads/embeddeddolt/

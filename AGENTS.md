@@ -154,15 +154,6 @@ When context reaches ~40%: stop and tell the user — responses degrade past
 this point. Recommend `wai close` then `/clear` to resume cleanly.
 Do NOT skip `wai close` — it enables resume detection.
 
-## Available Pipelines
-
-| Pipeline | When to Use | Start |
-|----------|-------------|-------|
-| tdd-ro5 | Autonomous feature, bugfix, or refactor work where tests and review must gate progress | `wai pipeline start tdd-ro5 --topic=<topic>` |
-
-> Pipeline steps may have gates that enforce artifact creation, review coverage, and oracle checks before advancement. Run `wai pipeline gates <name>` for details.
-> **Before any edit**: run `wai pipeline current --json`; if a run is active for this project, resume it (`wai pipeline next`) rather than starting ad-hoc work.
-
 ## Autonomous Work Policy
 
 Proceed without routine confirmation when the next step is clear.
@@ -185,7 +176,7 @@ Read it at the start of your first session or when you need detailed guidance.
 Keep this managed block so `wai init` can refresh the instructions.
 
 
-<!-- provenance: generator=wai version=0.13.0 source=WAI sha=a0fa2c64 -->
+<!-- provenance: generator=wai version=0.13.0 source=WAI sha=c2520444 -->
 <!-- WAI:END -->
 
 ## Behavioral Constraints
@@ -249,56 +240,6 @@ context before starting research or creating tickets.
 <!-- provenance: generator=wai version=0.13.0 source=WAI:REFLECT:REF sha=73879972 -->
 <!-- WAI:REFLECT:REF:END -->
 
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:7510c1e2 -->
-## Beads Issue Tracker
-
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
-
-### Quick Reference
-
-```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
-```
-
-### Rules
-
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
-
-**Architecture in one line:** issues live in the live per-machine bd database; `.beads/issues.jsonl` (JSONL) is the committed export. bd runs embedded (in-process Dolt, `no-db: true`): there is no Dolt remote and no `bd dolt push/pull` sync. Git itself is the sync mechanism. See https://github.com/gastownhall/beads/blob/main/docs/SYNC_CONCEPTS.md for details and anti-patterns.
-
-**Git hooks must be wired per clone:** run `just hooks` once per checkout. The hook shims ship committed in `.beads/hooks`, but `core.hooksPath` is repo-local git config — a copied or renamed `.git/config` can lose it, silently disabling every gate (see DDL-sl9 / CORR-001). Never wire hooks by hand-editing the shims; `bd hooks install --beads` (via the recipe) is the sanctioned mechanism and refuses to overwrite tracked shims it does not own.
-
-## Session Completion
-
-**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
-
-**MANDATORY WORKFLOW:**
-
-1. **File issues for remaining work** - Create issues for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
-3. **Update issue status** - Close finished work, update in-progress items
-4. **PUSH TO REMOTE** - This is MANDATORY:
-   ```bash
-   git pull --rebase
-   git push
-   git status  # MUST show "up to date with origin"
-   ```
-5. **Clean up** - Clear stashes, prune remote branches
-6. **Verify** - All changes committed AND pushed
-7. **Hand off** - Provide context for next session
-
-**CRITICAL RULES:**
-- Work is NOT complete until `git push` succeeds
-- NEVER stop before pushing - that leaves work stranded locally
-- NEVER say "ready to push when you are" - YOU must push
-- If push fails, resolve and retry until it succeeds
-<!-- END BEADS INTEGRATION -->
-
 ## Test runner (DDL standard — recorded in DDL-85p, dulce-de-leche repo)
 
 - **TDD loop**: agents run `just test` (testaruda exec loop, working diff)
@@ -318,11 +259,8 @@ bd close <id>         # Complete work
 **dulce-de-leche (ddl)** will enable **agents and human maintainers of charly-vibes repositories** to **install, configure, diagnose, and upgrade the full 17-tool charly-vibes ecosystem with zero manual per-tool steps** by **collapsing install, config migration, health diagnosis, and version upgrades into the single commands `ddl init`, `ddl install`, `ddl migrate`, `ddl status`, `ddl doctor`, `ddl upgrade`, and `ddl scope`** within **one `ddl init` run under 30 minutes for a clean machine and one `ddl upgrade` run under 5 minutes for the whole fleet**, as measured by **`ddl doctor` reporting 17/17 managed tools healthy with zero drift findings**, compared to **the pre-ddl baseline of a dozen independent install paths, per-tool config formats, and untracked version drift across the ecosystem**.
 
 **Kill criteria:** if by **2027-03-01** `ddl doctor` cannot reach ≥15/17 managed tools healthy on clean macOS, Linux, and Windows machines in under 30 minutes from bare `ddl init`, or a routine `ddl upgrade` still requires more than 15 minutes of documented manual intervention per release cycle, the ecosystem-orchestrator value proposition is falsified and **charly** (project owner) must either re-scope ddl to the subset that works or archive the tool.
-
-
-
 <!-- DDL:START -->
-## dulce-de-leche (ddl v0.15.1)
+## dulce-de-leche (ddl v0.16.0)
 
 Orchestrator for the charly-vibes tool ecosystem. Run `ddl init` to
 install and configure all tools. Run `ddl status` for a health overview.
@@ -340,7 +278,7 @@ Commands:
 ## Beads storage semantics
 
 - The live bd database is per-machine — it is never committed.
-- `.beads/issues.jsonl` is the committed export, an output of `bd export`.
+- `.ddl/beads/issues.jsonl` is the committed export, an output of `bd export`.
 - Git is the sync mechanism: commit and pull/push the export like any
   tracked file. There is no dolt remote and no `bd dolt push`/`bd dolt pull`.
 
@@ -362,11 +300,22 @@ when the tracker and git reflect it. Close out with this ritual:
    push succeeds; never say "ready to push when you are" — push.
 6. `wai close` so the next session can resume cleanly.
 
+## bd
+
+- Tracker storage: the live bd database is per-machine and never committed; `.ddl/beads/issues.jsonl` is the committed export — commit and pull/push it like any tracked file; never merge stores by hand.
+- Session close exports the tracker:
+  `bd export -o .ddl/beads/issues.jsonl && git add .ddl/beads/issues.jsonl && git commit`
+
 ## Guides
 
 Read a guide when its trigger applies:
 
 - Read when writing or validating behavioral scenarios and change bindings. — .ddl/agents/ah.md
+- Read before any tracker work: creating, updating, or exporting issues. — .ddl/agents/bd.md
+- Read before claiming a task is done or skipping verification. — .ddl/agents/dont.md
 - Read at session start for the project brief, focus, and parked items. — .ddl/agents/podras.md
+- Read when writing or refactoring a Markdown spec. — .ddl/agents/specodelic.md
+- Read before recalling or appending to the knowledge workspace. — .ddl/agents/turu.md
+- Read when picking the next task, parking, or writing a session plan. — .ddl/agents/wai.md
 
 <!-- DDL:END -->

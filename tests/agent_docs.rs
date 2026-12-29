@@ -18,7 +18,9 @@
 //! Meter filters: `root_`, `budget_`, `idempotent_`, `always_`, `sources_`,
 //! `rehome_`.
 
-use dulce_de_leche::agent_docs::{ToolSection, render_ddl_block, render_root_agents_md};
+use dulce_de_leche::agent_docs::{
+    ToolSection, render_ddl_block, render_ddl_block_relocated, render_root_agents_md,
+};
 use dulce_de_leche::installer::{beads_semantics_block, ensure_agents_block};
 
 /// A root AGENTS.md like the ones ddl's cascade produced until now: owner
@@ -184,6 +186,28 @@ use std::process::Command;
 use dulce_de_leche::agent_docs::{
     Guide, GuideSource, index_lines, parse_guide_provenance, read_guides, write_guide,
 };
+
+/// The relocated render swaps every legacy `.beads/issues.jsonl` export
+/// mention for the `.ddl/beads/` path: the storage-semantics section and
+/// bd's registry `always` line must match the relocated tracker state, not
+/// just the session-close ritual's export command.
+#[test]
+fn relocated_render_swaps_beads_export_mentions() {
+    let block = render_ddl_block_relocated(&[], &[], true).unwrap();
+    assert!(
+        block.contains("`.ddl/beads/issues.jsonl` is the committed export"),
+        "storage semantics must name the relocated export: {block}"
+    );
+    assert!(
+        !block.contains("`.beads/issues.jsonl` is the committed export"),
+        "no legacy export mention may survive: {block}"
+    );
+    let legacy = render_ddl_block(&[], &[]).unwrap();
+    assert!(
+        legacy.contains("`.beads/issues.jsonl` is the committed export"),
+        "the legacy render keeps the legacy path: {legacy}"
+    );
+}
 
 /// A fixture `wai` on a scratch PATH that implements the `agents-doc`
 /// contract (D2): `agents-doc` prints a markdown guide starting with a
@@ -977,7 +1001,68 @@ fn rehome_duplicate_identical_blocks_collapse_into_one_guide() {
     );
 }
 
+/// A tool may legitimately ship several distinct managed blocks (wai's
+/// main + `WAI:REFLECT:REF`): their bodies differ by design, so the
+/// identical-check applies per marker name — no conflict is reported, and
+/// the duplicate copies in CLAUDE.md are removed while both AGENTS.md
+/// blocks stay.
 #[test]
+fn distinct_blocks_of_one_tool_never_conflict() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut agents = String::from("# Repo\n\n");
+    agents.push_str(
+        "<!-- WAI:START --># Workflow Tools\n\nmain block body\n\n\
+         <!-- provenance: generator=wai version=0.13.0 source=WAI sha=a -->\n\
+         <!-- WAI:END -->\n\n",
+    );
+    agents.push_str(
+        "<!-- WAI:REFLECT:REF:START -->\n## Accumulated Project Patterns\n\n\
+         reflect body\n\n\
+         <!-- provenance: generator=wai version=0.13.0 source=WAI:REFLECT:REF sha=b -->\n\
+         <!-- WAI:REFLECT:REF:END -->\n\n",
+    );
+    std::fs::write(root.join("AGENTS.md"), &agents).unwrap();
+    let mut claude = String::from("## Claude notes\n\n");
+    claude.push_str(
+        "<!-- WAI:START --># Workflow Tools\n\nmain block body\n\n\
+         <!-- provenance: generator=wai version=0.13.0 source=WAI sha=a -->\n\
+         <!-- WAI:END -->\n\n",
+    );
+    claude.push_str(
+        "<!-- WAI:REFLECT:REF:START -->\n## Accumulated Project Patterns\n\n\
+         reflect body\n\n\
+         <!-- provenance: generator=wai version=0.13.0 source=WAI:REFLECT:REF sha=b -->\n\
+         <!-- WAI:REFLECT:REF:END -->\n\n",
+    );
+    std::fs::write(root.join("CLAUDE.md"), &claude).unwrap();
+
+    let report = dulce_de_leche::agent_docs::sync_agents(root).unwrap();
+    assert!(
+        report.conflicted.is_empty(),
+        "distinct blocks of one tool never conflict: {report:?}"
+    );
+    assert!(
+        !root.join(".ddl/agents/wai.conflict.md").exists(),
+        "no conflict file for distinct blocks"
+    );
+
+    let agents_after = std::fs::read_to_string(root.join("AGENTS.md")).unwrap();
+    assert!(
+        agents_after.contains("main block body") && agents_after.contains("reflect body"),
+        "both AGENTS.md blocks stay:\n{agents_after}"
+    );
+    // CLAUDE.md keeps its copies: the D5 import reduction strips managed
+    // blocks only when the whole file is subsumed by AGENTS.md, and this
+    // fixture's unique prose blocks the reduction. Identical duplicates
+    // never warn.
+    let claude_after = std::fs::read_to_string(root.join("CLAUDE.md")).unwrap();
+    assert!(
+        claude_after.contains("WAI:START") && claude_after.contains("Claude notes"),
+        "CLAUDE.md copies and prose untouched:\n{claude_after}"
+    );
+}
+
 fn rehome_conflicting_duplicates_stay_in_place_with_variants_listed() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

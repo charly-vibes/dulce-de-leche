@@ -1,6 +1,27 @@
 # Tool lock — written by `ddl sync`; commit it.
 schema = 1
 
+[tools.ah]
+version = "0.13.0"
+
+[tools.ah.targets.darwin-amd64]
+source = "https://github.com/charly-vibes/espectacular/releases/download/v0.13.0/ah_0.13.0_darwin_amd64.tar.gz"
+
+[tools.ah.targets.darwin-arm64]
+source = "https://github.com/charly-vibes/espectacular/releases/download/v0.13.0/ah_0.13.0_darwin_arm64.tar.gz"
+
+[tools.ah.targets.linux-amd64]
+source = "https://github.com/charly-vibes/espectacular/releases/download/v0.13.0/ah_0.13.0_linux_amd64.tar.gz"
+
+[tools.ah.targets.linux-arm64]
+source = "https://github.com/charly-vibes/espectacular/releases/download/v0.13.0/ah_0.13.0_linux_arm64.tar.gz"
+
+[tools.ah.targets.windows-amd64]
+source = "https://github.com/charly-vibes/espectacular/releases/download/v0.13.0/ah_0.13.0_windows_amd64.zip"
+
+[tools.ah.targets.windows-arm64]
+source = "https://github.com/charly-vibes/espectacular/releases/download/v0.13.0/ah_0.13.0_windows_arm64.zip"
+
 [tools.bajan]
 version = "0.4.2"
 
@@ -46,7 +67,7 @@ source = "https://github.com/gastownhall/beads/releases/download/v1.3.4/beads_1.
 source = "https://github.com/gastownhall/beads/releases/download/v1.3.4/beads_1.3.4_windows_arm64.zip"
 
 [tools.ddl]
-version = "0.15.2"
+version = "0.16.0"
 
 [tools.dont]
 version = "0.4.2"
@@ -137,27 +158,25 @@ source = "https://github.com/charly-vibes/podras/releases/download/v0.5.1/podras
 source = "https://github.com/charly-vibes/podras/releases/download/v0.5.1/podras_0.5.1_windows_arm64.zip"
 
 [tools.pretender]
-version = "0.14.0"
+version = "0.15.0"
 
 [tools.pretender.targets.darwin-amd64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.14.0/pretender_0.14.0_darwin_amd64.tar.gz"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.15.0/pretender_0.15.0_darwin_amd64.tar.gz"
 
 [tools.pretender.targets.darwin-arm64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.14.0/pretender_0.14.0_darwin_arm64.tar.gz"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.15.0/pretender_0.15.0_darwin_arm64.tar.gz"
 
 [tools.pretender.targets.linux-amd64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.14.0/pretender_0.14.0_linux_amd64.tar.gz"
-sha256 = "7f6413f1dfad6314c95bc2768b629db3e070f4dd494d1ad1d0992f2f1ab508c9"
-provenance = "machine-verified"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.15.0/pretender_0.15.0_linux_amd64.tar.gz"
 
 [tools.pretender.targets.linux-arm64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.14.0/pretender_0.14.0_linux_arm64.tar.gz"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.15.0/pretender_0.15.0_linux_arm64.tar.gz"
 
 [tools.pretender.targets.windows-amd64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.14.0/pretender_0.14.0_windows_amd64.zip"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.15.0/pretender_0.15.0_windows_amd64.zip"
 
 [tools.pretender.targets.windows-arm64]
-source = "https://github.com/charly-vibes/pretender/releases/download/v0.14.0/pretender_0.14.0_windows_arm64.zip"
+source = "https://github.com/charly-vibes/pretender/releases/download/v0.15.0/pretender_0.15.0_windows_arm64.zip"
 
 [tools.sad]
 version = "0.3.0"
@@ -182,26 +201,47 @@ source = "https://github.com/charly-vibes/sad/releases/download/v0.3.0/sad_0.3.0
 [tools.sad.targets.windows-arm64]
 source = "https://github.com/charly-vibes/sad/releases/download/v0.3.0/sad_0.3.0_windows_arm64.zip"
 
+[tools.specodelic]
+version = "0.16.0"
+
+[tools.specodelic.targets.darwin-amd64]
+source = "https://github.com/charly-vibes/specodelic/releases/download/v0.16.0/specodelic_0.16.0_darwin_amd64.tar.gz"
+
+[tools.specodelic.targets.darwin-arm64]
+source = "https://github.com/charly-vibes/specodelic/releases/download/v0.16.0/specodelic_0.16.0_darwin_arm64.tar.gz"
+
+[tools.specodelic.targets.linux-amd64]
+source = "https://github.com/charly-vibes/specodelic/releases/download/v0.16.0/specodelic_0.16.0_linux_amd64.tar.gz"
+
+[tools.specodelic.targets.linux-arm64]
+source = "https://github.com/charly-vibes/specodelic/releases/download/v0.16.0/specodelic_0.16.0_linux_arm64.tar.gz"
+
+[tools.specodelic.targets.windows-amd64]
+source = "https://github.com/charly-vibes/specodelic/releases/download/v0.16.0/specodelic_0.16.0_windows_amd64.zip"
+
+[tools.specodelic.targets.windows-arm64]
+source = "https://github.com/charly-vibes/specodelic/releases/download/v0.16.0/specodelic_0.16.0_windows_arm64.zip"
+
 [tools.testaruda]
-version = "0.5.11"
+version = "0.5.12"
 
 [tools.testaruda.targets.darwin-amd64]
-source = "https://github.com/charly-vibes/testaruda/releases/download/v0.5.11/testaruda_0.5.11_darwin_amd64.tar.gz"
+source = "https://github.com/charly-vibes/testaruda/releases/download/v0.5.12/testaruda_0.5.12_darwin_amd64.tar.gz"
 
 [tools.testaruda.targets.darwin-arm64]
-source = "https://github.com/charly-vibes/testaruda/releases/download/v0.5.11/testaruda_0.5.11_darwin_arm64.tar.gz"
+source = "https://github.com/charly-vibes/testaruda/releases/download/v0.5.12/testaruda_0.5.12_darwin_arm64.tar.gz"
 
 [tools.testaruda.targets.linux-amd64]
-source = "https://github.com/charly-vibes/testaruda/releases/download/v0.5.11/testaruda_0.5.11_linux_amd64.tar.gz"
+source = "https://github.com/charly-vibes/testaruda/releases/download/v0.5.12/testaruda_0.5.12_linux_amd64.tar.gz"
 
 [tools.testaruda.targets.linux-arm64]
-source = "https://github.com/charly-vibes/testaruda/releases/download/v0.5.11/testaruda_0.5.11_linux_arm64.tar.gz"
+source = "https://github.com/charly-vibes/testaruda/releases/download/v0.5.12/testaruda_0.5.12_linux_arm64.tar.gz"
 
 [tools.testaruda.targets.windows-amd64]
-source = "https://github.com/charly-vibes/testaruda/releases/download/v0.5.11/testaruda_0.5.11_windows_amd64.zip"
+source = "https://github.com/charly-vibes/testaruda/releases/download/v0.5.12/testaruda_0.5.12_windows_amd64.zip"
 
 [tools.testaruda.targets.windows-arm64]
-source = "https://github.com/charly-vibes/testaruda/releases/download/v0.5.11/testaruda_0.5.11_windows_arm64.zip"
+source = "https://github.com/charly-vibes/testaruda/releases/download/v0.5.12/testaruda_0.5.12_windows_arm64.zip"
 
 [tools.wai]
 version = "2026.11.17"

@@ -230,6 +230,13 @@ pub fn merged_block_body_relocated(
                 crate::LEGACY_BD_EXPORT_LINE,
                 crate::RELOCATED_BD_EXPORT_LINE,
             )
+            // The beads storage-semantics line and bd's registry `always`
+            // line name the legacy export path; relocated state serves the
+            // tracker from `.ddl/beads/issues.jsonl` (DDL-3jm9 relocation).
+            .replace(
+                "`.beads/issues.jsonl` is the committed export",
+                "`.ddl/beads/issues.jsonl` is the committed export",
+            )
             // The legacy step-4 rationale names the global ignore that
             // forced the add; the relocated state has neither.
             .replace(
@@ -860,6 +867,10 @@ pub fn remove_guide_stub(
 pub struct RootBlock {
     /// Registry tool the block belongs to.
     pub tool: &'static str,
+    /// The block's marker name (`WAI`, `WAI:REFLECT:REF`, …). A tool may
+    /// legitimately ship several distinct managed blocks; identical-check
+    /// and duplicate removal apply per name, never across names.
+    pub name: String,
     /// File the block sits in (`AGENTS.md` or `CLAUDE.md`), for conflict
     /// labels.
     pub file: &'static str,
@@ -1033,6 +1044,7 @@ pub(crate) fn scan_root_blocks(file: &'static str, text: &str) -> Vec<RootBlock>
             if let Some(tool) = closed.tool {
                 blocks.push(RootBlock {
                     tool,
+                    name: closed.name,
                     file,
                     line: closed.line,
                     span: blank_line_absorbed(closed.line_start, offset, text),
@@ -1269,27 +1281,44 @@ pub fn sync_agents(repo_root: &std::path::Path) -> Result<SyncReport, crate::err
     let mut removals: Vec<&RootBlock> = Vec::new();
 
     for (tool, group) in &by_tool {
-        let identical = group.iter().all(|b| b.body == group[0].body);
+        // Group by marker name: a tool may legitimately ship several
+        // distinct managed blocks (wai's main + `WAI:REFLECT:REF`), and
+        // their bodies differ by design — identical-check and duplicate
+        // removal apply within one name, never across names.
+        let mut by_name: std::collections::BTreeMap<&str, Vec<&RootBlock>> =
+            Default::default();
+        for block in group {
+            by_name.entry(block.name.as_str()).or_default().push(block);
+        }
+        let identical = by_name
+            .values()
+            .all(|g| g.iter().all(|b| b.body == g[0].body));
         if !identical {
             conflicted.push((*tool).to_string());
             conflicts.push((tool, render_conflict_md(tool, group)));
             continue;
         }
-        if !existing.iter().any(|g| g.tool == *tool) {
-            captured.push(Guide::from_captured(
-                tool,
-                &group[0].body,
-                block_version(&group[0].body).as_deref(),
-            ));
-        }
+        let mut captured_this_tool = false;
         let guide = existing.iter().find(|g| g.tool == *tool);
-        if always_section(tool, guide).is_some() {
-            rehomed.push((*tool).to_string());
-            removals.extend(group.iter().copied());
-        } else {
-            // No always-on source: one copy of the block stays in the root
-            // (scan order: AGENTS.md before CLAUDE.md).
-            removals.extend(group.iter().skip(1).copied());
+        for name_group in by_name.values() {
+            if !captured_this_tool
+                && !existing.iter().any(|g| g.tool == *tool)
+            {
+                captured.push(Guide::from_captured(
+                    tool,
+                    &name_group[0].body,
+                    block_version(&name_group[0].body).as_deref(),
+                ));
+                captured_this_tool = true;
+            }
+            if always_section(tool, guide).is_some() {
+                rehomed.push((*tool).to_string());
+                removals.extend(name_group.iter().copied());
+            } else {
+                // No always-on source: one copy per block name stays in the
+                // root (scan order: AGENTS.md before CLAUDE.md).
+                removals.extend(name_group.iter().skip(1).copied());
+            }
         }
     }
 
