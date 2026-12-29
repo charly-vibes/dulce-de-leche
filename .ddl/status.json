@@ -2,98 +2,373 @@
   "ok": true,
   "envelope_version": "0.1",
   "schema_version": "repo-status.v1",
-  "generated_at": "2026-12-14T20:05:31.178670710+00:00",
+  "generated_at": "2026-12-29T16:06:32.949373463+00:00",
   "header": "Repo status record — produced by ddl (ddl status --refresh); the generated_at timestamp is the write stamp of this record, and this file (.ddl/status.json) is the single source of truth for repo status. Hand-written status documents are not authoritative.",
   "data": {
     "feeds": [
       {
         "name": "podras",
-        "observed_at": "2026-12-14T20:05:30.583349611+00:00",
+        "observed_at": "2026-12-29T16:06:31.789184087+00:00",
         "staleness": "fresh",
         "payload": {
-          "cli_version": "0.4.0",
+          "cli_version": "0.5.0",
           "data": {
-            "as_of": "2026-12-14",
-            "blocked": [],
+            "as_of": "2026-12-29",
+            "blocked": [
+              {
+                "age_days": 43,
+                "blocked_by": [
+                  "DDL-3et"
+                ],
+                "confirmed_at": null,
+                "id": "DDL-7a7",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "Implement Hegel property tests"
+              },
+              {
+                "age_days": 28,
+                "blocked_by": [
+                  "DDL-ahr5"
+                ],
+                "confirmed_at": null,
+                "id": "DDL-4p4u",
+                "priority": 2,
+                "reason": null,
+                "status": "open",
+                "title": "[design] fleet-owned token/config source for release publishing"
+              },
+              {
+                "age_days": 15,
+                "blocked_by": [
+                  "DDL-5e98.2.7",
+                  "DDL-9kz.5"
+                ],
+                "confirmed_at": null,
+                "id": "DDL-5e98.2.8",
+                "priority": 2,
+                "reason": null,
+                "status": "open",
+                "title": "Pilot and measurement gate pass before agent-docs fleet rollout"
+              },
+              {
+                "age_days": 28,
+                "blocked_by": [
+                  "DDL-fkmt"
+                ],
+                "confirmed_at": null,
+                "id": "DDL-8i5q",
+                "priority": 2,
+                "reason": null,
+                "status": "open",
+                "title": "[task] ddl: self-upgrade path for ddl itself ('ddl upgrade ddl')"
+              },
+              {
+                "age_days": 34,
+                "blocked_by": [
+                  "DDL-qxji"
+                ],
+                "confirmed_at": null,
+                "id": "DDL-fjam",
+                "priority": 2,
+                "reason": null,
+                "status": "open",
+                "title": "feat(pretender): read the staged blob instead of the working-tree copy"
+              }
+            ],
             "curation": {
               "confirmed_at": "2026-11-18T00:00:00Z",
               "updated_at": "2026-11-18T21:37:03.806048164Z"
             },
             "focus": [],
-            "generated_at": "2026-12-14T20:05:30.506136099Z",
-            "head_sha": "5b4bf1d428275eafaa640b7fc0ccb2e4e67f5252",
+            "generated_at": "2026-12-29T16:06:31.470128328Z",
+            "head_sha": "b4855f19d12ff0ce30df348454c124c138cb7ca3",
             "health": {
-              "basis": "none",
+              "basis": "signals",
               "owner": "charly",
-              "reason": null,
-              "signals": [],
-              "status": "unknown"
+              "reason": "orphan_commits: 82 commits in the 14-day window link no tracker id or open work-item path: 004a90f2393c4cc0feaabba94ce9464d1d9bf429 (chore: fleet pin flip - verified-era rows (bajan 0.4.2, dont 0.4.2, kaya 0.4.2, podras 0.5.1, pretender 0.14.0, sad 0.3.0); pretender gate 0-baselined 0-new on 0.14.0); 0865ac533a84cb8f55c684b3ad061730dab71239 (chore: fleet pin flip - ddl 0.14.1 (the release this pin unblocks)); 0c01fc7ca1bf6b51582f00cd8935caf08e520be9 (fix(shim,doctor): the self row resolves through the running binary); 12b1432969b1dd2762cf12d887f59506def97071 (chore(release): v0.15.1 - checksums.txt ./-prefix normalization (fleet pass provisioning fix)); 147e426d7df46e640bc41f9fbbc840f5df6c3b2d (Merge branch 'pr-14' into HEAD); 16ff1ab09f0b5b88f7fb9005ec6065ae043272ed (fix(shims): invocation names - specodelic links as spk, resolution maps back); 18724412990f93ee52015b04720506078b3c758f (tests: stub-currency suite on tracked-content semantics); 196b346aff558c107224c0b584d5d958c69f52a1 (style: cargo fmt on gate_guard_wiring tests (orchestrator phase format)); 1b22d8ead22933c2d9d0c7d8cac1f59a30b4d703 (fix(install): nearest environment's declaration beats the recorded-tool fast path); 1edf6d16c741d94e6ca363bccc7468517bcb0d0f (chore: session note - 0.14.1 released, canary pickup merged); 1ff4cc5c7e6c5be8e9a22a335bc812c346fca92b (fix(publish): point fleet-pins and compatibility URLs at the real Pages site); 2161b0cc5163853affa8f7cfdfef1c7f1d6bb71a (Merge pull request #22 from charly-vibes/dependabot/cargo/toml-1.1.6spec-1.1.0); 2c85b0a78019143bd2b4448e9d8b079b2d778668 (feat(init): enforce architecture on --gates; doctor raises enforcement notifications (#154)); 2d32cb4af72fd31106272e7b122050cfb2dcce64 (chore: pin signo 0.1.0 (crates.io) — first release unblocks the deferred pin); 302aa6f9572efe2fd3ba98e413264d6afc8c1c03 (chore(record): capture scheduled snapshot); 30f9754e541b4ee866686ab1472be0b99bab7b06 (docs: tool environments to shipped 0.14.3 reality - rollout CI recipe, shim semantics, fleet pins); 33f235e1b2d6eeb12d555fa592c7edaffa3ede43 (lock: fix clippy visibility and resolve length after gate pass); 3c204e7f9e9e6202f0acd75644ea022462d9c961 (Merge pull request #138 from charly-vibes/feat/ddl-h31w-shims); 3e9c58df309763751a5dc84ce402940f8833744d (openspec: add add-agent-doc-stubs change (guide stubs, agents lifecycle)); 44ddd2b2d9843c76338b3c0c99d6a9acd7ed4b6b (Merge pull request #155 from charly-vibes/feat/ddl-154-init-enforcement); 4678fb1f0d610de716d58991afb325f02e3d47e1 (Merge pull request #15 from charly-vibes/dependabot/cargo/serial_test-4.0.1); 480f04e35d52f9c5fd80f1557f4b2a7d23a2b990 (test: the dogfood pin never exceeds the shipping version - release prep bumps the crate first); 528d3e0816ba510ca9206abefa2ea1c5705485ae (chore: session note - canary .1.13 closed); 53695972b8a8784b82735e133989c09d39e65af3 (Merge branch 'pr-17' into HEAD); 56edd72a3c81200df22644fda3a3e503bcb6e246 (chore(record): capture scheduled snapshot); 5883d28fc7f4b6e7c972114a3c7600e227852761 (chore: ticket - workflow-scope friction for dependabot workflow-file merges); 61c167a78027f8a97095da35f2d731b4ccc980bc (chore(record): capture scheduled snapshot); 626c1c1555dd37e3f6164cf1fd6af4123f2fcf49 (fix: relock after the fleet pin flip - sync --locked refuses drifted locks); 6641e37fb709fbc270f7df295529773a1f819c01 (Merge pull request #132 from charly-vibes/fix/ddl-zw4-env-install-precedence); 6bee1b8d0351c74ba4ab27914d1c1bbb3739c55d (chore(record): capture scheduled snapshot); 6ee12fe26bb42b27476fe7966999fff8f25584f8 (docs: guide stub form and ddl agents commands); 72b97f9924dd4e060455706bd68f640114ac9959 (chore(record): capture scheduled snapshot); 786e861eff5b6edb21d5773841771de0d87faa76 (Merge pull request #137 from charly-vibes/feat/ddl-jaoo-bd-probe); 7a86e8bc3d220435c57f3c5791fcd1617d8e65f3 (chore(deps): bump cliclack from 0.3.8 to 0.5.6); 7b38e19e6bdc519a2f69d35b25f4c0a595b35598 (chore: pin upload-pages-artifact v5 and smoke checkout v7 by commit SHA (dependabot bumps used unpinned tags)); 7b7a0b8d75b42637f7c35ab7cff9b82c1e2f0d6b (lock: clear gate findings from the digest boundary pass; adopt pretender baseline for touched file debt); 802bb7803b91adff215675645adbf388ca0caefd (chore(deps): bump actions/checkout from 4 to 7); 83f788344a5d84295172f4bdedbd45bc0abe83be (Merge pull request #149 from charly-vibes/feat/standard-gate); 86046b8d55b9349375516799fe852656f7c22a86 (Merge pull request #18 from charly-vibes/dependabot/cargo/thiserror-2.0.20); 86bc0f7fe4762b45384328b355d16fb796866751 (Merge pull request #160 from charly-vibes/fix/154-pretender-section); 89bca30cc1915a24fb6e61a28d218122f455c386 (Merge pull request #133 from charly-vibes/fix/shim-invocation-names); 8e3ac9dae482210556c38e77e3bd951daac4bd48 (fix(store): npm binds exec the launcher in place - relative imports survive); 8e4e719ac2323e9da4770cb448cbe2d35303f3f0 (feat: register signo as a managed tool (19th)); 8e7d3405504f2db95e50b9237b682a00fabb3a4f (Merge pull request #141 from charly-vibes/release/v0.15.0); 8efcf8bb0a37072613baadf761c12934ccbb2a32 (tests: complete doctor_repo_checks sync for stub-currency suite); 936a03f491597a49936d8a256efa58a1fd50562e (chore: release 0.16.0); 99b3620cbc6e4e74a1f6f66dd43f8c987c820479 (chore: fleet pin flip - ddl 0.14.3 (invocation-name shims + npm bind fix)); 9d9642b950c08282c923b19b87950172ba870fd5 (docs: README install example pins current release (0.14.3)); a195cb0f7f972849efa4ce3282cb39bc75d9a129 (chore: versions.ddl.toml self pin to 0.15.0 - the served fleet pins source moves with the release); a647597c0619e6d5678faa324a7bcbfdb48c7cdc (Merge pull request #19 from charly-vibes/dependabot/cargo/flate2-1.1.10); a8e07b1e1ace259089b9ed4c8b541b28c7f667e1 (Merge pull request #148 from charly-vibes/fix/relocated-beads-gates); ab56e0c0b09858e8449c3bbedda96d1999eb40af (chore: ddl manifest sync (turu appends touched repo slots)); acdfc1bdbf927bf6e155a77404525979be406806 (Merge branch 'pr-25b' into HEAD); aebb7a802c89c0058fbf11695b3923a5e42487e8 (Merge pull request #21 from charly-vibes/dependabot/cargo/cliclack-0.5.6); b0de02bff76abec09d2f9c39f384b64b15f7b3fb (Merge pull request #156 from charly-vibes/chore/release-0.16.0); b3faefa75e91f3f42c65153a24959264786b146a (chore: fleet pin flip - ddl 0.15.0 (self-pin invariant moves with the crate version)); b4855f19d12ff0ce30df348454c124c138cb7ca3 (chore: housekeeping — brief renders stay, whisper session notes, changelog); bb6246b112d4142ff9f76cf973aea7496a3bc16b (Merge pull request #135 from charly-vibes/docs/env-rollout-0.14.3); bfccb31ca54058be77fe16dbbf1d7b5de867f45e (Merge pull request #139 from charly-vibes/feat/ddl-0p6t-migrate-guard); c035fd4c4cbff9be78e3663025f7e2dbf2565c61 (Merge pull request #142 from charly-vibes/release/v0.15.1); c1b0cefae19e9faf0a6c12788fe1ab7a06edc6ea (chore: consumer-repo round complete (6 repos) + sync-import UX ticket); c1fef86b63eeb0f3497f45042380d96d897ab2d9 (Merge pull request #150 from charly-vibes/fix/advisory-0.15.2); c44a852bf24e69d300db93e3097fda7125301e67 (chore: session note - full tail orchestration complete); c5e285012091f388dd6edf09ac5b596270a4ac25 (Merge pull request #140 from charly-vibes/feat/ddl-12ar-hook-guard); c8b41e3059f45ff82298f10fe035210aa00eb118 (chore(record): capture scheduled snapshot); cb4d4920dbe642c4344ffca3663e824a42315f77 (docs: README agent section (guide stubs)); cd8d2fa624b8fa19f8af224038fbe630acf74287 (merge: origin/main (post-148)); d58ca6c419a9b9fc07fb1108928549bf1b97e1a0 (Merge branch 'pr-13' into HEAD); d751a3fed368f475d5d0e4c9fee335320a58224f (Merge pull request #134 from charly-vibes/fix/npm-bind-wrapper-context); da3b7f16f580675c97ed189a4c2cdfcf558471a5 (chore: fleet pin flip - ddl 0.14.2 (invocation-name shims)); dc257c29ac4206fd67d8fb08b0f93fc7f50977da (chore(ci): pin remaining actions by commit SHA - record.yml checkout v7.0.1 + setup-just v4.0.0, docs.yml deploy-pages v4, smoke.yml dtolnay stable); dd6010e142825b4f84b4271b263fb9b10c676bc8 (chore(record): capture scheduled snapshot); de0c50b1609d8ab6a06f5a359d03a767073cd0b1 (chore: fleet pin flip - ddl 0.14.0 (the release this pin unblocks)); ec0f08a4dcb3ee8ed6532bb625c1812f4893bae8 (Merge pull request #159 from charly-vibes/fix/published-urls); f147473ee9e11476a54f5b8a866675e17469a779 (fix(init): enforcement targets [pretender].mode — the section pretender actually honors); f1b96235dabe45266f0fb6f1ffcae1a7f3d55a2a (beads: store back to .beads/; doctor registration refactor); f38e8535b25a0ad5ad33943af84f6a060962d4f0 (Merge pull request #136 from charly-vibes/docs/readme-pin-0.14.3); f6043d96032939348e54b0579264fe3b5de4dcb8 (fix(test): pin bd probes to the provisioned shim binary and scrub ddl/bd env from fixture children); f72d931470d5c01bbe9eef015182a1934dbe3ed7 (Merge pull request #20 from charly-vibes/dependabot/cargo/dirs-7.0.0); f81fd20d40d9f61309db46c341649b7bea65ab78 (dogfood: run ddl agents sync in-repo; beads export); fb999467c56824fcee21e3769d1e050aa2ae07f3 (chore(deps): bump actions/download-artifact from 4.3.0 to 8.0.2); ff523ad78b4c7d45ca9cbebf172ef3df337b5bab (chore(record): capture scheduled snapshot); spec_change_without_bead: openspec changes link no tracker id: `add-agent-doc-stubs` changed 0 days ago",
+              "signals": [
+                {
+                  "kind": "orphan_commits",
+                  "reason": "82 commits in the 14-day window link no tracker id or open work-item path: 004a90f2393c4cc0feaabba94ce9464d1d9bf429 (chore: fleet pin flip - verified-era rows (bajan 0.4.2, dont 0.4.2, kaya 0.4.2, podras 0.5.1, pretender 0.14.0, sad 0.3.0); pretender gate 0-baselined 0-new on 0.14.0); 0865ac533a84cb8f55c684b3ad061730dab71239 (chore: fleet pin flip - ddl 0.14.1 (the release this pin unblocks)); 0c01fc7ca1bf6b51582f00cd8935caf08e520be9 (fix(shim,doctor): the self row resolves through the running binary); 12b1432969b1dd2762cf12d887f59506def97071 (chore(release): v0.15.1 - checksums.txt ./-prefix normalization (fleet pass provisioning fix)); 147e426d7df46e640bc41f9fbbc840f5df6c3b2d (Merge branch 'pr-14' into HEAD); 16ff1ab09f0b5b88f7fb9005ec6065ae043272ed (fix(shims): invocation names - specodelic links as spk, resolution maps back); 18724412990f93ee52015b04720506078b3c758f (tests: stub-currency suite on tracked-content semantics); 196b346aff558c107224c0b584d5d958c69f52a1 (style: cargo fmt on gate_guard_wiring tests (orchestrator phase format)); 1b22d8ead22933c2d9d0c7d8cac1f59a30b4d703 (fix(install): nearest environment's declaration beats the recorded-tool fast path); 1edf6d16c741d94e6ca363bccc7468517bcb0d0f (chore: session note - 0.14.1 released, canary pickup merged); 1ff4cc5c7e6c5be8e9a22a335bc812c346fca92b (fix(publish): point fleet-pins and compatibility URLs at the real Pages site); 2161b0cc5163853affa8f7cfdfef1c7f1d6bb71a (Merge pull request #22 from charly-vibes/dependabot/cargo/toml-1.1.6spec-1.1.0); 2c85b0a78019143bd2b4448e9d8b079b2d778668 (feat(init): enforce architecture on --gates; doctor raises enforcement notifications (#154)); 2d32cb4af72fd31106272e7b122050cfb2dcce64 (chore: pin signo 0.1.0 (crates.io) — first release unblocks the deferred pin); 302aa6f9572efe2fd3ba98e413264d6afc8c1c03 (chore(record): capture scheduled snapshot); 30f9754e541b4ee866686ab1472be0b99bab7b06 (docs: tool environments to shipped 0.14.3 reality - rollout CI recipe, shim semantics, fleet pins); 33f235e1b2d6eeb12d555fa592c7edaffa3ede43 (lock: fix clippy visibility and resolve length after gate pass); 3c204e7f9e9e6202f0acd75644ea022462d9c961 (Merge pull request #138 from charly-vibes/feat/ddl-h31w-shims); 3e9c58df309763751a5dc84ce402940f8833744d (openspec: add add-agent-doc-stubs change (guide stubs, agents lifecycle)); 44ddd2b2d9843c76338b3c0c99d6a9acd7ed4b6b (Merge pull request #155 from charly-vibes/feat/ddl-154-init-enforcement); 4678fb1f0d610de716d58991afb325f02e3d47e1 (Merge pull request #15 from charly-vibes/dependabot/cargo/serial_test-4.0.1); 480f04e35d52f9c5fd80f1557f4b2a7d23a2b990 (test: the dogfood pin never exceeds the shipping version - release prep bumps the crate first); 528d3e0816ba510ca9206abefa2ea1c5705485ae (chore: session note - canary .1.13 closed); 53695972b8a8784b82735e133989c09d39e65af3 (Merge branch 'pr-17' into HEAD); 56edd72a3c81200df22644fda3a3e503bcb6e246 (chore(record): capture scheduled snapshot); 5883d28fc7f4b6e7c972114a3c7600e227852761 (chore: ticket - workflow-scope friction for dependabot workflow-file merges); 61c167a78027f8a97095da35f2d731b4ccc980bc (chore(record): capture scheduled snapshot); 626c1c1555dd37e3f6164cf1fd6af4123f2fcf49 (fix: relock after the fleet pin flip - sync --locked refuses drifted locks); 6641e37fb709fbc270f7df295529773a1f819c01 (Merge pull request #132 from charly-vibes/fix/ddl-zw4-env-install-precedence); 6bee1b8d0351c74ba4ab27914d1c1bbb3739c55d (chore(record): capture scheduled snapshot); 6ee12fe26bb42b27476fe7966999fff8f25584f8 (docs: guide stub form and ddl agents commands); 72b97f9924dd4e060455706bd68f640114ac9959 (chore(record): capture scheduled snapshot); 786e861eff5b6edb21d5773841771de0d87faa76 (Merge pull request #137 from charly-vibes/feat/ddl-jaoo-bd-probe); 7a86e8bc3d220435c57f3c5791fcd1617d8e65f3 (chore(deps): bump cliclack from 0.3.8 to 0.5.6); 7b38e19e6bdc519a2f69d35b25f4c0a595b35598 (chore: pin upload-pages-artifact v5 and smoke checkout v7 by commit SHA (dependabot bumps used unpinned tags)); 7b7a0b8d75b42637f7c35ab7cff9b82c1e2f0d6b (lock: clear gate findings from the digest boundary pass; adopt pretender baseline for touched file debt); 802bb7803b91adff215675645adbf388ca0caefd (chore(deps): bump actions/checkout from 4 to 7); 83f788344a5d84295172f4bdedbd45bc0abe83be (Merge pull request #149 from charly-vibes/feat/standard-gate); 86046b8d55b9349375516799fe852656f7c22a86 (Merge pull request #18 from charly-vibes/dependabot/cargo/thiserror-2.0.20); 86bc0f7fe4762b45384328b355d16fb796866751 (Merge pull request #160 from charly-vibes/fix/154-pretender-section); 89bca30cc1915a24fb6e61a28d218122f455c386 (Merge pull request #133 from charly-vibes/fix/shim-invocation-names); 8e3ac9dae482210556c38e77e3bd951daac4bd48 (fix(store): npm binds exec the launcher in place - relative imports survive); 8e4e719ac2323e9da4770cb448cbe2d35303f3f0 (feat: register signo as a managed tool (19th)); 8e7d3405504f2db95e50b9237b682a00fabb3a4f (Merge pull request #141 from charly-vibes/release/v0.15.0); 8efcf8bb0a37072613baadf761c12934ccbb2a32 (tests: complete doctor_repo_checks sync for stub-currency suite); 936a03f491597a49936d8a256efa58a1fd50562e (chore: release 0.16.0); 99b3620cbc6e4e74a1f6f66dd43f8c987c820479 (chore: fleet pin flip - ddl 0.14.3 (invocation-name shims + npm bind fix)); 9d9642b950c08282c923b19b87950172ba870fd5 (docs: README install example pins current release (0.14.3)); a195cb0f7f972849efa4ce3282cb39bc75d9a129 (chore: versions.ddl.toml self pin to 0.15.0 - the served fleet pins source moves with the release); a647597c0619e6d5678faa324a7bcbfdb48c7cdc (Merge pull request #19 from charly-vibes/dependabot/cargo/flate2-1.1.10); a8e07b1e1ace259089b9ed4c8b541b28c7f667e1 (Merge pull request #148 from charly-vibes/fix/relocated-beads-gates); ab56e0c0b09858e8449c3bbedda96d1999eb40af (chore: ddl manifest sync (turu appends touched repo slots)); acdfc1bdbf927bf6e155a77404525979be406806 (Merge branch 'pr-25b' into HEAD); aebb7a802c89c0058fbf11695b3923a5e42487e8 (Merge pull request #21 from charly-vibes/dependabot/cargo/cliclack-0.5.6); b0de02bff76abec09d2f9c39f384b64b15f7b3fb (Merge pull request #156 from charly-vibes/chore/release-0.16.0); b3faefa75e91f3f42c65153a24959264786b146a (chore: fleet pin flip - ddl 0.15.0 (self-pin invariant moves with the crate version)); b4855f19d12ff0ce30df348454c124c138cb7ca3 (chore: housekeeping — brief renders stay, whisper session notes, changelog); bb6246b112d4142ff9f76cf973aea7496a3bc16b (Merge pull request #135 from charly-vibes/docs/env-rollout-0.14.3); bfccb31ca54058be77fe16dbbf1d7b5de867f45e (Merge pull request #139 from charly-vibes/feat/ddl-0p6t-migrate-guard); c035fd4c4cbff9be78e3663025f7e2dbf2565c61 (Merge pull request #142 from charly-vibes/release/v0.15.1); c1b0cefae19e9faf0a6c12788fe1ab7a06edc6ea (chore: consumer-repo round complete (6 repos) + sync-import UX ticket); c1fef86b63eeb0f3497f45042380d96d897ab2d9 (Merge pull request #150 from charly-vibes/fix/advisory-0.15.2); c44a852bf24e69d300db93e3097fda7125301e67 (chore: session note - full tail orchestration complete); c5e285012091f388dd6edf09ac5b596270a4ac25 (Merge pull request #140 from charly-vibes/feat/ddl-12ar-hook-guard); c8b41e3059f45ff82298f10fe035210aa00eb118 (chore(record): capture scheduled snapshot); cb4d4920dbe642c4344ffca3663e824a42315f77 (docs: README agent section (guide stubs)); cd8d2fa624b8fa19f8af224038fbe630acf74287 (merge: origin/main (post-148)); d58ca6c419a9b9fc07fb1108928549bf1b97e1a0 (Merge branch 'pr-13' into HEAD); d751a3fed368f475d5d0e4c9fee335320a58224f (Merge pull request #134 from charly-vibes/fix/npm-bind-wrapper-context); da3b7f16f580675c97ed189a4c2cdfcf558471a5 (chore: fleet pin flip - ddl 0.14.2 (invocation-name shims)); dc257c29ac4206fd67d8fb08b0f93fc7f50977da (chore(ci): pin remaining actions by commit SHA - record.yml checkout v7.0.1 + setup-just v4.0.0, docs.yml deploy-pages v4, smoke.yml dtolnay stable); dd6010e142825b4f84b4271b263fb9b10c676bc8 (chore(record): capture scheduled snapshot); de0c50b1609d8ab6a06f5a359d03a767073cd0b1 (chore: fleet pin flip - ddl 0.14.0 (the release this pin unblocks)); ec0f08a4dcb3ee8ed6532bb625c1812f4893bae8 (Merge pull request #159 from charly-vibes/fix/published-urls); f147473ee9e11476a54f5b8a866675e17469a779 (fix(init): enforcement targets [pretender].mode — the section pretender actually honors); f1b96235dabe45266f0fb6f1ffcae1a7f3d55a2a (beads: store back to .beads/; doctor registration refactor); f38e8535b25a0ad5ad33943af84f6a060962d4f0 (Merge pull request #136 from charly-vibes/docs/readme-pin-0.14.3); f6043d96032939348e54b0579264fe3b5de4dcb8 (fix(test): pin bd probes to the provisioned shim binary and scrub ddl/bd env from fixture children); f72d931470d5c01bbe9eef015182a1934dbe3ed7 (Merge pull request #20 from charly-vibes/dependabot/cargo/dirs-7.0.0); f81fd20d40d9f61309db46c341649b7bea65ab78 (dogfood: run ddl agents sync in-repo; beads export); fb999467c56824fcee21e3769d1e050aa2ae07f3 (chore(deps): bump actions/download-artifact from 4.3.0 to 8.0.2); ff523ad78b4c7d45ca9cbebf172ef3df337b5bab (chore(record): capture scheduled snapshot)"
+                },
+                {
+                  "kind": "spec_change_without_bead",
+                  "reason": "openspec changes link no tracker id: `add-agent-doc-stubs` changed 0 days ago"
+                }
+              ],
+              "status": "amber"
             },
-            "in_flight": [],
+            "in_flight": [
+              {
+                "age_days": 43,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-3et",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "Research: Hegel property-based testing plan (antithesis-research)"
+              },
+              {
+                "age_days": 15,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-5e98",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "epic: per-repo tool environments, progressive agent docs, tool state under .ddl/"
+              },
+              {
+                "age_days": 15,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-5e98.1",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "openspec add-tool-environments: per-repo lock, shared store, shims, dev override"
+              },
+              {
+                "age_days": 15,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-5e98.2",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "openspec add-progressive-agent-docs: one root block, per-tool guides, CLAUDE.md import"
+              },
+              {
+                "age_days": 15,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-5e98.3",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "openspec relocate-tool-state-into-dot-ddl: native relocation, .ddl/.gitignore, git-mv migrate"
+              },
+              {
+                "age_days": 32,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-76lm",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "Epic: make repo-status SSOT self-maintaining (session-mined frictions)"
+              },
+              {
+                "age_days": 43,
+                "blocked_by": [
+                  "DDL-3et"
+                ],
+                "confirmed_at": null,
+                "id": "DDL-7a7",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "Implement Hegel property tests"
+              },
+              {
+                "age_days": 34,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-9kz",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "Fleet close-loop: make the session-close protocol visible to every harness (60-day session retrospective)"
+              },
+              {
+                "age_days": 76,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-arb",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "vampiro main CI red: openspec validate --all exits 1 in dogfood smoke"
+              },
+              {
+                "age_days": 30,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-c7xq",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "epic Fleet consistency: executable cross-artifact gates"
+              },
+              {
+                "age_days": 43,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-cfd",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "docs: apply README front-door standard v0.4 (§5.1)"
+              },
+              {
+                "age_days": 34,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-cfxh",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "[bug] gently: pre-commit specodelic/spk-lint gate is RED on a pre-existing spec Reference-Typing violation - it blocks EVERY commit, including the beads export"
+              },
+              {
+                "age_days": 27,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-lyj5",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "DESIGN: facade v2 scope — extend the status-SSOT decision to coordination (dispatch verbs, single block writer, memory routing, gate budget, planning links)"
+              },
+              {
+                "age_days": 28,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-spmj",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "[bug] ah doctor version-drift: .espectacular/config.toml tool_version 0.12.3 vs binary 0.13.0"
+              },
+              {
+                "age_days": 74,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-01q",
+                "priority": 2,
+                "reason": null,
+                "status": "open",
+                "title": "Test flakes under parallel load: init/gates integration tests fail non-deterministically (test_init_json_output, gates_is_idempotent_on_rerun, test_init_yes_creates_ddl_dir each failed a different full `cargo test` run on 2026-10-16 during the v0.9.0 release; all pass in isolation). Likely shared-state or resource contention — a release test job rerun-risk. Diagnose and de-flake (serial_test or per-test temp isolation)."
+              }
+            ],
             "needs_retriage": [],
-            "next": [],
+            "next": [
+              {
+                "age_days": 43,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-3et",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "Research: Hegel property-based testing plan (antithesis-research)"
+              },
+              {
+                "age_days": 15,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-5e98",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "epic: per-repo tool environments, progressive agent docs, tool state under .ddl/"
+              },
+              {
+                "age_days": 15,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-5e98.1",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "openspec add-tool-environments: per-repo lock, shared store, shims, dev override"
+              },
+              {
+                "age_days": 15,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-5e98.2",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "openspec add-progressive-agent-docs: one root block, per-tool guides, CLAUDE.md import"
+              },
+              {
+                "age_days": 15,
+                "blocked_by": [],
+                "confirmed_at": null,
+                "id": "DDL-5e98.3",
+                "priority": 1,
+                "reason": null,
+                "status": "open",
+                "title": "openspec relocate-tool-state-into-dot-ddl: native relocation, .ddl/.gitignore, git-mv migrate"
+              }
+            ],
             "parked": [],
             "purpose_lite": "dulce-de-leche (ddl) — orchestrator that installs, configures, and updates every charly-vibes tool",
             "recent": [
               {
-                "committed_at": "2026-12-14T20:04:54Z",
+                "committed_at": "2026-12-29T16:00:03Z",
                 "outcome": null,
-                "sha": "5b4bf1d428275eafaa640b7fc0ccb2e4e67f5252",
-                "subject": "docs: fleet-incidents — relocation dogfood incidents (DDL-5e98.3.7)"
+                "sha": "b4855f19d12ff0ce30df348454c124c138cb7ca3",
+                "subject": "chore: housekeeping — brief renders stay, whisper session notes, changelog"
               },
               {
-                "committed_at": "2026-12-14T20:02:21Z",
+                "committed_at": "2026-12-29T16:00:03Z",
                 "outcome": null,
-                "sha": "f623b8e92dd8a268c940468da774bf703d232ada",
-                "subject": "chore(ddl): ignore relocated machine-local dont state and bd gate lock"
+                "sha": "f1b96235dabe45266f0fb6f1ffcae1a7f3d55a2a",
+                "subject": "beads: store back to .beads/; doctor registration refactor"
               },
               {
-                "committed_at": "2026-12-14T19:51:04Z",
+                "committed_at": "2026-12-29T15:59:36Z",
                 "outcome": null,
-                "sha": "d00e96a366339163b774c4671a770745296c93b9",
-                "subject": "chore(ddl): relocate tool state into .ddl/"
+                "sha": "c460a85f2f038dc2e1d263a7d5bf8b50fe4dbaab",
+                "subject": "revert: drop ddl gates standard — the DDL-khio machinery retires"
               },
               {
-                "committed_at": "2026-12-14T19:50:10Z",
+                "committed_at": "2026-12-29T15:14:28Z",
                 "outcome": null,
-                "sha": "84b01bae40ca419a51a09dbb52db8c2d96243725",
-                "subject": "fix(migrate): refresh the brief render pair into the relocation commit"
+                "sha": "c8b41e3059f45ff82298f10fe035210aa00eb118",
+                "subject": "chore(record): capture scheduled snapshot"
               },
               {
-                "committed_at": "2026-12-14T19:45:12Z",
+                "committed_at": "2026-12-29T14:09:59Z",
                 "outcome": null,
-                "sha": "be8abd34c98ad06c3d34fe199dcf4fab9a61e392",
-                "subject": "docs(session): carry branch session notes and handoff onto the epic branch"
+                "sha": "18724412990f93ee52015b04720506078b3c758f",
+                "subject": "tests: stub-currency suite on tracked-content semantics"
               }
             ],
             "schema_version": "brief.v1",
-            "source_hash": "8fb6490a41a9500123e7c2e7e6e967b516515a25ea8b6e4bd308979b6f51d56b",
+            "source_hash": "f9f84d7f1ca71a08e27a7624e0e8e306e1710a6d7b5c7649a7313f116cd06eb7",
             "sources": [
               {
-                "detail": ".beads/issues.jsonl does not exist",
+                "detail": null,
                 "name": "beads",
-                "observed_at": null,
-                "staleness": "unknown",
-                "status": "missing"
+                "observed_at": "2026-12-29T16:01:41Z",
+                "staleness": "fresh",
+                "status": "present"
               },
               {
                 "detail": null,
                 "name": "git",
-                "observed_at": "2026-12-14T20:04:54Z",
+                "observed_at": "2026-12-29T16:00:03Z",
                 "staleness": "fresh",
                 "status": "present"
               },
               {
                 "detail": null,
                 "name": "openspec",
-                "observed_at": "2026-12-14T19:14:53.622028358Z",
+                "observed_at": "2026-12-29T14:09:59Z",
                 "staleness": "fresh",
                 "status": "present"
               },
               {
                 "detail": null,
                 "name": "whisper",
-                "observed_at": "2026-12-14T15:36:24Z",
+                "observed_at": "2026-12-23T10:14:54Z",
                 "staleness": "fresh",
                 "status": "present"
               },
@@ -108,16 +383,13 @@
             "truncation": {
               "applied": true,
               "omitted_counts": {
+                "blocked": 6,
+                "in_flight": 101,
+                "next": 97,
                 "recent": 195
               }
             },
-            "warnings": [
-              {
-                "code": "beads_missing",
-                "detail": "missing .beads/issues.jsonl",
-                "source": "beads"
-              }
-            ]
+            "warnings": []
           },
           "envelope_kind": "ok",
           "envelope_version": "0.1",
@@ -133,7 +405,7 @@
       },
       {
         "name": "bd",
-        "observed_at": "2026-12-14T20:05:30.986408247+00:00",
+        "observed_at": "2026-12-29T16:06:32.556699589+00:00",
         "staleness": "fresh",
         "payload": [
           {
@@ -283,40 +555,6 @@
             "status": "open",
             "title": "[bug] ah doctor version-drift: .espectacular/config.toml tool_version 0.12.3 vs binary 0.13.0",
             "updated_at": "2026-12-01T15:14:36Z"
-          },
-          {
-            "acceptance_criteria": "Fixture repo carrying a git-tracked .beads/hooks/ file: `ddl migrate` refuses (exit != 0) and `git status` stays clean; with --force it proceeds with a loud warning naming the affected tracked paths. TDD: start from a failing migrate-refusal integration test (pattern: the existing init-cascade integration tests, cf. DDL-01q). Meter: `just test` migrate tests green + the fixture run shows refusal and a clean git status.",
-            "comment_count": 0,
-            "created_at": "2026-12-01T14:24:57Z",
-            "created_by": "charly vibes",
-            "dependency_count": 0,
-            "dependent_count": 0,
-            "description": "Session-mined (pi, ak/finanzas 2026-09-29, artifact §M1; upstream gh issue dulce-de-leche#30). Phase-1 symlink migration moved .beads/.wai/.espectacular contents into .ddl/ leaving symlinks; git tracks the contents of those dirs, so 'git status showed 22 deletions across 3 tracked dirs' and the whole migration had to be rolled back (--undo worked cleanly). The closed migrate P0 set (DDL-q9b/0yp/cbp/el9/40e/mfq) covers single-file corruption and idempotency, not the tracked-dir blast-radius class. Fix: detect git-tracked paths under migration scope and refuse, or warn + require --force; suggestion from #30: commit only the manifest and regenerate symlinks on clone.\n\n## Steps to Reproduce\n\n1. In a repo with git-tracked files under .beads/.wai/.espectacular (ak/finanzas, 2026-09-29), run `ddl migrate`.\n2. Phase-1 symlinks move the tracked dirs' contents; `git status` shows 22 deletions across 3 tracked dirs (upstream dulce-de-leche#30).\n",
-            "estimated_minutes": 90,
-            "id": "DDL-0p6t",
-            "issue_type": "bug",
-            "labels": [
-              "afk",
-              "complexity:m",
-              "data-integrity",
-              "migrate",
-              "session-mined"
-            ],
-            "metadata": {
-              "base_commit": "6f44cd13cba2069e8b15d1086bb6392cf462b36f",
-              "estimate_minutes": 60,
-              "files": [
-                "src/dot_ddl/migrate.rs",
-                "src/commands/migrate.rs"
-              ],
-              "lane": "afk"
-            },
-            "notes": "Parked 2026-12-01T14:45Z. Done: filed from the 2026-12-01 session-mining investigation; issue-review PASS 0 remediation applied (metadata.files, estimate, base_commit=de742c8, lane/complexity). Safe to resume from: commit de742c8. Pending (issue-review 2026-12-01, advisory — not yet applied): add acceptance criteria + runnable Meter (suggested text in the 2026-12-01 issue-review report; the review's full findings live in the omp session transcript 01a231e8 and .wai research artifact).\nPending: add anti-goal — 'must not silently widen the git-tracked skip set' (EXEC-004).\nAnti-goal (EXEC-004): must not silently widen the git-tracked skip set.\nRemediation applied 2026-12-01 (issue-review round): added acceptance criteria + runnable Meter; added anti-goal (EXEC-004) — git-tracked skip set must not be silently widened.",
-            "owner": "charly.vibes@proton.me",
-            "priority": 1,
-            "status": "open",
-            "title": "[bug] ddl migrate: refuse (or warn+--force) when migration would change git-tracked paths",
-            "updated_at": "2026-12-01T15:11:57Z"
           },
           {
             "comment_count": 0,
@@ -577,6 +815,284 @@
             "updated_at": "2026-11-30T22:17:04Z"
           },
           {
+            "acceptance_criteria": "Meter: mdbook build green && openspec validate --strict green; ddl agents sync leaves every agents-doc tool guide as a stub with doctor green. Anti-goals: no registry changes (tool_registry_drift stays green).",
+            "comment_count": 0,
+            "created_at": "2026-12-29T04:12:23Z",
+            "created_by": "charly vibes",
+            "dependencies": [
+              {
+                "created_at": "2026-12-29T04:12:23Z",
+                "created_by": "charly vibes",
+                "depends_on_id": "DDL-7gzo.4",
+                "issue_id": "DDL-7gzo.5",
+                "metadata": "{}",
+                "type": "blocks"
+              },
+              {
+                "created_at": "2026-12-29T04:12:23Z",
+                "created_by": "charly vibes",
+                "depends_on_id": "DDL-7gzo",
+                "issue_id": "DDL-7gzo.5",
+                "metadata": "{}",
+                "type": "parent-child"
+              }
+            ],
+            "dependency_count": 1,
+            "dependent_count": 0,
+            "description": "Implement tasks 5.1-5.4 of openspec/changes/add-agent-doc-stubs: bump genesis-vibes dep, docs/standardization.md section 4.2 + README agent section (mdbook build + ah check), run ddl agents sync in this repo, reconcile Tool Guides with Guide Stub Form after add-progressive-agent-docs archives. GATED on genesis-vibes release.",
+            "estimated_minutes": 20,
+            "id": "DDL-7gzo.5",
+            "issue_type": "task",
+            "labels": [
+              "afk",
+              "agent-docs",
+              "blocked:genesis-kurh",
+              "complexity:s",
+              "openspec"
+            ],
+            "metadata": {
+              "base_commit": "1f6aaee9c90c672917e9ef8d4cc80c325c31703f",
+              "files": [
+                "Cargo.toml",
+                "docs/standardization.md",
+                "README.md",
+                "CHANGELOG.md"
+              ]
+            },
+            "notes": "5.1 dep bump done (genesis-vibes 0.19, lock updated); 5.2 docs done (mdbook green; ah check still to run); 5.3 dogfood done (sync/status/doctor exit 0, conflicts quarantined, help snapshot regenerated); 5.4 reconciliation remains, blocked on add-progressive-agent-docs archive\nah check green post-landing (0 structural, 0 execution) — the 5.2 remainder is done; 5.4 Tool Guides reconciliation still blocked on add-progressive-agent-docs archive",
+            "owner": "charly.vibes@proton.me",
+            "parent": "DDL-7gzo",
+            "priority": 2,
+            "status": "open",
+            "title": "agent-doc-stubs group 5: dependency bump, docs, dogfood",
+            "updated_at": "2026-12-29T16:01:40Z"
+          },
+          {
+            "acceptance_criteria": "openspec validate add-agent-doc-stubs --type change --strict green; tasks.md groups 1-5 done; 'ddl agents sync' in this repo leaves every agents-doc tool guide as a stub with doctor green",
+            "comment_count": 0,
+            "created_at": "2026-12-29T03:59:02Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "Implement openspec/changes/add-agent-doc-stubs per its tasks.md: group 1 stub guides for agents-doc sources (incl. source-upgrade flip), group 2 ddl agents status/remove + gc binding, group 3 global skill stubs, group 4 doctor currency check, group 5 dependency bump + docs. BLOCKED BY genesis-vibes release carrying aix::stubs (genesis-kurh). Review passed (rule-of-5: stamp-form mapping D7, binary-missing and source-upgrade scenarios folded in). Archive order: add-progressive-agent-docs first; task 5.4 reconciles Tool Guides.",
+            "external_ref": "genesis-kurh",
+            "id": "DDL-7gzo",
+            "issue_type": "task",
+            "labels": [
+              "agent-docs",
+              "openspec"
+            ],
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "Implement openspec change add-agent-doc-stubs (guide stubs, agents status/remove, global skill stubs)",
+            "updated_at": "2026-12-29T03:59:02Z"
+          },
+          {
+            "comment_count": 1,
+            "created_at": "2026-12-27T17:59:12Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "Investigation ticket — the outcome is a go/no-go decision plus a draft fact format if go. Do NOT create the crate as part of this ticket.\n\nProblem (ecosystem audits, 2026-12-26): three tools parse source independently and none links file→file:\n- pretender: functions/types/metrics for 13 languages, but imports are raw text; coupling/cycle checks find nothing (pretender-psf5).\n- testaruda: real import resolution in adapters, but only test→file edges (testaruda-kqf2).\n- vampiro: language-neutral CIR (calls/shapes/effects), built one file at a time, no graph export.\nvampiro's own design notes already planned a shared parser crate, working name `frontier`, once duplication became real. Genesis excludes analysis logic by rule, so the home would be a new crate.\n\nInvestigation scope:\n1. Inventory what each tool extracts today and where the code lives.\n2. Specify a candidate fact format: files/symbols/spans; imports marked resolved|external|unresolved each with a reason; declared boundaries; co-change history from git; reverse dependents marked complete|lower-bound; a coverage record (read/skipped/unresolved) + commit + schema version. Facts only — no verdicts, scores or thresholds.\n3. Evaluate reusing an existing index format (SCIP: indexers exist for Rust, Python, TS, Java, C/C++, Ruby, C#; none for Clojure/Julia/R) vs own format.\n4. Decide the smallest first step from the audits: file-to-file imports for Rust and Python only, with two release tests — (a) pretender catches the two-file cycle it misses today, (b) testaruda selects test_a when only b.py breaks — and a deletion check: the duplicated import code in both tools must be deleted after it exists.\n\nKill rule (from the audit): if the duplicated import code in pretender and testaruda cannot be deleted, stop — a fourth parser is worse than the duplication.\n\nAlso from the audits: version the output format from day one (tools drifted across seven genesis versions per the 2 Dec notes; testaruda/espectacular are on 0.17, pretender on 0.15), and treat \"OK\" as earned: start every result as unknown until positive evidence (railway track-circuit rule from the architecture chat).\n\nDone when: one-page decision doc (go/no-go, format draft if go, home, first-step plan with the two release tests and the kill rule) reviewed and filed; ticket updated with the decision.\n",
+            "id": "DDL-4dub",
+            "issue_type": "spike",
+            "metadata": {
+              "estimate_minutes": 240,
+              "lane": "design"
+            },
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "[spike] investigate `frontier`: shared code-facts library (resolved imports, symbols, boundaries, co-change) — investigation only, no crate yet",
+            "updated_at": "2026-12-27T17:59:12Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-15T20:12:00Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "The canonical CI conversion block (environments.md) lacks three things the fleet pass proved necessary: (1) fetch-depth: 0 on checkout - record/drift gates walk history shallow clones cannot see (funkalization record-check Invalid revision range); (2) pull_request checkouts must pin ref to github.event.pull_request.head.sha - GitHub's synthetic merge ref injects an unlinked commit that churns orphan-window renders (podras #5); (3) the bootstrap URL pins a specific ddl version per repo and went stale mid-pass (v0.14.3 while declarations moved to 0.15.x) - document the bump-on-pin-flip step or a version-agnostic resolution path. Update environments.md's block + note the per-repo bootstrap pins need riding along with fleet pin flips.",
+            "id": "DDL-dgwz",
+            "issue_type": "task",
+            "labels": [
+              "docs",
+              "fleet"
+            ],
+            "notes": "Consumer-round additions 2026-12-16: the fleet-pass CI conversions in consumer repos (aleandro) and the ak/at account Actions spend limits mean 'green CI' cannot be the merge gate everywhere - the canonical block doc should also state the account-billing caveat and that declaration-only PRs may merge on locally-validated sync when a repo's Actions are billing-blocked. Verified-era fleet pin flip pushed 004a90f (bajan 0.4.2, dont 0.4.2, kaya 0.4.2, podras 0.5.1, pretender 0.14.0, sad 0.3.0; pretender gate 0-baselined 0-new on 0.14.0). Consumer repos bumped to the same verified set: catitas#2, pinky#2, alfa#2 (akielbowicz), aleandro#2, vandelay#2 (arltificial) - all merged; bogart declares ddl-only (nothing to bump). WARNING: akielbowicz + arltificial accounts both have Actions spend limits exhausted for private repos (zero-step runner-acquisition failures) - account owners must raise limits before these repos get CI signal again.",
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "docs: canonical CI block needs fetch-depth 0 + head-sha checkout + bootstrap pin policy",
+            "updated_at": "2026-12-16T00:18:32Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-15T20:11:58Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "Found in the fleet pass (wai PR #75): tests/init_test.rs::init_default_still_auto_commits fails on GitHub runners consistently (3 consecutive runs) while passing locally - the auto-commit inside wai init appears to depend on ambient git identity/config the runner lacks (DDL-jaoo family). Fix: hermetic git env in the test helper (user.email/user.name set locally to the temp repo) or make init's auto-commit resilient. Documented as baseline on PR #75 to unblock the fleet pass.",
+            "id": "DDL-9bfm",
+            "issue_type": "bug",
+            "labels": [
+              "flaky",
+              "tests"
+            ],
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "wai: init_default_still_auto_commits fails on CI runners, passes locally",
+            "updated_at": "2026-12-15T20:11:58Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-15T20:11:58Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "Found arming dont (DDL-yo1a, ArmDont slice): under parallel: true, ddl-pretender-gate transiently rewrites the tracked pretender baseline (fresh run_id/timestamp per run, restored after), racing ddl-brief-drift's tree-purity check - about half of full-chain runs failed with 'the gate changed the working tree'; commits landed on retry. Fix options: serialize the two gates, make the pretender gate write its baseline atomically outside the worktree, or stamp the baseline deterministically (no run_id/timestamp). Filed in the dont store per FleetC recommendation if duplicated there.",
+            "id": "DDL-mgeb",
+            "issue_type": "bug",
+            "labels": [
+              "flaky",
+              "gates"
+            ],
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "dont: ddl-pretender-gate races ddl-brief-drift under lefthook parallel:true (~50% of full-chain runs fail)",
+            "updated_at": "2026-12-15T20:11:58Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-15T20:11:57Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "Found arming whisper (DDL-yo1a): ddl status --refresh writes .ddl/status.json without a final newline, so any later end-of-file-fixer gate flags it and every subsequent commit needs a manual newline fix. Fixed by hand during the arming; the tool change is pending. One-line fix in the status writer + a wire test asserting the trailing newline. Found by the ArmWhisper slice.",
+            "id": "DDL-e9tr",
+            "issue_type": "bug",
+            "labels": [
+              "gates"
+            ],
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "ddl: status --refresh writes status.json without a trailing newline, re-breaking eof gates",
+            "updated_at": "2026-12-15T20:11:57Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-15T20:11:57Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "Found across the DDL-abwi fleet pass: ddl 0.15.0's relocate --force moved .wai/ to .ddl/wai/ in 11 repos, but released wai (2026.11.17) hardcodes CONFIG_DIR=.wai - wai status then failed 'not_initialized' in CI (bajan proved it; fixed by committed .wai -> .ddl/wai symlinks in 9 repos, matching DDL-0p6t's regenerate-symlinks-on-clone shape from #30). Same class: podras's drift gate warned 'state found at legacy .podras/; relocated location is .ddl/podras/' because the migration did NOT relocate .podras at all. Fix: migrate should (a) relocate EVERY legacy state dir it knows (including .podras), (b) leave committed compatibility symlinks for the legacy paths it moves, unless the consuming tool's pinned version reads the new layout, or (c) refuse relocation of paths whose pinned tool versions cannot resolve the new location. Also fold in: dont/funkalization/whisper still carry versions.ddl.toml (relocation reverted mid-pass as too broad) and the pilot's versions.ddl.toml retirement needs the fleet-pins generation (docs.yml + FLEET_VERSIONS_PIN include_str) switched to read .ddl/tools.toml.",
+            "id": "DDL-g2i1",
+            "issue_type": "bug",
+            "labels": [
+              "migrate",
+              "relocation"
+            ],
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "ddl: migrate must leave compatibility symlinks (or refuse) when released tool versions still read legacy paths",
+            "updated_at": "2026-12-15T20:11:57Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-15T02:43:22Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "DDL-5e98.1.13 canary finding. A repo lock may name ddl (the fleet pins include it), but resolve_tool's self guard ('ddl is this tool') blocks ddl install ddl, so the store can never hold ddl. The spec's tool-environments scenario 'Repository locks a different ddl' expects the shim to execute STORED ddl 0.14.0 - unimplementable today. Interim fix (#132): the shim serves the running resolver for self names with a mismatch advisory; env commands already run on the resolver. Full fix: registry entry for ddl as installable (store channel only, never 'install-all' recursion) + store write from the release artifact (verified channel: v0.14.0 has provenance+checksums), or an explicit spec amendment.",
+            "id": "DDL-bnv5",
+            "issue_type": "task",
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "env: self store-writes - the spec scenario 'Repository locks a different ddl' is unimplemented",
+            "updated_at": "2026-12-15T02:43:22Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-14T23:38:49Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "Pre-existing since v0.13.0. docs.yml triggers on tags AND main; main pushes deploy fine (book + fleet-pins live), but the redundant tag-triggered run always fails at 'Deploy to GitHub Pages': 'Tag vX is not allowed to deploy to github-pages due to environment protection rules'. Fix options: drop the tags trigger (main deploys cover content), or allow the tag pattern in the environment protection rules (repo settings, needs human), or job-level skip.",
+            "id": "DDL-ctjg",
+            "issue_type": "bug",
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "docs: github-pages environment protection rejects tag-triggered deploys - every release tag's Docs run fails red",
+            "updated_at": "2026-12-14T23:38:49Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-14T23:38:49Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "release.yml's test job runs the full suite WITHOUT ci.yml's tool provisioning, so env-dependent tests fail only on the tag (v0.14.0 needed two re-tags: openspec-legacy finding fix 90c9a56, init gitignore stubs c395b1d). Options: (a) make the release test job reuse ci.yml's provisioning steps, (b) extend the hermetic-cascade stub contract (81e7702) to the remaining suite, or (c) gate tagging on a green provisioned full run. Sweep for other PATH-dependent tests (bd/wai/dont/vampiro/openspec invocations without stubs).",
+            "id": "DDL-d4rb",
+            "issue_type": "task",
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "release: Test tagged commit runs on a bare runner - hermeticity bugs surface only at release time",
+            "updated_at": "2026-12-14T23:38:49Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-14T23:38:43Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "release.yml's test job runs the full suite WITHOUT ci.yml's tool provisioning, so env-dependent tests fail only on the tag (v0.14.0 needed two re-tags: openspec-legacy finding fix 90c9a56, init gitignore stubs c395b1d). Options: (a) make the release test job reuse ci.yml's provisioning steps, (b) extend the hermetic-cascade stub contract (81e7702) to the remaining suite, or (c) gate tagging on a green provisioned full run. Sweep for other PATH-dependent tests (bd/wai/dont/vampiro/openspec invocations without stubs).",
+            "id": "DDL-2htr",
+            "issue_type": "task",
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "release: Test tagged commit runs on a bare runner - hermeticity bugs surface only at release time",
+            "updated_at": "2026-12-14T23:38:43Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-14T23:38:43Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "Pre-existing since v0.13.0. docs.yml triggers on tags AND main; main pushes deploy fine (book + fleet-pins live), but the redundant tag-triggered run always fails at 'Deploy to GitHub Pages': 'Tag vX is not allowed to deploy to github-pages due to environment protection rules'. Fix options: drop the tags trigger (main deploys cover content), or allow the tag pattern in the environment protection rules (repo settings, needs human), or job-level skip.",
+            "id": "DDL-jljp",
+            "issue_type": "bug",
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "docs: github-pages environment protection rejects tag-triggered deploys - every release tag's Docs run fails red",
+            "updated_at": "2026-12-14T23:38:43Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-14T21:52:12Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "CI run 49400547157: test_init_gates_leaves_doctor_repo_checks_clean (DDL-gef) asserts init --gates leaves doctor clean, but DDL-5e98.1.10's ddl.repo.env FAILs on lock entries missing from the store — and init --no-install never provisions. Locally green only because the dev machine's store is populated. Decide: (a) init provisions locked entries (network — contradicts --no-install), (b) repo.env distinguishes never-installed (informational) from lost-provisioned (FAIL), or (c) the DDL-gef contract moves to post-install. The CI test currently skips ddl.repo.env with a carve-out comment until this is decided.",
+            "id": "DDL-ge3q",
+            "issue_type": "task",
+            "owner": "charly.vibes@proton.me",
+            "priority": 2,
+            "status": "open",
+            "title": "design: init --gates vs ddl.repo.env — the DDL-gef doctor-clean contract cannot hold under --no-install",
+            "updated_at": "2026-12-14T21:52:12Z"
+          },
+          {
             "comment_count": 0,
             "created_at": "2026-12-14T20:04:30Z",
             "created_by": "charly vibes",
@@ -779,94 +1295,6 @@
           },
           {
             "comment_count": 0,
-            "created_at": "2026-12-14T15:20:03Z",
-            "created_by": "charly vibes",
-            "dependencies": [
-              {
-                "created_at": "2026-12-14T15:20:03Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1",
-                "issue_id": "DDL-5e98.1.13",
-                "metadata": "{}",
-                "type": "parent-child"
-              },
-              {
-                "created_at": "2026-12-14T15:20:28Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1.10",
-                "issue_id": "DDL-5e98.1.13",
-                "metadata": "{}",
-                "type": "blocks"
-              },
-              {
-                "created_at": "2026-12-14T15:20:29Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1.12",
-                "issue_id": "DDL-5e98.1.13",
-                "metadata": "{}",
-                "type": "blocks"
-              },
-              {
-                "created_at": "2026-12-14T15:20:25Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1.4",
-                "issue_id": "DDL-5e98.1.13",
-                "metadata": "{}",
-                "type": "blocks"
-              },
-              {
-                "created_at": "2026-12-14T15:20:26Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1.6",
-                "issue_id": "DDL-5e98.1.13",
-                "metadata": "{}",
-                "type": "blocks"
-              },
-              {
-                "created_at": "2026-12-14T15:31:50Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1.16",
-                "issue_id": "DDL-5e98.1.13",
-                "metadata": "{}",
-                "type": "blocks"
-              },
-              {
-                "created_at": "2026-12-14T15:31:53Z",
-                "created_by": "charly vibes",
-                "depends_on_id": "DDL-5e98.1.18",
-                "issue_id": "DDL-5e98.1.13",
-                "metadata": "{}",
-                "type": "blocks"
-              }
-            ],
-            "dependency_count": 6,
-            "dependent_count": 0,
-            "description": "## Parent\n\nDDL-5e98.1 — `openspec/changes/add-tool-environments`\n\n## What to build\n\nLock sunshine (consumer) and specodelic (tool repo with `[dev] spk`) via PRs; `ddl doctor` reports `ddl.repo.env` pass in both and the `cargo run` gate workaround is removed. Human approval of the two PRs. Also confirm the first authorized release serves `fleet-pins.toml` from the published pages.\n\n**Context:** slice E13 of the reviewed breakdown for epic DDL-5e98.\nRef: `openspec/changes/add-tool-environments` — tasks.md 8.4; design Migration Plan\n\n**Files / Systems:**\n- `.github/workflows/docs.yml`\n- `.ddl/tools.lock`\n\n## Verifiable Value Claim\n\n**Must (hard gate):** every acceptance criterion below holds, confirmed by a human reviewer.\n**Meter:** `ddl doctor --json | jq '.checks[]|select(.id==\"ddl.repo.env\").status'` in each canary repo\n**Baseline:** not started at 3d239dc.\n**Regression suite:** `just ci`; `ah check --changes add-tool-environments` reports no new findings for this ticket's scenarios (it exits 1 at baseline on scenarios other tickets own)\n\n## Acceptance Criteria\n\n- [ ] `ddl.repo.env` = pass in both canary repos\n- [ ] both PRs merged by a human\n- [ ] `curl -fsS https://charly-vibes.github.io/ddl/fleet-pins.toml` exits 0 after the release\n\n## Blocked by\n\n- DDL-5e98.1.4\n- DDL-5e98.1.6\n- DDL-5e98.1.16\n- DDL-5e98.1.10\n- DDL-5e98.1.18\n- DDL-5e98.1.12\n\n---\n**CRITICAL: Follow Test Driven Development and Tidy First workflows.**\n- Write tests *before* writing implementation code; the red gate is the Meter above failing on the new tests.\n- Clean up related code *before* adding new functionality, in a separate commit.\n\n**Anti-goals (do NOT):**\n- modify, disable, or delete existing tests to make the gate pass\n- add dependencies or edit `Cargo.lock` beyond what the slice needs, without stating why in the PR\n- change spec scenarios in the change to match the implementation (spec edits go through `openspec-update-change`)\n- exceed 400 changed lines in one PR; split instead",
-            "estimated_minutes": 90,
-            "id": "DDL-5e98.1.13",
-            "issue_type": "task",
-            "labels": [
-              "complexity:m",
-              "hitl"
-            ],
-            "metadata": {
-              "base_commit": "3d239dc284f94c86a1c6d11d387827dc8dd0f86e",
-              "files": [
-                ".github/workflows/docs.yml",
-                ".ddl/tools.lock"
-              ],
-              "slice": "E13"
-            },
-            "owner": "charly.vibes@proton.me",
-            "parent": "DDL-5e98.1",
-            "priority": 2,
-            "spec_id": "openspec/changes/add-tool-environments",
-            "status": "open",
-            "title": "Canary repositories run green on tool environments",
-            "updated_at": "2026-12-14T15:31:20Z"
-          },
-          {
-            "comment_count": 0,
             "created_at": "2026-12-12T14:34:22Z",
             "created_by": "charly vibes",
             "dependency_count": 0,
@@ -882,34 +1310,12 @@
               "estimate_minutes": 60,
               "lane": "afk"
             },
+            "notes": "Progress 2026-12-15: the arming remainder is DONE - dont (#45), funkalization (#2), whisper (#7) armed and merged with their own pre-existing reds fixed (eof, unevidenced closes evidenced with landing SHAs, a main-branch compile break fixed in dont). Genesis local checkout repaired (submodule core.bare/worktree hack reverted; backups left; all three worktrees healthy) - remaining: run ddl init --gates in genesis itself and edn-reader still needs a remote (human decision: create charly-vibes/edn-reader upstream) before its arming matters.",
             "owner": "charly.vibes@proton.me",
             "priority": 2,
             "status": "open",
             "title": "fleet: finish EGRP rollout remainder — dont/funkalization/whisper staged arming blocked by pre-existing red chains; edn-reader remoteless; genesis checkout broken locally",
-            "updated_at": "2026-12-12T14:34:22Z"
-          },
-          {
-            "comment_count": 0,
-            "created_at": "2026-12-12T01:51:39Z",
-            "created_by": "charly vibes",
-            "dependency_count": 0,
-            "dependent_count": 0,
-            "description": "Observed once during DDL-c0a9.2 work (worktree w3-provenance): a git commit succeeded with the lefthook pre-commit chain silently NOT running (stub present, core.hooksPath=.beads/hooks; runs before and after did execute, 9/9 gates green when invoked manually). A silently-skipped hook chain = a gate-free commit, undermining every pre-commit EGRP gate (close-evidence, citation, pretender, brief-drift).\n\nFix directions:\n- Cheap: CI-side re-verification (the push hook + CI already run most gates; verify coverage parity and document the residual window).\n- Better: post-commit verification hook that checks the pre-commit chain actually ran (lefthook run log / marker file) and amends/ warns on skip.\n- Root-cause: find why lefthook skipped (v2.3.2 hooksPath detection flake? parallel init race?) — one data point only so far; capture lefthook verbose logs on next occurrence.\n\nObserved by W3Provenance 2026-12-12.",
-            "id": "DDL-12ar",
-            "issue_type": "task",
-            "labels": [
-              "egrp",
-              "gates"
-            ],
-            "metadata": {
-              "estimate_minutes": 30,
-              "lane": "afk"
-            },
-            "owner": "charly.vibes@proton.me",
-            "priority": 2,
-            "status": "open",
-            "title": "gates: guard against silent lefthook skip — commit can land gate-free when the pre-commit chain silently does not run",
-            "updated_at": "2026-12-12T01:51:39Z"
+            "updated_at": "2026-12-15T20:11:56Z"
           },
           {
             "comment_count": 0,
@@ -1283,11 +1689,12 @@
               "estimate_minutes": 60,
               "lane": "afk"
             },
+            "notes": "2026-12-23 review (EDGE-003): the problem is wider than dont. Any repo without a local core.hooksPath uses ~/.git-hooks, and `lefthook install --force` there writes shims for all of them; wild is a second confirmed case. The doctor fix hint for dead hooks (ddl.repo.hooks-path, DDL-khio) recommends that command, so it should refuse or warn when the effective hooks directory is the global one.",
             "owner": "charly.vibes@proton.me",
             "priority": 2,
             "status": "open",
             "title": "[bug] dont: global core.hooksPath=~/.git-hooks overrides repo hooks — global pre-commit/pre-push framework hooks (end-of-file-fixer argv bug, lint) gate every commit",
-            "updated_at": "2026-12-01T22:02:00Z"
+            "updated_at": "2026-12-23T03:09:04Z"
           },
           {
             "comment_count": 0,
@@ -2977,6 +3384,97 @@
           },
           {
             "comment_count": 0,
+            "created_at": "2026-12-29T16:01:41Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "RepoRootCleanCheck (post-restructure, f1b9623) warns 'versions.ddl.toml still pins tools at the root while .ddl/tools.toml is present' — but in ddl's own repo the file is include_str!-embedded at src/manifest.rs:34 (FLEET_VERSIONS_PIN, the canonical fleet pins every other repo's pins check compares against). The retire nudge (DDL-abwi direction) must exempt the hub repo or the check must read the embedding; otherwise ddl doctor always shows a warn its own binary cannot resolve. Found during the 2026-12-29 housekeeping merge; reproduced on the landed tree (doctor --json).",
+            "id": "DDL-1idv",
+            "issue_type": "bug",
+            "owner": "charly.vibes@proton.me",
+            "priority": 3,
+            "status": "open",
+            "title": "root-clean nudge misfires on ddl itself: versions.ddl.toml is the embedded fleet pin, not a legacy leftover",
+            "updated_at": "2026-12-29T16:01:41Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-16T15:21:39Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "Context (2026-12-16 dep round): all 11 dependabot PRs merged - 7 via API, 4 workflow-file ones via local git merge + push (7b38e19, dc257c2). Root friction: the charly-vibes keyring token has repo but NOT workflow scope; GitHub refuses API merges of PRs touching .github/workflows/ ('refusing to allow an OAuth App to create or update workflow'). Device-flow grant attempts kept landing the scope on whichever account the browser session held (akielbowicz/arltificial/donpoetico now have workflow; charly-vibes does not). Also: repo-side 'Allow auto-merge' is disabled (needs admin token to toggle). Options to close: (1) classic PAT with repo+workflow keyed via gh auth login --user charly-vibes --with-token; (2) write access for akielbowicz (already workflow-scoped); (3) owner flips Allow auto-merge in repo settings. Until then: orchestrator merges non-workflow PRs via API and hands workflow-file PRs to the operator for browser merge. Expected soon: dependabot bumps for record.yml (checkout v7.0.1 + setup-just v4.0.0 - the last two old pins).",
+            "id": "DDL-ub79",
+            "issue_type": "task",
+            "labels": [
+              "ci",
+              "deps"
+            ],
+            "owner": "charly.vibes@proton.me",
+            "priority": 3,
+            "status": "open",
+            "title": "ci: workflow-file dependabot PRs need manual browser merge - charly-vibes token lacks workflow scope",
+            "updated_at": "2026-12-16T15:21:39Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-15T23:52:14Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "Found converting six consumer repos (akielbowicz/arltificial round): (1) plain 'ddl sync' in a repo without a .ddl/ directory dies with an opaque 'IO error: No such file or directory' - it should mkdir .ddl (doctor only hints at it); (2) sync refuses to lock any declaration whose ddl row is below the 0.13.0 environment floor - correct refusal, but the message should say 'raise the ddl row to >=0.13.0 (latest: X)' since the import path requires the self row bumped BEFORE the first sync works; both cost every consumer-conversion agent a debugging loop. Reported by the consumer round (catitas/alfa/aleandro/vandelay all hit both).",
+            "id": "DDL-d5nb",
+            "issue_type": "bug",
+            "labels": [
+              "sync",
+              "ux"
+            ],
+            "owner": "charly.vibes@proton.me",
+            "priority": 3,
+            "status": "open",
+            "title": "ddl: sync import UX - mkdir .ddl on demand and a clearer below-floor refusal",
+            "updated_at": "2026-12-15T23:52:14Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-15T20:11:59Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "First-ever CI run (fleet pass PR #2) exposed tests/routing_parity.rs::real_workspace_parity_is_green failing: the test asserts routing parity against real workspace state that a fresh CI checkout does not have (24/25 tests green). Fix: guard the test to skip when the workspace fixture is absent (or ship a minimal fixture). Documented as baseline on PR #2; declaration+lock changes themselves verified by the other 24 tests.",
+            "id": "DDL-jyo7",
+            "issue_type": "bug",
+            "labels": [
+              "tests"
+            ],
+            "owner": "charly.vibes@proton.me",
+            "priority": 3,
+            "status": "open",
+            "title": "evallerina: real_workspace_parity_is_green needs real-workspace data CI lacks",
+            "updated_at": "2026-12-15T20:11:59Z"
+          },
+          {
+            "comment_count": 0,
+            "created_at": "2026-12-15T16:45:39Z",
+            "created_by": "charly vibes",
+            "dependency_count": 0,
+            "dependent_count": 0,
+            "description": "Several fleet repos (kaya, sunshine, specodelic, dont, and others from the DDL-5f0m rollout) retain a versions.ddl.toml on disk ONLY because their standard-conformance test asserts the file exists; .ddl/tools.toml is the real source and the legacy file is no longer read. The conformance template is ddl-owned (generated/served by ddl), so: (1) update the conformance test in ddl's template to check .ddl/tools.toml and treat versions.ddl.toml as absent-ok once a declaration exists; (2) give ddl migrate a removal step for the legacy file (currently it warns it would change git-tracked paths, see DDL-0p6t); (3) ship via a fleet pin flip / rollout pass so repos drop the file. Also reconcile with DDL-yo1a's staged-arming repos, which may still carry legacy pins.",
+            "id": "DDL-abwi",
+            "issue_type": "task",
+            "labels": [
+              "cleanup",
+              "fleet"
+            ],
+            "notes": "Progress 2026-12-15: ddl-side shipped in PR #139 (migrate removes the legacy file once a declaration exists; init skips scaffolding beside a declaration; ddl.repo.pins accepts the declaration; conformance template treats versions.ddl.toml as absent-ok). Fleet side: 11 repos retired the file via migrate --force relocations (kaya, sunshine, heaven, podras, evallerina, espectacular, bajan, wild, specodelic, testaruda, wai). REMAINING: dont/funkalization/whisper kept versions.ddl.toml (relocation skipped - 215+-path state moves judged too broad mid-pass; revisit with the compatibility-symlink fix); the pilot (ddl repo) still carries it because fleet-pins generation (docs.yml + FLEET_VERSIONS_PIN include_str) reads versions.ddl.toml - retirement requires switching the pins source to .ddl/tools.toml first.",
+            "owner": "charly.vibes@proton.me",
+            "priority": 3,
+            "status": "open",
+            "title": "fleet: retire versions.ddl.toml from repos that keep it only for standard-conformance tests",
+            "updated_at": "2026-12-15T20:11:56Z"
+          },
+          {
+            "comment_count": 0,
             "created_at": "2026-12-02T21:44:34Z",
             "created_by": "charly vibes",
             "dependencies": [
@@ -3648,40 +4146,47 @@
       },
       {
         "name": "git",
-        "observed_at": "2026-12-14T20:05:30.997536920+00:00",
+        "observed_at": "2026-12-29T16:06:32.585009865+00:00",
         "staleness": "fresh",
         "payload": {
-          "ahead": 10,
+          "ahead": 0,
           "behind": 0,
-          "branch": "feat/ddl-5e98-epic",
-          "dirty_files": 2,
+          "branch": "main",
+          "dirty_files": 3,
           "upstream_detail": null
         }
       },
       {
         "name": "openspec",
-        "observed_at": "2026-12-14T20:05:31.178661052+00:00",
+        "observed_at": "2026-12-29T16:06:32.949346154+00:00",
         "staleness": "fresh",
         "payload": {
-          "active_changes": 9,
+          "active_changes": 10,
           "changes": [
             {
+              "completedTasks": 0,
+              "lastModified": "2026-12-29T03:40:14.674Z",
+              "name": "add-agent-doc-stubs",
+              "status": "in-progress",
+              "totalTasks": 15
+            },
+            {
               "completedTasks": 29,
-              "lastModified": "2026-12-14T19:14:53.622Z",
+              "lastModified": "2026-12-14T22:59:42.263Z",
               "name": "add-tool-environments",
               "status": "in-progress",
               "totalTasks": 36
             },
             {
               "completedTasks": 19,
-              "lastModified": "2026-12-14T19:06:55.976Z",
+              "lastModified": "2026-12-14T22:59:42.263Z",
               "name": "relocate-tool-state-into-dot-ddl",
               "status": "in-progress",
               "totalTasks": 22
             },
             {
               "completedTasks": 16,
-              "lastModified": "2026-12-14T18:11:43.520Z",
+              "lastModified": "2026-12-14T22:59:42.262Z",
               "name": "add-progressive-agent-docs",
               "status": "in-progress",
               "totalTasks": 22
