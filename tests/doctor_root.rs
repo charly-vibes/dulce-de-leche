@@ -245,10 +245,8 @@ fn strict_repo(root: &Path, global_dir: &Path) -> (bool, Vec<serde_json::Value>)
 }
 
 /// health / Relocatable legacy path: `.wai/` at the root while wai's locked
-/// version meets its floor is reported, naming `.wai/` and `ddl migrate`.
-/// DDL-3jm9.4: the state is untracked machine-local, so the finding is
-/// advisory (level pass) — `ddl doctor` surfaces it, the standard gate
-/// does not judge it.
+/// version meets its floor warns, naming `.wai/` and `ddl migrate`, and the
+/// finding does not change doctor's exit code (plain run stays green).
 #[test]
 fn clean_relocatable_legacy_path_warns() {
     let (temp, global_dir) = fixture(None);
@@ -257,13 +255,18 @@ fn clean_relocatable_legacy_path_warns() {
 
     let repo = repo_checks(&mut ddl_doctor(temp.path(), global_dir.path()));
     let findings = root_clean_findings(&repo);
-    assert_eq!(findings.len(), 1, "one advisory expected: {findings:?}");
-    assert_eq!(findings[0]["level"], "pass");
+    assert_eq!(findings.len(), 1, "one warn expected: {findings:?}");
+    assert_eq!(findings[0]["level"], "warn");
     let detail = findings[0]["detail"].as_str().unwrap();
     assert!(detail.contains(".wai/"), "names the legacy path: {detail}");
     assert!(detail.contains("ddl migrate"), "names the fix: {detail}");
-    // Advisory findings render at level pass, and genesis drops their fix
-    // field — the remedy stays in the detail text above.
+    assert!(
+        findings[0]["fix"]
+            .as_str()
+            .unwrap_or("")
+            .contains("ddl migrate"),
+        "fix must name ddl migrate: {findings:?}"
+    );
 }
 
 /// health / Tool below floor: `.vampiro/` with vampiro's locked version
@@ -357,10 +360,8 @@ fn both_locations_present_fails() {
 }
 
 /// dot-ddl / Machine-local state left behind: `.ddl/beads/` tracked while
-/// `.beads/` holds only untracked files is reported, naming the left-behind
+/// `.beads/` holds only untracked files fails, naming the left-behind
 /// paths and `ddl migrate --local` (the clone's unfinished move).
-/// DDL-3jm9.4: the left-behind state is untracked, so the finding is
-/// advisory (level pass) and `--strict` no longer fails on it.
 #[test]
 fn leftover_local_state_fails_naming_migrate_local() {
     let (temp, global_dir) = fixture(None);
@@ -368,13 +369,11 @@ fn leftover_local_state_fails_naming_migrate_local() {
     std::fs::write(temp.path().join(".beads/embeddeddolt/db"), "dolt\n").unwrap();
     std::fs::write(temp.path().join(".beads/config.yaml"), "mode: no-db\n").unwrap();
 
-    // DDL-3jm9.4: the left-behind state is untracked, so root-clean no
-    // longer blocks --strict (other, tracked-scope checks may still fail a
-    // bare fixture, so `ok` is not asserted here).
-    let (_ok, repo) = strict_repo(temp.path(), global_dir.path());
+    let (ok, repo) = strict_repo(temp.path(), global_dir.path());
+    assert!(!ok, "left-behind machine-local state must fail --strict");
     let findings = root_clean_findings(&repo);
-    assert_eq!(findings.len(), 1, "one advisory expected: {findings:?}");
-    assert_eq!(findings[0]["level"], "pass");
+    assert_eq!(findings.len(), 1, "one fail expected: {findings:?}");
+    assert_eq!(findings[0]["level"], "fail");
     let detail = findings[0]["detail"].as_str().unwrap();
     assert!(
         detail.contains(".beads/"),
@@ -388,8 +387,7 @@ fn leftover_local_state_fails_naming_migrate_local() {
         detail.contains("ddl migrate --local"),
         "names the fix command: {detail}"
     );
-    // Advisory level: genesis omits the `fix` field — the command stays in
-    // the detail.
+    assert_eq!(findings[0]["fix"], "ddl migrate --local");
 }
 
 /// Task 5.3, DDL-sl9 check extended: a `core.hooksPath` at a missing

@@ -157,7 +157,7 @@ fn set_gate_mode(content: &str) -> String {
 
     // Body lines only — the header is re-emitted when a kept table is
     // flushed, so it never taints the `mode`-only significance test.
-    let mut flush_check = |out: &mut Vec<String>, table: &mut Option<Vec<String>>| {
+    let flush_check = |out: &mut Vec<String>, table: &mut Option<Vec<String>>| {
         if let Some(lines) = table.take() {
             // Drop only what the buggy first cut wrote: a table whose
             // non-comment lines are all `mode` assignments. Anything else

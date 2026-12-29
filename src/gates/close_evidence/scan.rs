@@ -10,24 +10,8 @@ use super::classify::{CLOSED, CloseEvidence, EvidenceGap, classify_reason};
 use super::provenance::{BugProvenanceReport, scan_new_bug_provenance};
 use crate::error::Result;
 
-/// The tracked beads export at bd's legacy root path.
+/// The tracked beads export this gate diffs (HEAD vs index).
 pub const ISSUES_JSONL: &str = ".beads/issues.jsonl";
-
-/// The tracked beads export once bd state is relocated into `.ddl/beads/`.
-pub const RELOCATED_ISSUES_JSONL: &str = ".ddl/beads/issues.jsonl";
-
-/// The tracked beads export of the repository at `repo_root`. Decided by
-/// whether the store FILE exists, not by the `.ddl/beads` directory: a
-/// hard-coded legacy path reads as an empty store in a relocated repo and
-/// passes vacuously (DDL-2zi8), while an empty relocated dir must not
-/// shadow a tracked legacy store (DDL-3jm9.1).
-pub fn issues_jsonl(repo_root: &Path) -> std::path::PathBuf {
-    if repo_root.join(RELOCATED_ISSUES_JSONL).is_file() {
-        repo_root.join(RELOCATED_ISSUES_JSONL)
-    } else {
-        repo_root.join(ISSUES_JSONL)
-    }
-}
 
 /// One `.beads/issues.jsonl` record — the fields this gate reads.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -179,23 +163,18 @@ pub fn scan_staged_closes(repo_root: &Path) -> Result<CloseEvidenceReport> {
     Ok(scan_close_transitions(&old, &new, repo_root))
 }
 
-/// Content of the beads export at `<rev>` (`rev` empty = the index, stage
-/// 0); empty when git cannot produce it. Falls back to the legacy path so
-/// the commit that relocates the store diffs against its old location
-/// instead of re-checking every historical close.
+/// Content of `<rev>:<path>` (`rev` empty = the index, stage 0); empty
+/// when git cannot produce it.
 fn blob_at(repo_root: &Path, rev: &str) -> Result<String> {
-    // `git show <rev>:<path>` wants a repo-root-relative path, never the
-    // absolute one `issues_jsonl` hands back.
-    for path in [issues_jsonl(repo_root), repo_root.join(ISSUES_JSONL)] {
-        let relative = path.strip_prefix(repo_root).unwrap_or(&path).display();
-        let output = std::process::Command::new("git")
-            .args(["show", &format!("{rev}:{relative}")])
-            .current_dir(repo_root)
-            .stderr(std::process::Stdio::null())
-            .output()?;
-        if output.status.success() {
-            return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
-        }
+    let spec = format!("{rev}:{ISSUES_JSONL}");
+    let output = std::process::Command::new("git")
+        .args(["show", &spec])
+        .current_dir(repo_root)
+        .stderr(std::process::Stdio::null())
+        .output()?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    } else {
+        Ok(String::new())
     }
-    Ok(String::new())
 }

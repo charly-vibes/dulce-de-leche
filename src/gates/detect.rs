@@ -54,16 +54,9 @@ pub fn detect_beads_export_problems(i: &BeadsExportProblemsInput) -> Vec<String>
 
 /// Fix commands for the beads validation doctor findings: the stamp is
 /// the only fix that can repair a missing block or a ddl-stamped span
-/// missing the close gate; everything else needs a manual edit naming the
-/// resolved config path.
+/// missing the close gate; everything else needs a manual edit.
 const VALIDATION_INIT_FIX: &str = "ddl init --gates";
-
-/// The edit fix names the resolved config — `.beads/config.yaml` in the
-/// legacy layout, `.ddl/beads/config.yaml` once the store is relocated
-/// (DDL-3jm9.2) — so it cannot be a constant.
-fn validation_edit_fix(config_path: &str) -> String {
-    format!("edit {config_path}")
-}
+const VALIDATION_EDIT_FIX: &str = "edit .beads/config.yaml";
 
 /// Doctor findings for the beads ticket-schema validation invariant: a
 /// beads repo must arm `validation.metadata` with `mode: error` and at
@@ -73,11 +66,8 @@ fn validation_edit_fix(config_path: &str) -> String {
 /// both verified in no-db mode), and a ddl-stamped span must exempt
 /// epics from the `lane`/`estimate_minutes` requirements (`required:
 /// false` + `unless: epic`, DDL-c0a9.20) so epics carry no placeholder
-/// metadata. `config` is the beads config.yaml content (None = file
-/// missing) and `config_path` names that file the way findings and edit
-/// fixes must — `.beads/config.yaml` in the legacy layout,
-/// `.ddl/beads/config.yaml` once the store is relocated (DDL-3jm9.2).
-/// Empty ⇒ healthy. Returns (message, fix command) pairs:
+/// metadata. `config` is the .beads/config.yaml content (None = file
+/// missing). Empty ⇒ healthy. Returns (message, fix command) pairs:
 /// stamping is only ever offered for a missing block or — since the
 /// additive migrations — a ddl-stamped span missing the on-close key or
 /// the epic exemption; everything else gets an edit fix, so a wrong
@@ -86,39 +76,26 @@ fn validation_edit_fix(config_path: &str) -> String {
 /// like `ensure_beads_nodb` — no yaml dependency; flow-style YAML parses
 /// in bd but reads as unarmed here (advisory false warning, edit-fix
 /// only).
-pub fn detect_beads_validation_problems_at(
-    config: Option<&str>,
-    config_path: &str,
-) -> Vec<(String, String)> {
+pub fn detect_beads_validation_problems(config: Option<&str>) -> Vec<(String, &'static str)> {
     match config {
         None => vec![(
-            format!(
-                "ticket schema validation is not configured ({config_path} missing) — run `ddl init --gates`"
-            ),
-            VALIDATION_INIT_FIX.to_string(),
+            "ticket schema validation is not configured (.beads/config.yaml missing) — run `ddl init --gates`".to_string(),
+            VALIDATION_INIT_FIX,
         )],
         Some(text) => {
             if !crate::gates::has_beads_validation_block(text) {
                 vec![(
-                    format!(
-                        "ticket schema validation is not configured ({config_path} has no validation block) — run `ddl init --gates` to stamp the validation block"
-                    ),
-                    VALIDATION_INIT_FIX.to_string(),
+                    "ticket schema validation is not configured — run `ddl init --gates` to stamp the validation block".to_string(),
+                    VALIDATION_INIT_FIX,
                 )]
             } else {
-                let mut problems = metadata_problems(text, config_path);
-                problems.extend(on_close_problem(text, config_path));
+                let mut problems = metadata_problems(text);
+                problems.extend(on_close_problem(text));
                 problems.extend(epic_exempt_problem(text));
                 problems
             }
         }
     }
-}
-
-/// Legacy-layout shorthand for [`detect_beads_validation_problems_at`]:
-/// the same findings with the config at `.beads/config.yaml`.
-pub fn detect_beads_validation_problems(config: Option<&str>) -> Vec<(String, String)> {
-    detect_beads_validation_problems_at(config, ".beads/config.yaml")
 }
 
 /// The exemption half of the invariant (DDL-c0a9.20): a ddl-stamped span
@@ -129,13 +106,13 @@ pub fn detect_beads_validation_problems(config: Option<&str>) -> Vec<(String, St
 /// hand-configured validation without an exemption stays healthy here.
 /// None when there is no span, the span is mangled (no closing marker),
 /// or the span already carries the exemption.
-fn epic_exempt_problem(text: &str) -> Option<(String, String)> {
+fn epic_exempt_problem(text: &str) -> Option<(String, &'static str)> {
     let start = text.find(VALIDATION_SPAN_START)?;
     let end = text[start..].find(VALIDATION_SPAN_END)? + start;
     if span_needs_epic_exempt(&text[start..end]) {
         Some((
             "beads ticket schema still requires lane/estimate_minutes from epics — bd keeps forcing placeholder metadata onto every epic (run `ddl init --gates`: ddl marks the stamped fields `required: false` + `unless: epic`)".to_string(),
-            VALIDATION_INIT_FIX.to_string(),
+            VALIDATION_INIT_FIX,
         ))
     } else {
         None
@@ -144,22 +121,18 @@ fn epic_exempt_problem(text: &str) -> Option<(String, String)> {
 
 /// The metadata-schema half of the invariant: `mode: error` and at least
 /// one `fields:` entry, else bd accepts non-conforming tickets.
-fn metadata_problems(text: &str, config_path: &str) -> Vec<(String, String)> {
+fn metadata_problems(text: &str) -> Vec<(String, &'static str)> {
     let mut problems = Vec::new();
     if !text.lines().any(|l| l.trim() == "mode: error") {
         problems.push((
-            format!(
-                "beads ticket schema validation mode is not `error` — bd create/update still accept non-conforming tickets (edit {config_path}: set validation.metadata.mode: error)"
-            ),
-            validation_edit_fix(config_path),
+            "beads ticket schema validation mode is not `error` — bd create/update still accept non-conforming tickets (edit .beads/config.yaml: set validation.metadata.mode: error)".to_string(),
+            VALIDATION_EDIT_FIX,
         ));
     }
     if !text.lines().any(|l| l.trim() == "fields:") {
         problems.push((
-            format!(
-                "beads ticket schema defines no metadata fields — validation checks nothing (edit {config_path}: add validation.metadata.fields entries)"
-            ),
-            validation_edit_fix(config_path),
+            "beads ticket schema defines no metadata fields — validation checks nothing (edit .beads/config.yaml: add validation.metadata.fields entries)".to_string(),
+            VALIDATION_EDIT_FIX,
         ));
     }
     problems
@@ -176,18 +149,18 @@ fn on_close_value(text: &str) -> Option<&str> {
 /// repair it (the additive migration); any value but `error` → the repo
 /// owns it, so the message says to edit even though the offered fix stays
 /// the init command (DDL-c0a9.21).
-fn on_close_problem(text: &str, config_path: &str) -> Option<(String, String)> {
+fn on_close_problem(text: &str) -> Option<(String, &'static str)> {
     match on_close_value(text) {
         None => Some((
             "beads validation has no on-close policy — bd accepts empty or terse close reasons (run `ddl init --gates`: ddl inserts `on-close: error` into the stamped span)".to_string(),
-            VALIDATION_INIT_FIX.to_string(),
+            VALIDATION_INIT_FIX,
         )),
         Some("error") => None,
         Some(value) => Some((
             format!(
-                "beads validation on-close is `{value}`, not `error` — bd accepts empty or terse close reasons (ddl never rewrites a repo-owned value; `ddl init --gates` leaves it as is — edit {config_path}: set validation.on-close: error)"
+                "beads validation on-close is `{value}`, not `error` — bd accepts empty or terse close reasons (ddl never rewrites a repo-owned value; `ddl init --gates` leaves it as is — edit .beads/config.yaml: set validation.on-close: error)"
             ),
-            VALIDATION_INIT_FIX.to_string(),
+            VALIDATION_INIT_FIX,
         )),
     }
 }

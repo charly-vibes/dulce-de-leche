@@ -179,26 +179,6 @@ impl Fixture {
             ],
         );
     }
-    /// Commit everything currently on disk (the moved-store fixtures
-    /// track their `.ddl/beads/` store this way).
-    fn commit_all(&self, message: &str) {
-        let root = self.root();
-        git(root, &["add", "-A"]);
-        git(
-            root,
-            &[
-                "-c",
-                "user.name=ddl-test",
-                "-c",
-                "user.email=ddl@test.local",
-                "-c",
-                "commit.gpgsign=false",
-                "commit",
-                "-m",
-                message,
-            ],
-        );
-    }
 
     /// Mark podras/bd installed in the manifest so the obtainment runs —
     /// ALWAYS with PATH shims installed (`self.bin`), never the host's real
@@ -654,58 +634,6 @@ fn beads_validation_foreign_unarmed_suggests_edit() {
     let v = find(&checks, "ddl.repo.beads-validation").expect("beads-validation runs");
     assert_eq!(v["level"], json!("warn"), "{v}");
     assert_eq!(v["fix"], json!("edit .beads/config.yaml"));
-}
-
-/// A moved store: the tracked export and its config live under
-/// `.ddl/beads/` (bd relocated) and the config carries NO validation
-/// block → WARN naming the REAL config path. The check must read the
-/// store the repo actually uses, never a hard-coded legacy `.beads/`
-/// where a moved repo with its validation block removed would pass
-/// vacuously (DDL-3jm9.2).
-#[test]
-fn beads_validation_moved_store_names_real_config_path() {
-    let fixture = fixture();
-    let beads = fixture.root().join(".ddl/beads");
-    std::fs::create_dir_all(&beads).unwrap();
-    std::fs::write(beads.join("issues.jsonl"), FIXTURE_BEADS_EXPORT).unwrap();
-    std::fs::write(beads.join("config.yaml"), "no-db: true\n").unwrap();
-    fixture.commit_all("moved beads store");
-    let data = doctor_data(&mut fixture.doctor_cmd());
-    let checks = repo_checks(&data);
-    let v = find(&checks, "ddl.repo.beads-validation").expect("beads-validation runs");
-    assert_eq!(v["level"], json!("warn"), "{v}");
-    let detail = v["detail"].as_str().unwrap();
-    assert!(
-        detail.contains(".ddl/beads/config.yaml"),
-        "detail must name the real store path: {detail}"
-    );
-    assert_eq!(v["fix"], json!("ddl init --gates"));
-}
-
-/// The same moved store WITH the stamped validation block, plus a stray
-/// legacy `.beads/` dir left on disk → PASS: the stray (untracked, the
-/// ignored leftovers a fresh clone never has) must not resurrect a
-/// verdict about the relocated store (DDL-3jm9.2, the
-/// working-copy-vs-clone divergence DDL-3jm9.4 gates on).
-#[test]
-fn beads_validation_moved_store_ignores_stray_legacy_dir() {
-    let fixture = fixture();
-    let beads = fixture.root().join(".ddl/beads");
-    std::fs::create_dir_all(&beads).unwrap();
-    std::fs::write(beads.join("issues.jsonl"), FIXTURE_BEADS_EXPORT).unwrap();
-    std::fs::write(
-        beads.join("config.yaml"),
-        dulce_de_leche::gates::BEADS_VALIDATION_BLOCK,
-    )
-    .unwrap();
-    fixture.commit_all("moved beads store");
-    // Stray legacy dir, written after the commit so it stays untracked.
-    std::fs::create_dir_all(fixture.root().join(".beads")).unwrap();
-    std::fs::write(fixture.root().join(".beads/config.yaml"), "no-db: true\n").unwrap();
-    let data = doctor_data(&mut fixture.doctor_cmd());
-    let checks = repo_checks(&data);
-    let v = find(&checks, "ddl.repo.beads-validation").expect("beads-validation runs");
-    assert_eq!(v["level"], json!("pass"), "{v}");
 }
 
 // ===================== brief-drift-gate =====================
@@ -1428,39 +1356,6 @@ fn inst_fixture_agents_md() -> String {
     )
 }
 
-/// Usage signals are judged from COMMITTED content (DDL-3jm9.4), so a
-/// fixture's tool state counts only once it is tracked: add and commit
-/// everything present.
-fn commit_all(root: &Path) {
-    git(
-        root,
-        &[
-            "-c",
-            "user.name=ddl-test",
-            "-c",
-            "user.email=ddl@test.local",
-            "-c",
-            "commit.gpgsign=false",
-            "add",
-            "-A",
-        ],
-    );
-    git(
-        root,
-        &[
-            "-c",
-            "user.name=ddl-test",
-            "-c",
-            "user.email=ddl@test.local",
-            "-c",
-            "commit.gpgsign=false",
-            "commit",
-            "-m",
-            "fixture",
-        ],
-    );
-}
-
 fn inst_fixture() -> InstFixture {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
@@ -1521,9 +1416,6 @@ fn path_without(tool: &str) -> String {
 fn instrumentation_missing_block_warns_naming_tool_and_init() {
     let f = inst_fixture();
     std::fs::create_dir_all(f.root().join(".wai")).unwrap();
-    // git tracks no empty directories: usage needs a tracked file inside.
-    std::fs::write(f.root().join(".wai/config.json"), "{}\n").unwrap();
-    commit_all(f.root());
     let entries = inst_blocks(f.root());
     let hit = entries
         .iter()
@@ -1634,7 +1526,6 @@ fn openspec_legacy_layout_reported_as_migration() {
     let f = inst_fixture();
     std::fs::create_dir_all(f.root().join("openspec")).unwrap();
     std::fs::write(f.root().join("openspec/project.md"), "# legacy\n").unwrap();
-    commit_all(f.root());
     let entries = inst_blocks(f.root());
     let hit = entries
         .iter()
@@ -1669,7 +1560,6 @@ fn openspec_hybrid_layout_names_authoritative_artifact() {
     std::fs::create_dir_all(f.root().join("openspec")).unwrap();
     std::fs::write(f.root().join("openspec/project.md"), "# legacy\n").unwrap();
     std::fs::write(f.root().join("openspec/config.yaml"), "schema: v1\n").unwrap();
-    commit_all(f.root());
     let entries = inst_blocks(f.root());
     let hit = entries
         .iter()
@@ -1697,11 +1587,8 @@ fn instrumentation_tool_not_used_emits_no_finding() {
             .all(|e| e["detail"] == json!("no issues found")),
         "an unscoped repo has no block findings: {entries:?}"
     );
-    // `.ddl/wai/` scopes wai even without `.wai/` — committed, since usage
-    // is judged from tracked content.
+    // `.ddl/wai/` scopes wai even without `.wai/`.
     std::fs::create_dir_all(f.root().join(".ddl/wai")).unwrap();
-    std::fs::write(f.root().join(".ddl/wai/notes.md"), "# wai\n").unwrap();
-    commit_all(f.root());
     let entries = inst_blocks(f.root());
     assert!(
         entries
@@ -1732,10 +1619,8 @@ fn instrumentation_tool_used_but_not_installed() {
     let f = inst_fixture();
     std::fs::create_dir_all(f.root().join("openspec")).unwrap();
     std::fs::write(f.root().join("openspec/config.yaml"), "schema: v1\n").unwrap();
-    // Track it (usage is judged from committed content), then remove the
-    // artifact so the scoped-but-missing warning is the one under test,
-    // and hide the binary.
-    commit_all(f.root());
+    // Remove the artifact so the scoped-but-missing warning is the one
+    // under test, then hide the binary.
     std::fs::remove_file(f.root().join("openspec/config.yaml")).unwrap();
     let mut cmd = Command::cargo_bin("ddl").unwrap();
     common::clean_git_env(&mut cmd);
@@ -1799,60 +1684,6 @@ fn conflict_file_with_multiple_variants_warns() {
         "one variant is resolved: {entries:?}"
     );
 }
-/// `ddl.repo.blocks` usage must be decidable from TRACKED files alone
-/// (DDL-3jm9.4): an ignored, untracked `.beads/` directory in the working
-/// copy must not scope the bd check — a fresh clone of the same commit has
-/// no such directory, so the findings must be identical.
-#[test]
-fn blocks_check_ignores_untracked_tool_dir() {
-    let dir = tempfile::tempdir().unwrap();
-    let root = dir.path();
-    git(root, &["init"]);
-    std::fs::write(root.join("README.md"), "# fixture\n").unwrap();
-    std::fs::write(root.join(".gitignore"), ".beads/\n").unwrap();
-    git(root, &["add", "-A"]);
-    git(
-        root,
-        &[
-            "-c",
-            "user.name=ddl-test",
-            "-c",
-            "user.email=ddl@test.local",
-            "-c",
-            "commit.gpgsign=false",
-            "commit",
-            "-m",
-            "init",
-        ],
-    );
-
-    let findings = |root: &Path| {
-        // `doctor_data` appends `--json` itself.
-        let data = doctor_data(
-            Command::cargo_bin("ddl")
-                .unwrap()
-                .arg("doctor")
-                .current_dir(root)
-                .timeout(CMD_TIMEOUT),
-        );
-        find(&repo_checks(&data), "ddl.repo.blocks")
-            .cloned()
-            .unwrap_or(json!(null))
-    };
-
-    let before = findings(root);
-
-    // The working copy gains a machine-local, git-ignored `.beads/` store;
-    // usage signals must not change.
-    std::fs::create_dir_all(root.join(".beads")).unwrap();
-    std::fs::write(root.join(".beads/issues.jsonl"), FIXTURE_BEADS_EXPORT).unwrap();
-
-    let after = findings(root);
-    assert_eq!(
-        before, after,
-        "an untracked ignored .beads/ changed ddl.repo.blocks findings"
-    );
-}
 // ===================== guide stub currency (add-agent-doc-stubs group 4) =====================
 
 /// The fixture `wai`'s `agents-doc` stdout: the exact bytes the shim below
@@ -1905,10 +1736,7 @@ fn write_stub(root: &Path, tool: &str, source: &str, sha: &str) {
 /// Scope `wai` to the fixture via `.ddl/wai/` (health § Repository
 /// Instrumentation Check).
 fn scope_wai(root: &Path) {
-    // git tracks no empty directories: usage needs a tracked file inside.
-    let dir = root.join(".ddl/wai");
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("notes.md"), "# wai\n").unwrap();
+    std::fs::create_dir_all(root.join(".ddl/wai")).unwrap();
 }
 
 /// Every `ddl.repo.blocks` entry of one doctor run with `path` as PATH.
@@ -1936,7 +1764,6 @@ fn stubs_currency_current_stub_passes() {
     let bin = wai_shim(f.0.path());
     scope_wai(f.root());
     write_stub(f.root(), "wai", "agents-doc", &stub_sha(WAI_AGENTS_DOC));
-    commit_all(f.root());
     let entries = inst_blocks_on_path(f.root(), &shim_path(&bin));
     assert!(
         entries
@@ -1955,7 +1782,6 @@ fn stubs_stale_stub_warns_naming_tool_and_sync() {
     let bin = wai_shim(f.0.path());
     scope_wai(f.root());
     write_stub(f.root(), "wai", "agents-doc", &"0".repeat(64));
-    commit_all(f.root());
     let entries = inst_blocks_on_path(f.root(), &shim_path(&bin));
     let hit = entries
         .iter()
@@ -1982,7 +1808,6 @@ fn stubs_captured_guide_is_evaluated_on_committed_content() {
     write_exec(&bin, "wai", "exit 64");
     scope_wai(f.root());
     write_stub(f.root(), "wai", "captured", &stub_sha(WAI_STUB_PROSE));
-    commit_all(f.root());
     let entries = inst_blocks_on_path(f.root(), &shim_path(&bin));
     assert!(
         entries
@@ -2000,7 +1825,6 @@ fn stubs_not_installed_stub_reports_state_without_binary_fix() {
     let f = inst_fixture();
     scope_wai(f.root());
     write_stub(f.root(), "wai", "agents-doc", &stub_sha(WAI_AGENTS_DOC));
-    commit_all(f.root());
     let entries = inst_blocks_on_path(f.root(), &path_without("wai"));
     let hit = entries
         .iter()

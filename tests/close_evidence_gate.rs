@@ -118,38 +118,6 @@ fn mixed_closes(base_sha: &str) -> String {
     )
 }
 
-/// The bug layout of DDL-3jm9.1: a tracked legacy store plus an EMPTY
-/// `.ddl/beads/` directory must still resolve to the legacy store, so a
-/// staged close in `.beads/issues.jsonl` is still scanned.
-#[test]
-fn empty_relocated_dir_does_not_shadow_legacy_store() {
-    let (_temp, repo, _base_sha) = fixture_repo();
-    std::fs::create_dir_all(repo.join(".ddl/beads"))
-        .unwrap_or_else(|e| panic!("empty .ddl/beads dir: {e}"));
-    write_staged(
-        &repo,
-        &format!(
-            "{}\n{}\n{}\n",
-            issue_line(("DDL-a1", "fix the frobnicator", "closed", Some("done"))),
-            issue_line(("DDL-a2", "port the parser", "open", None)),
-            issue_line(("DDL-a3", "write the docs", "open", None)),
-        ),
-    );
-    let out = ddl_cmd(&repo)
-        .args(["gates", "close-evidence", "--staged", "--json"])
-        .assert()
-        .failure()
-        .get_output()
-        .clone();
-    let envelope = envelope(&out);
-    assert_eq!(envelope["data"]["ok"], serde_json::json!(false));
-    let offenders = envelope["data"]["offenders"]
-        .as_array()
-        .unwrap_or_else(|| panic!("offenders array"));
-    assert_eq!(offenders.len(), 1, "exactly one offender");
-    assert_eq!(offenders[0]["id"], serde_json::json!("DDL-a1"));
-}
-
 #[test]
 fn staged_close_without_evidence_fails_with_exactly_one_offender() {
     let (_temp, repo, base_sha) = fixture_repo();
@@ -375,42 +343,6 @@ fn first_commit_checks_every_staged_close() {
         .args(["gates", "close-evidence", "--staged", "--json"])
         .assert()
         .success();
-}
-
-/// DDL-2zi8: a store relocated to `.ddl/beads/` is the store the gate
-/// scans; and the commit that relocates it re-checks no historical close.
-#[test]
-fn relocated_store_is_gated_and_the_move_is_not_a_mass_close() {
-    let (_temp, repo, _sha) = fixture_repo();
-    let legacy = format!(
-        "{}\n",
-        issue_line(("DDL-old", "ancient", "closed", Some("done")))
-    );
-    write_staged(&repo, &legacy);
-    git(&repo, &["commit", "-q", "-m", "legacy close"]);
-
-    std::fs::create_dir_all(repo.join(".ddl")).unwrap_or_else(|e| panic!(".ddl dir: {e}"));
-    git(&repo, &["mv", ".beads", ".ddl/beads"]);
-    ddl_cmd(&repo)
-        .args(["gates", "close-evidence", "--staged"])
-        .assert()
-        .success();
-    git(&repo, &["commit", "-q", "-m", "relocate"]);
-
-    let store = repo.join(".ddl/beads/issues.jsonl");
-    let vague = issue_line(("DDL-new", "fresh", "closed", Some("done")));
-    std::fs::write(&store, format!("{legacy}{vague}\n"))
-        .unwrap_or_else(|e| panic!("relocated store write: {e}"));
-    git(&repo, &["add", "-f", ".ddl/beads/issues.jsonl"]);
-    let out = ddl_cmd(&repo)
-        .args(["gates", "close-evidence", "--staged", "--json"])
-        .assert()
-        .code(1)
-        .get_output()
-        .clone();
-    let offenders = envelope(&out)["data"]["offenders"].clone();
-    assert_eq!(offenders.as_array().map(Vec::len), Some(1), "{offenders}");
-    assert_eq!(offenders[0]["id"], "DDL-new");
 }
 
 #[test]
