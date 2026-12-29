@@ -19,7 +19,7 @@ wai = "2026.11.17"
 # ah and specodelic ship store entries (0.13.0, 0.16.0); declaring them lets
 # the shims serve them in this repo instead of the cargo-checkout builds.
 ah = "0.13.0"
-specodelic = "0.16.0"
+specodelic = "0.16.1"
 
 # Dev override (DDL-5e98.1.6): inside this repository `ddl` runs the HEAD
 # build, not the locked release — the tool-repository dogfood. Environment
