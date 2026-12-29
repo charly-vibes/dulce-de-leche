@@ -54,7 +54,7 @@ semver = "1"
 fs2 = "0.4"
 
 # SHA-256 verification of downloaded release binaries (DDL-5ph)
-sha2 = "0.10"
+sha2 = "0.11"
 bytes = "1"
 
 # Archive extraction (tar.gz for unix, zip for windows)
@@ -89,7 +89,7 @@ harness = false
 # the same versions are already locked as regular dependencies.
 tar = "0.4"
 flate2 = "1"
-sha2 = "0.10"
+sha2 = "0.11"
 
 [profile.release]
 lto = "fat"
