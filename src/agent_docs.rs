@@ -101,9 +101,6 @@ fn extract_always_section(output: &str) -> Option<String> {
     Some(body.to_string()).filter(|b| !b.is_empty())
 }
 
-/// The tool's own guide via its `agents-doc` contract (spec § The
-/// agents-doc contract): run the resolved binary's `agents-doc` and build
-/// the guide from stdout. `None` when the binary is unresolvable, the
 // Test seam: `true` forces the capture fallback regardless of the
 // machine's installed binaries (which now implement the contract, making
 // "no always-on source" scenarios unreachable otherwise). Thread-local —
