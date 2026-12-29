@@ -872,6 +872,18 @@ impl DoctorCheck for RepoEnvCheck {
     }
 }
 
+/// The committed bd export for the repository at `root`: `.ddl/beads/
+/// issues.jsonl` once bd is relocated, else the legacy `.beads/
+/// issues.jsonl`. Every check that reads the export resolves through here
+/// so a relocation never turns a measurement into a vacuous pass.
+fn issues_jsonl_path(root: &Path) -> std::path::PathBuf {
+    if crate::bd_relocated(root) {
+        root.join(".ddl").join("beads").join("issues.jsonl")
+    } else {
+        root.join(ISSUES_JSONL)
+    }
+}
+
 /// The `identity.json` of a store entry, when present and parsable.
 fn read_store_identity(entry: &Path) -> Option<crate::store::StoreIdentity> {
     let text = std::fs::read_to_string(entry.join(crate::store::IDENTITY_FILE)).ok()?;
@@ -1257,10 +1269,10 @@ impl DoctorCheck for RepoCloseEvidenceCheck {
         let Some(root) = find_git_root(repo_root) else {
             return Ok(vec![]);
         };
-        let export = root.join(ISSUES_JSONL);
+        let export = issues_jsonl_path(&root);
         if !export.is_file() {
             return Ok(vec![LintResult::new(
-                "skipped: no .beads/issues.jsonl to measure — `bd export` writes it",
+                "skipped: no issues.jsonl export to measure — `bd export` writes it",
                 Severity::Advisory,
             )]);
         }
@@ -1363,10 +1375,10 @@ impl DoctorCheck for RepoCommitCitationCheck {
         let Some(root) = find_git_root(repo_root) else {
             return Ok(vec![]);
         };
-        let export = root.join(ISSUES_JSONL);
+        let export = issues_jsonl_path(&root);
         if !export.is_file() {
             return Ok(vec![LintResult::new(
-                "skipped: no .beads/issues.jsonl to measure — `bd export` writes it",
+                "skipped: no issues.jsonl export to measure — `bd export` writes it",
                 Severity::Advisory,
             )]);
         }
@@ -1468,10 +1480,10 @@ impl DoctorCheck for RepoBugProvenanceCheck {
         let Some(root) = find_git_root(repo_root) else {
             return Ok(vec![]);
         };
-        let export = root.join(ISSUES_JSONL);
+        let export = issues_jsonl_path(&root);
         if !export.is_file() {
             return Ok(vec![LintResult::new(
-                "skipped: no .beads/issues.jsonl to measure — `bd export` writes it",
+                "skipped: no issues.jsonl export to measure — `bd export` writes it",
                 Severity::Advisory,
             )]);
         }
@@ -1939,7 +1951,11 @@ impl DoctorCheck for RepoBeadsExportCheck {
         let Some(root) = find_git_root(repo_root) else {
             return Ok(vec![]);
         };
-        let beads_dir = root.join(".beads");
+        let beads_dir = if crate::bd_relocated(&root) {
+            root.join(".ddl").join("beads")
+        } else {
+            root.join(".beads")
+        };
         if !beads_dir.is_dir() {
             return Ok(vec![]);
         }
@@ -2018,7 +2034,11 @@ impl DoctorCheck for RepoBeadsValidationCheck {
         let Some(root) = find_git_root(repo_root) else {
             return Ok(vec![]);
         };
-        let beads_dir = root.join(".beads");
+        let beads_dir = if crate::bd_relocated(&root) {
+            root.join(".ddl").join("beads")
+        } else {
+            root.join(".beads")
+        };
         if !beads_dir.is_dir() {
             return Ok(vec![]);
         }
