@@ -2,7 +2,7 @@
 //!
 //! The compatibility matrix defines which tool versions are compatible with
 //! the current version of ddl. It is fetched dynamically from
-//! `https://charly-vibes.github.io/ddl/compatibility.json` at runtime,
+//! `https://charly-vibes.github.io/dulce-de-leche/compatibility.json` at runtime,
 //! with an embedded fallback for offline use and a local cache.
 
 use std::collections::HashMap;
@@ -24,7 +24,8 @@ pub struct CompatibilityMatrix {
 
 impl CompatibilityMatrix {
     /// URL where the dynamic matrix is hosted.
-    pub const REMOTE_URL: &'static str = "https://charly-vibes.github.io/ddl/compatibility.json";
+    pub const REMOTE_URL: &'static str =
+        "https://charly-vibes.github.io/dulce-de-leche/compatibility.json";
 
     /// Fetch the matrix from the remote URL.
     pub fn fetch() -> Result<Self> {
