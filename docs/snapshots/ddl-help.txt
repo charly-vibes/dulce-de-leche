@@ -1,4 +1,3 @@
-staged-content
 # ddl --help snapshot (DDL-c0a9.18) — regenerate with: ddl gates help-snapshot --update
 # One `$ <path> --help` marker per command, followed by its normalized help.
 

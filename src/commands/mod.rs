@@ -16,7 +16,6 @@ mod init;
 mod install;
 mod migrate;
 mod skills;
-mod standard;
 mod sync;
 mod upgrade;
 mod version;
@@ -27,7 +26,6 @@ pub use init::*;
 pub use install::cmd_install;
 pub use migrate::cmd_migrate;
 pub use skills::{ensure_incitaciones_skills, install_skills_scope};
-pub use standard::cmd_gates_standard;
 pub use sync::cmd_sync;
 pub use upgrade::cmd_upgrade;
 pub use version::cmd_version;
@@ -567,7 +565,7 @@ fn print_close_evidence_envelope(
 /// provenance family (DDL-c0a9.2) gets its own block.
 fn print_close_evidence_human(report: &crate::gates::CloseEvidenceReport, ok: bool) {
     println!(
-        "gates close-evidence: {} newly closed ticket(s) in the staged beads export",
+        "gates close-evidence: {} newly closed ticket(s) in the staged .beads/issues.jsonl",
         report.checked
     );
     if ok {

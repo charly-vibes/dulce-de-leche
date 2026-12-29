@@ -6,13 +6,6 @@ use super::*;
 /// Human-readable gates wiring report (non-JSON mode).
 pub fn print_gates_report(report: &crate::gates::WiringReport) {
     use crate::gates::{BeadsChange, Change};
-    // Name the repo's real ticket store (DDL-3jm9.3): a relocated store
-    // lives at `.ddl/beads/`, never a second `.beads/`.
-    let store = if crate::bd_relocated(std::path::Path::new(".")) {
-        ".ddl/beads"
-    } else {
-        ".beads"
-    };
     let label = |c: Change| match c {
         Change::Created => "created",
         Change::Updated => "updated",
@@ -46,7 +39,7 @@ pub fn print_gates_report(report: &crate::gates::WiringReport) {
             report.gitignore_added.join(", ")
         );
     }
-    println!("  ✓ {store}/config.yaml: {}", beads_label(report.beads));
+    println!("  ✓ .beads/config.yaml: {}", beads_label(report.beads));
     let validation_label = match report.beads_validation {
         crate::gates::BeadsValidationChange::Written => "stamped",
         crate::gates::BeadsValidationChange::Migrated => {
@@ -57,27 +50,20 @@ pub fn print_gates_report(report: &crate::gates::WiringReport) {
             "foreign validation block present — left untouched (merge manually)"
         }
     };
-    println!("  ✓ {store} ticket schema: {validation_label}");
+    println!("  ✓ .beads ticket schema: {validation_label}");
     if report.beads_exported {
-        println!("  ✓ {store}/issues.jsonl: exported from existing DB before no-db flip");
+        println!("  ✓ .beads/issues.jsonl: exported from existing DB before no-db flip");
     }
     if report.beads_staged.is_empty() {
-        println!("  ✓ {store}/issues.jsonl: already tracked by git");
-    } else if store == ".beads" {
-        println!(
-            "  ✓ {store}: staged {} (global gitignore excludes .beads/ → added with -f)",
-            report.beads_staged.join(", ")
-        );
+        println!("  ✓ .beads/issues.jsonl: already tracked by git");
     } else {
         println!(
-            "  ✓ {store}: staged {} (relocated store — plain add)",
+            "  ✓ .beads: staged {} (global gitignore excludes .beads/ → added with -f)",
             report.beads_staged.join(", ")
         );
         println!("  → commit the staged beads files to land the tracked export");
     }
-    // --force: plain `lefthook install` refuses while core.hooksPath is
-    // set, and bd sets it (DDL-khio).
-    println!("  → run `lefthook install --force` to activate the hooks, then `ddl doctor`");
+    println!("  → run `lefthook install` to activate the hooks (core.hooksPath shim)");
     let session_label = match report.session_protocol {
         crate::installer::SessionProtocolChange::Written => "written",
         crate::installer::SessionProtocolChange::Rewritten => "rewritten (drift fixed)",
