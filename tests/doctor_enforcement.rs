@@ -90,7 +90,7 @@ fn enforcement_items(dir: &Path) -> Vec<String> {
 }
 
 const FULLY_ENFORCED: &str = "\
-[check]
+[pretender]
 mode = \"gate\"
 
 [[boundaries]]
@@ -101,7 +101,7 @@ may_use = [\"src/core/**\"]
 #[test]
 fn tiered_mode_without_boundaries_and_stale_pins_raises_notifications() {
     let dir = fixture(
-        "[check]\nmode = \"tiered\"\n",
+        "[pretender]\nmode = \"tiered\"\n",
         Some("testaruda = \"0.5.11\"\npretender = \"0.12.0\"\n"),
     );
     let items = enforcement_items(dir.path());
@@ -151,7 +151,7 @@ fn boundaries_without_layout_raises_scaffold_notification() {
 
 #[test]
 fn malformed_pretender_toml_raises_and_names_the_refusal() {
-    let dir = fixture("[check\nmode = \"tiered\"\n", None);
+    let dir = fixture("[pretender\nmode = \"tiered\"\n", None);
     let items = enforcement_items(dir.path());
     let joined = items.join("\n");
     assert!(joined.contains("malformed"), "{joined}");

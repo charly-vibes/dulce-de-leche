@@ -127,47 +127,93 @@ fn emit(lines: &[String], args: &crate::cli::Args) {
     }
 }
 
-/// The `check.mode` value, if the config declares one. Owned, because the
-/// parsed `toml::Value` is a temporary.
+/// The mode pretender 0.15 actually honors: `pretender.mode`
+/// (`PretenderSection`, config.rs — the canonical section; there is no
+/// `[check]` table in the schema). Owned, because the parsed
+/// `toml::Value` is a temporary.
 fn parsed_mode(content: &str) -> Option<String> {
     toml::from_str::<toml::Value>(content)
         .ok()?
-        .get("check")?
+        .get("pretender")?
         .get("mode")?
         .as_str()
         .map(str::to_owned)
 }
 
-/// Rewrite `check.mode` to `"gate"` with a surgical text edit so comments
-/// and unrelated tables survive byte-for-byte.
+/// Rewrite `pretender.mode` to `"gate"` with a surgical text edit so
+/// comments and unrelated tables survive byte-for-byte.
+///
+/// Also drops an inert `[check]` table when present: the first cut of this
+/// phase (#154, shipped 0.16.0) wrote the mode there — a section that does
+/// not exist in pretender's schema — leaving configs where the live
+/// `[pretender].mode` stayed `tiered` while the summary claimed gate.
+/// Removing the dead table also silences pretender's unknown-key warning.
 fn set_gate_mode(content: &str) -> String {
     let mut out: Vec<String> = Vec::new();
-    let mut in_check = false;
+    let mut current = String::new(); // current section header, "" = root
     let mut replaced = false;
+    // Buffer for a `[check]` table under consideration for removal.
+    let mut check_table: Option<Vec<String>> = None;
+
+    // Body lines only — the header is re-emitted when a kept table is
+    // flushed, so it never taints the `mode`-only significance test.
+    let mut flush_check = |out: &mut Vec<String>, table: &mut Option<Vec<String>>| {
+        if let Some(lines) = table.take() {
+            // Drop only what the buggy first cut wrote: a table whose
+            // non-comment lines are all `mode` assignments. Anything else
+            // is user content — keep it; pretender warns on unknown keys.
+            let significant: Vec<&String> = lines
+                .iter()
+                .filter(|l| !l.trim().is_empty() && !l.trim().starts_with('#'))
+                .collect();
+            let ours_only =
+                !significant.is_empty() && significant.iter().all(|l| l.trim().starts_with("mode"));
+            if ours_only {
+                // The dead table goes; trailing blank line stays out too.
+            } else {
+                out.push("[check]".into());
+                out.extend(lines);
+            }
+        }
+    };
+
     for line in content.lines() {
         let trimmed = line.trim();
         if trimmed.starts_with('[') {
-            in_check = trimmed == "[check]";
+            flush_check(&mut out, &mut check_table);
+            current = trimmed.to_string();
+            if current == "[check]" {
+                check_table = Some(Vec::new());
+                continue;
+            }
             out.push(line.to_string());
             continue;
         }
-        if in_check && !replaced && trimmed.starts_with("mode") {
+        if current == "[check]" {
+            if let Some(table) = check_table.as_mut() {
+                table.push(line.to_string());
+            }
+            continue;
+        }
+        if current == "[pretender]" && !replaced && trimmed.starts_with("mode") {
             out.push("mode = \"gate\"".into());
             replaced = true;
             continue;
         }
         out.push(line.to_string());
     }
+    flush_check(&mut out, &mut check_table);
+
     if !replaced {
-        // No mode line inside [check] (or no [check] at all): insert under
-        // the [check] header, or append a new [check] section.
-        if let Some(pos) = out.iter().position(|l| l.trim() == "[check]") {
+        // No mode line under [pretender]: insert under that header, or
+        // append a fresh [pretender] section when absent.
+        if let Some(pos) = out.iter().position(|l| l.trim() == "[pretender]") {
             out.insert(pos + 1, "mode = \"gate\"".into());
         } else {
             if out.last().is_some_and(|l| !l.trim().is_empty()) {
                 out.push(String::new());
             }
-            out.push("[check]".into());
+            out.push("[pretender]".into());
             out.push("mode = \"gate\"".into());
         }
     }
@@ -260,14 +306,14 @@ mod tests {
         <crate::cli::Args as clap::Parser>::parse_from(["ddl"])
     }
 
+    /// The 0.12-era template shape (pescadolibro's actual file): mode lives
+    /// under [pretender], roles and limits follow.
+    const LEGACY_TEMPLATE: &str = "[pretender]\nmode = \"tiered\"\nlanguages = [\"auto\"]\n\n[roles.test]\npaths = [\"tests/**\"]\n\n[[limits]]\nmax_fn = 40\n";
+
     fn seeded() -> (tempfile::TempDir, std::path::PathBuf) {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().to_path_buf();
-        std::fs::write(
-            root.join("pretender.toml"),
-            "[check]\nmode = \"tiered\"\n\n[[limits]]\nmax_fn = 40\n",
-        )
-        .unwrap();
+        std::fs::write(root.join("pretender.toml"), LEGACY_TEMPLATE).unwrap();
         std::fs::write(
             root.join("versions.ddl.toml"),
             "testaruda = \"0.5.11\"        # crates.io — DDL-85p test runner\npretender = \"0.12.0\"       # crates.io — complexity gate\n",
@@ -281,7 +327,7 @@ mod tests {
         let (_dir, root) = seeded();
         let lines = apply_enforcement(&root, &quiet_args()).unwrap();
         let text = lines.join("\n");
-        assert!(text.contains("→ \"gate\""), "{text}");
+        assert!(text.contains("\"tiered\" → \"gate\""), "{text}");
         assert!(text.contains("[[boundaries]] added"), "{text}");
         assert!(text.contains("scaffolded src/features, src/core"), "{text}");
         assert!(text.contains("pretender → 0.15.0"), "{text}");
@@ -289,14 +335,17 @@ mod tests {
 
         let toml_text = std::fs::read_to_string(root.join("pretender.toml")).unwrap();
         assert!(toml_text.contains("mode = \"gate\""), "{toml_text}");
-        // The unrelated table survives the surgical edit.
-        assert!(toml_text.contains("[[limits]]"), "{toml_text}");
+        assert!(
+            !toml_text.contains("tiered"),
+            "the live [pretender].mode must actually flip: {toml_text}"
+        );
+        // Unrelated tables survive the surgical edit.
+        assert!(toml_text.contains("[roles.test]"), "{toml_text}");
         assert!(toml_text.contains("max_fn = 40"), "{toml_text}");
         assert!(toml_text.contains("[[boundaries]]"), "{toml_text}");
         let pins = std::fs::read_to_string(root.join("versions.ddl.toml")).unwrap();
         assert!(pins.contains("pretender = \"0.15.0\""), "{pins}");
         assert!(pins.contains("testaruda = \"0.5.12\""), "{pins}");
-        // Trailing rationale comments survive the bump.
         assert!(pins.contains("# crates.io — DDL-85p test runner"), "{pins}");
         assert!(root.join("src/features/.gitkeep").exists());
         assert!(root.join("src/core/.gitkeep").exists());
@@ -321,7 +370,7 @@ mod tests {
     fn malformed_config_is_left_untouched() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().to_path_buf();
-        let malformed = "[check\nmode = \"tiered\"\n";
+        let malformed = "[pretender\nmode = \"tiered\"\n";
         std::fs::write(root.join("pretender.toml"), malformed).unwrap();
         let lines = apply_enforcement(&root, &quiet_args()).unwrap();
         let text = lines.join("\n");
@@ -343,14 +392,75 @@ mod tests {
     }
 
     #[test]
-    fn missing_check_section_appends_one() {
+    fn missing_pretender_section_appends_one() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().to_path_buf();
         std::fs::write(root.join("pretender.toml"), "other = true\n").unwrap();
         apply_enforcement(&root, &quiet_args()).unwrap();
         let text = std::fs::read_to_string(root.join("pretender.toml")).unwrap();
-        assert!(text.contains("[check]\nmode = \"gate\""), "{text}");
+        assert!(text.contains("[pretender]\nmode = \"gate\""), "{text}");
         assert!(text.contains("other = true"), "{text}");
+    }
+
+    #[test]
+    fn regression_0160_check_table_is_removed_and_pretender_flips() {
+        // What 0.16.0's first cut left behind: a dead [check] with the
+        // inserted gate mode, while the live [pretender].mode stayed tiered.
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_path_buf();
+        std::fs::write(
+            root.join("pretender.toml"),
+            "[pretender]\nmode = \"tiered\"\nlanguages = [\"auto\"]\n\n[check]\nmode = \"gate\"\n\n[roles.test]\npaths = [\"tests/**\"]\n",
+        )
+        .unwrap();
+        apply_enforcement(&root, &quiet_args()).unwrap();
+        let text = std::fs::read_to_string(root.join("pretender.toml")).unwrap();
+        assert!(!text.contains("[check]"), "dead table must go: {text}");
+        assert_eq!(text.matches("mode = \"gate\"").count(), 1, "{text}");
+        assert!(text.contains("[pretender]\nmode = \"gate\""), "{text}");
+        assert!(text.contains("[roles.test]"), "{text}");
+    }
+
+    #[test]
+    fn user_written_check_table_is_kept_not_clobbered() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_path_buf();
+        std::fs::write(
+            root.join("pretender.toml"),
+            "[pretender]\nmode = \"tiered\"\n\n[check]\nscenario = \"release\"\n",
+        )
+        .unwrap();
+        apply_enforcement(&root, &quiet_args()).unwrap();
+        let text = std::fs::read_to_string(root.join("pretender.toml")).unwrap();
+        assert!(
+            text.contains("[check]"),
+            "user content must survive: {text}"
+        );
+        assert!(text.contains("scenario = \"release\""), "{text}");
+        assert!(text.contains("[pretender]\nmode = \"gate\""), "{text}");
+    }
+
+    #[test]
+    fn pretender_section_after_other_tables_still_flips() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_path_buf();
+        std::fs::write(
+            root.join("pretender.toml"),
+            "[roles.test]\npaths = [\"tests/**\"]\n\n[pretender]\nmode = \"tiered\"\n",
+        )
+        .unwrap();
+        apply_enforcement(&root, &quiet_args()).unwrap();
+        let text = std::fs::read_to_string(root.join("pretender.toml")).unwrap();
+        assert!(text.contains("[pretender]\nmode = \"gate\""), "{text}");
+        assert!(text.contains("paths = [\"tests/**\"]"), "{text}");
+    }
+
+    #[test]
+    fn mode_keys_in_other_tables_are_not_hijacked() {
+        let content = "[roles.test]\nmode = \"fast\"\n\n[pretender]\nmode = \"tiered\"\n";
+        let out = set_gate_mode(content);
+        assert!(out.contains("mode = \"fast\""), "{out}");
+        assert_eq!(out.matches("mode = \"gate\"").count(), 1, "{out}");
     }
 
     #[test]
@@ -366,18 +476,16 @@ mod tests {
     #[test]
     fn set_gate_mode_handles_every_shape() {
         assert_eq!(
-            set_gate_mode("[check]\nmode = \"advisory\"\n"),
-            "[check]\nmode = \"gate\"\n"
+            set_gate_mode("[pretender]\nmode = \"advisory\"\n"),
+            "[pretender]\nmode = \"gate\"\n"
         );
-        assert_eq!(set_gate_mode("[check]\n"), "[check]\nmode = \"gate\"\n");
+        assert_eq!(
+            set_gate_mode("[pretender]\n"),
+            "[pretender]\nmode = \"gate\"\n"
+        );
         assert_eq!(
             set_gate_mode("[[limits]]\nmax_fn = 40\n"),
-            "[[limits]]\nmax_fn = 40\n\n[check]\nmode = \"gate\"\n"
+            "[[limits]]\nmax_fn = 40\n\n[pretender]\nmode = \"gate\"\n"
         );
-        // A `mode` key outside [check] must not be hijacked.
-        let with_foreign = "[[limits]]\nmode = \"fast\"\n\n[check]\nmode = \"tiered\"\n";
-        let out = set_gate_mode(with_foreign);
-        assert!(out.contains("mode = \"fast\""), "{out}");
-        assert_eq!(out.matches("mode = \"gate\"").count(), 1, "{out}");
     }
 }
