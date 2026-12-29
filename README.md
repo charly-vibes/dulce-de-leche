@@ -135,11 +135,17 @@ keeps its own identity and CLI grammar; `ddl` just orchestrates them.
   wai/                   # wai config files live here
   dont/                  # dont config files live here
   ah/                    # ah config files live here
+  agents/                # per-tool guide stubs (or captured guides)
   pretender.toml         # pretender config file
   testaruda/             # testaruda config files
   vampiro/               # vampiro config files
   specodelic/            # specodelic config files
 ```
+
+For tools that publish their instructions via `<tool> agents-doc`,
+`.ddl/agents/<tool>.md` holds a **guide stub**: pointer prose plus a footer
+stamp (version, content sha) — the full guide comes from running
+`<tool> agents-doc`. Captured guides keep full committed content.
 
 Four tools are **install-only** — their state lives outside `.ddl/`, so there
 is nothing to migrate: `bd` (manages repo-local `.beads/` itself), `openspec`
@@ -222,6 +228,9 @@ decisions ([DDL-ei3]). Upstream release coverage is tracked in
 | `ddl upgrade` | Update all tools to latest compatible versions |
 | `ddl migrate` | Move existing configs under `.ddl/` |
 | `ddl scope` | Show which `.ddl/` is active |
+| `ddl agents status` | Stub currency report (`current`/`stale`/`missing`/`captured`, `--json`) |
+| `ddl agents sync` | Refresh guide stubs under `.ddl/agents/` (`--global` installs skill stubs machine-wide) |
+| `ddl agents remove` | Remove ddl-installed guide and skill stubs only |
 
 ## Project structure
 
