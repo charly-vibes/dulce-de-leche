@@ -237,10 +237,10 @@ fn sha256_hex(text: &str) -> String {
     format!("{:x}", hasher.finalize())
 }
 
-// ===================== Guide from the tool's own contract =====================
+// ===================== Stub guide from the tool's own contract =====================
 
 #[test]
-fn guide_from_the_tools_own_contract_via_path_fixture() {
+fn stub_guide_from_the_tools_own_contract() {
     let temp = tempfile::tempdir().unwrap();
     let bin_dir = fixture_wai(temp.path(), "0.9.3");
     let (output, version) = run_agents_doc(&bin_dir, "wai");
@@ -250,8 +250,8 @@ fn guide_from_the_tools_own_contract_via_path_fixture() {
 
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(
-        text.contains("Never park an item without saying why."),
-        "guide must hold the agents-doc body:\n{text}"
+        text.contains("`wai agents-doc`") && text.contains("stub"),
+        "stub must carry pointer prose naming the command:\n{text}"
     );
     let footer = parse_guide_provenance(&text).expect("provenance footer must parse");
     assert_eq!(footer.tool, "wai");
@@ -263,22 +263,26 @@ fn guide_from_the_tools_own_contract_via_path_fixture() {
     );
     assert_eq!(
         footer.sha,
-        sha256_hex(guide_body_of(&text)),
-        "footer sha must be the content sha"
+        sha256_hex(output.trim()),
+        "footer sha must be the content sha of the FULL agents-doc output"
+    );
+    assert!(
+        !text.contains("Never park an item without saying why."),
+        "the full guide content must NOT enter the tree:\n{text}"
     );
     assert!(
         text.contains("trigger: Read when picking the next task or writing a plan."),
-        "declared trigger line stays in the guide:\n{text}"
+        "declared trigger line stays for the index:\n{text}"
     );
-}
 
-/// Body of a written guide: everything before the provenance footer,
-/// trimmed — the text the footer's sha covers.
-fn guide_body_of(text: &str) -> &str {
-    let end = text
-        .find(dulce_de_leche::agent_docs::GUIDE_FOOTER_SEPARATOR)
-        .expect("footer separator present");
-    text[..end].trim_end()
+    // The stub round-trips: index trigger preserved, pointer body read back.
+    let read_back = read_guides(&temp.path().join(".ddl/agents"));
+    let round_tripped = read_back.iter().find(|g| g.tool == "wai").unwrap();
+    assert_eq!(
+        round_tripped.trigger.as_deref(),
+        Some("Read when picking the next task or writing a plan.")
+    );
+    assert!(round_tripped.body.contains("`wai agents-doc`"));
 }
 
 // ===================== Captured guide =====================
@@ -315,6 +319,33 @@ fn captured_guide_from_tool_written_block() {
     assert_eq!(unknown_footer.version, None);
 }
 
+// ===================== Captured guide keeps full content =====================
+
+#[test]
+fn captured_guide_keeps_full_content() {
+    let temp = tempfile::tempdir().unwrap();
+    let guide = Guide::from_captured(
+        "bd",
+        "The live bd database is per-machine; never merge stores by hand.",
+        Some("0.14.2"),
+    );
+    let path = write_guide(&temp.path().join(".ddl/agents"), &guide).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+
+    // Byte-identical to the pre-stub renderer: full body, then the
+    // provenance footer. No tool subprocess is involved — a captured
+    // guide has no live source.
+    let body = "The live bd database is per-machine; never merge stores by hand.";
+    assert_eq!(
+        text,
+        format!(
+            "{body}\n\n---\n\n<!-- ddl-guide-provenance\ngenerator=ddl agents sync\ntool=bd\n\
+             version=0.14.2\nsource=captured\nsha={}\n-->\n",
+            sha256_hex(body)
+        )
+    );
+    assert!(text.contains("never merge stores by hand."));
+}
 // ===================== Index matches guides =====================
 
 #[test]
@@ -398,6 +429,190 @@ fn refresh_guide_when_locked_version_changes() {
     ));
 }
 
+// ===================== Version change refreshes a stub / source upgrade =====================
+
+#[test]
+fn refresh_version_change_refreshes_a_stub() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path().join(".ddl/agents");
+    let (old_output, _) = {
+        let bin_dir = fixture_wai(temp.path(), "0.9.0");
+        run_agents_doc(&bin_dir, "wai")
+    };
+    let path = write_guide(&dir, &Guide::from_agents_doc("wai", &old_output, "0.9.0")).unwrap();
+    let old_text = std::fs::read_to_string(&path).unwrap();
+    assert!(dulce_de_leche::agent_docs::guide_is_stale(
+        &old_text, "0.9.1"
+    ));
+
+    // The next sync runs the tool once for the new version, hashes the
+    // output, and writes the stub — full content never enters the tree.
+    let new_output = format!("{old_output}\n## New in 0.9.1\nPlan harder.\n");
+    let new_text = {
+        let path = write_guide(&dir, &Guide::from_agents_doc("wai", &new_output, "0.9.1")).unwrap();
+        std::fs::read_to_string(&path).unwrap()
+    };
+    let footer = parse_guide_provenance(&new_text).unwrap();
+    assert_eq!(footer.version.as_deref(), Some("0.9.1"));
+    assert_eq!(footer.sha, sha256_hex(new_output.trim()));
+    assert!(!new_text.contains("Plan harder."));
+    assert!(!dulce_de_leche::agent_docs::guide_is_stale(
+        &new_text, "0.9.1"
+    ));
+}
+
+#[test]
+fn refresh_source_upgrade_rewrites_the_guide_as_a_stub() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path().join(".ddl/agents");
+    let captured_text = {
+        let path = write_guide(
+            &dir,
+            &Guide::from_captured("wai", "wai plans and tracks work sessions.", Some("0.9.0")),
+        )
+        .unwrap();
+        std::fs::read_to_string(&path).unwrap()
+    };
+    assert!(
+        captured_text.contains("wai plans and tracks work sessions.")
+            && captured_text.contains("source=captured"),
+        "pre-upgrade guide is captured full content:\n{captured_text}"
+    );
+
+    // The tool newly implements `agents-doc` and its locked version
+    // changes: the same path is rewritten as a stub and the full content
+    // leaves the tree.
+    let (output, version) = {
+        let bin_dir = fixture_wai(temp.path(), "0.9.1");
+        run_agents_doc(&bin_dir, "wai")
+    };
+    let path = write_guide(&dir, &Guide::from_agents_doc("wai", &output, &version)).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert_eq!(path, dir.join("wai.md"), "rewritten on the same path");
+    assert!(
+        text.contains("`wai agents-doc`") && text.contains("source=agents-doc"),
+        "upgraded to a stub:\n{text}"
+    );
+    assert!(
+        !text.contains("wai plans and tracks work sessions."),
+        "captured full content leaves the tree (retained in git history):\n{text}"
+    );
+    assert_eq!(
+        parse_guide_provenance(&text).unwrap().sha,
+        sha256_hex(output.trim())
+    );
+}
+
+// ===================== Stub currency and removal contract =====================
+
+#[test]
+fn status_verdicts_current_stale_missing_captured_not_installed() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let bin_dir = fixture_wai(temp.path(), "0.9.3");
+    let bin = bin_dir.join("wai");
+    let (output, version) = run_agents_doc(&bin_dir, "wai");
+
+    // Missing: no guide file, no run.
+    let status = dulce_de_leche::agent_docs::guide_status(root, "wai", Some(&bin)).unwrap();
+    assert_eq!(
+        status.verdict,
+        dulce_de_leche::agent_docs::GuideVerdict::Missing
+    );
+    assert_eq!(status.version, None);
+
+    // Current: stub stamped with the resolved tool's own hash.
+    write_guide(
+        &root.join(".ddl/agents"),
+        &Guide::from_agents_doc("wai", &output, &version),
+    )
+    .unwrap();
+    let status = dulce_de_leche::agent_docs::guide_status(root, "wai", Some(&bin)).unwrap();
+    assert_eq!(
+        status.verdict,
+        dulce_de_leche::agent_docs::GuideVerdict::Current
+    );
+    assert_eq!(status.version.as_deref(), Some("0.9.3"));
+
+    // Stale: stamped sha differs from the resolved output's hash.
+    let other = format!("{output}\n## Drift\nNew guidance.\n");
+    write_guide(
+        &root.join(".ddl/agents"),
+        &Guide::from_agents_doc("wai", &other, "0.9.3"),
+    )
+    .unwrap();
+    let status = dulce_de_leche::agent_docs::guide_status(root, "wai", Some(&bin)).unwrap();
+    assert_eq!(
+        status.verdict,
+        dulce_de_leche::agent_docs::GuideVerdict::Stale
+    );
+    assert_eq!(status.version.as_deref(), Some("0.9.3"));
+
+    // Captured: no tool subprocess, the stamped version is reported.
+    write_guide(
+        &root.join(".ddl/agents"),
+        &Guide::from_captured("bd", "Live bd database is per-machine.", Some("0.14.2")),
+    )
+    .unwrap();
+    let status = dulce_de_leche::agent_docs::guide_status(root, "bd", Some(&bin)).unwrap();
+    assert_eq!(
+        status.verdict,
+        dulce_de_leche::agent_docs::GuideVerdict::Captured
+    );
+    assert_eq!(status.version.as_deref(), Some("0.14.2"));
+
+    // NotInstalled: binary unresolvable — stamped state, never a fix hint
+    // requiring the binary.
+    let missing_bin = temp.path().join("nope/wai");
+    let status = dulce_de_leche::agent_docs::guide_status(root, "wai", Some(&missing_bin)).unwrap();
+    assert_eq!(
+        status.verdict,
+        dulce_de_leche::agent_docs::GuideVerdict::NotInstalled
+    );
+    assert_eq!(status.version.as_deref(), Some("0.9.3"));
+}
+
+#[test]
+fn remove_removes_stub_keeps_captured_and_missing() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let dir = root.join(".ddl/agents");
+
+    // Missing: Ok(false), nothing to retain either.
+    assert_eq!(
+        dulce_de_leche::agent_docs::remove_guide_stub(root, "wai").unwrap(),
+        false
+    );
+
+    // Captured: retained.
+    write_guide(
+        &dir,
+        &Guide::from_captured("bd", "Live bd database is per-machine.", Some("0.14.2")),
+    )
+    .unwrap();
+    assert_eq!(
+        dulce_de_leche::agent_docs::remove_guide_stub(root, "bd").unwrap(),
+        false,
+        "captured guide is never removed"
+    );
+    assert!(dir.join("bd.md").exists());
+
+    // Agents-doc stub: deleted.
+    write_guide(
+        &dir,
+        &Guide::from_agents_doc(
+            "wai",
+            "trigger: Read when planning.\n\n## wai\nPlan.",
+            "0.9.3",
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        dulce_de_leche::agent_docs::remove_guide_stub(root, "wai").unwrap(),
+        true
+    );
+    assert!(!dir.join("wai.md").exists());
+}
 // ===================== Trigger source =====================
 
 #[test]

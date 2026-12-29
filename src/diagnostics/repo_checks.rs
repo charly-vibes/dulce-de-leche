@@ -322,7 +322,15 @@ impl DoctorCheck for RepoAgentBlocksCheck {
                     // replacement (health § Repository Instrumentation
                     // Check): `ddl agents sync` re-homes the block into it.
                     let guide = guide_path(&root, entry.tool);
-                    if !guide.exists() && (!text.contains(start) || !text.contains(end)) {
+                    if guide.exists() {
+                        // An existing guide is judged by its stub currency
+                        // (health § Repository Instrumentation Check,
+                        // design D4 of `add-agent-doc-stubs`): an
+                        // `agents-doc` stub must match the resolved tool's
+                        // output, a captured guide passes on its committed
+                        // content.
+                        problems.extend(guide_currency_findings(&root, entry.tool));
+                    } else if !text.contains(start) || !text.contains(end) {
                         problems.push(LintResult::with_fix(
                             format!(
                                 "AGENTS.md missing managed block for {} — neither \
@@ -372,6 +380,56 @@ fn guide_has_always(path: &Path) -> bool {
         text.contains(crate::agent_docs::ALWAYS_SECTION_START_MARKER)
             && text.contains(crate::agent_docs::ALWAYS_SECTION_END_MARKER)
     })
+}
+
+/// Stub-currency findings for a block tool's existing guide (health §
+/// Repository Instrumentation Check, design D4 of `add-agent-doc-stubs`).
+/// An `agents-doc` guide is a stub, so its currency — the same verdict
+/// `ddl agents status` reports, via the one shared implementation — is the
+/// check: `Current` passes silently, `Stale` warns naming `ddl agents
+/// sync`, `Missing` keeps the missing-guide warning naming `ddl init`.
+/// A `Captured` guide has no live source and passes on its committed
+/// content without any tool subprocess. `NotInstalled` reports the stub's
+/// state together with "tool not installed" and no fix hint, since every
+/// repair command would need the missing binary. Warnings stay warnings:
+/// the exit code is unchanged.
+fn guide_currency_findings(root: &Path, tool: &str) -> Vec<LintResult> {
+    use crate::agent_docs::GuideVerdict;
+    let binary = crate::diagnostics::which(tool);
+    let Ok(status) = crate::agent_docs::guide_status(root, tool, binary.as_deref()) else {
+        // An unreadable guide or a failed tool call is not a doctor
+        // finding; the stub is advisory and the next `ddl agents sync`
+        // regenerates it.
+        return vec![];
+    };
+    match status.verdict {
+        GuideVerdict::Current | GuideVerdict::Captured => vec![],
+        GuideVerdict::Stale => vec![LintResult::with_fix(
+            format!(
+                "{tool} guide stub is stale — its stamped sha does not match \
+                 the resolved {tool} {version} agents-doc output — run \
+                 `ddl agents sync`",
+                version = status.version.as_deref().unwrap_or("tool's")
+            ),
+            Severity::Warning,
+            "ddl agents sync",
+        )],
+        GuideVerdict::Missing => vec![LintResult::with_fix(
+            format!(
+                "{tool} guide is missing from .ddl/agents/{tool}.md and no \
+                 managed block is present — run `ddl init`"
+            ),
+            Severity::Warning,
+            "ddl init",
+        )],
+        GuideVerdict::NotInstalled => vec![LintResult::new(
+            format!(
+                "{tool} guide stub .ddl/agents/{tool}.md is present ({tool} \
+                 not installed) — stub currency cannot be verified"
+            ),
+            Severity::Warning,
+        )],
+    }
 }
 
 /// Findings for the foreign managed blocks still sitting in root

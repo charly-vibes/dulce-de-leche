@@ -1,1 +1,466 @@
 staged-content
+# ddl --help snapshot (DDL-c0a9.18) — regenerate with: ddl gates help-snapshot --update
+# One `$ <path> --help` marker per command, followed by its normalized help.
+
+$ ddl --help
+Orchestrator for the charly-vibes tool ecosystem — one command to install, configure, and update
+every tool
+
+Usage: ddl [OPTIONS] [COMMAND]
+
+Commands:
+  init         Bootstrap the charly-vibes toolset — install, configure, and init
+  sync         Apply the declared tool environment: validate `.ddl/tools.toml` (exact versions,
+               registry names) or import it from `versions.ddl.toml`; `--locked` refuses drift
+               without writing
+  install      Install a single tool by name
+  catalog      Show the charly-vibes tool catalog — what exists, what it does, how to invoke it
+  gc           Reclaim shared-store space no live environment references (DDL-5e98.1.11)
+  agents       Agent-docs operations (DDL-5e98.2.4): re-home foreign managed blocks into per-tool
+               guides under .ddl/agents/
+  feedback     Submit a feedback issue to the ddl repository
+  status       Show cross-tool health overview
+  gates        Gate operations (DDL-9kz.6)
+  doctor       Run detailed diagnostics across all tools
+  version      Show versions of ddl and all managed tools
+  upgrade      Update all tools to the fleet pins — or, with `--latest`, to the latest releases as
+               declared divergences (version-management § Upgrade Command)
+  migrate      Relocate tool state into .ddl/ (one reviewable commit)
+  scope        Show which .ddl/ is active
+  setup        Guided first-time setup — walk from zero to a verified-initialized repo via the
+               wizard step machine (pre-flight → migrate → scope → delegate → verify, backed by the
+               exact `ddl init` code paths)
+  completions  Generate shell completions
+  help         Print this message or the help of the given subcommand(s)
+
+Options:
+  -v, --verbose...  Increase output verbosity (-v, -vv, -vvv)
+  -q, --quiet       Suppress non-error output
+  -j, --json        Output machine-readable JSON (default when stdout is not a TTY)
+      --human       Output human-readable text (default when stdout is a TTY)
+  -y, --yes         Non-interactive mode — use defaults for all prompts
+  -h, --help        Print help
+  -V, --version     Print version
+
+$ ddl init --help
+Bootstrap the charly-vibes toolset — install, configure, and init
+
+Usage: init [OPTIONS]
+
+Options:
+      --tools <TOOLS>  Comma-separated list of tools to install (default: all)
+      --no-install     Skip tool installation, only configure existing tools
+      --gates          Wire the end state users actually ask for: lefthook hard gates (pre-commit:
+                       ah check, pretender gate, spk lint, close-evidence; pre-push: ah check),
+                       tool-data .gitignore entries, beads no-db stamping, and
+                       openspec-init-before-ah ordering. Idempotent — safe to re-run
+  -h, --help           Print help
+
+Examples:
+  ddl init            # interactive bootstrap, all tools
+  ddl init --tools wai,dont
+
+$ ddl sync --help
+Apply the declared tool environment: validate `.ddl/tools.toml` (exact versions, registry names) or
+import it from `versions.ddl.toml`; `--locked` refuses drift without writing
+
+Usage: sync [OPTIONS]
+
+Options:
+      --locked  Refuse drift instead of writing a changed lock
+  -h, --help    Print help
+
+Examples:
+  ddl sync
+  ddl sync --json
+  ddl sync --locked
+
+$ ddl install --help
+Install a single tool by name
+
+Usage: install [OPTIONS] <TOOL>
+
+Arguments:
+  <TOOL>  Name of the tool to install (all managed tools are listed below; crate-name aliases like
+          'espectacular' also resolve)
+
+Options:
+      --global  Target the global default environment instead of the nearest repository environment
+                (tool-environments § Explicit global target)
+  -h, --help    Print help
+
+Examples:
+  ddl install wai
+  ddl install espectacular   # alias resolves to ah
+
+$ ddl catalog --help
+Show the charly-vibes tool catalog — what exists, what it does, how to invoke it
+
+Usage: catalog
+
+Options:
+  -h, --help  Print help
+
+Examples:
+  ddl catalog
+  ddl catalog --json
+
+$ ddl gc --help
+Reclaim shared-store space no live environment references (DDL-5e98.1.11)
+
+Usage: gc
+
+Options:
+  -h, --help  Print help
+
+Examples:
+  ddl gc
+  ddl gc --json
+
+$ ddl agents --help
+Agent-docs operations (DDL-5e98.2.4): re-home foreign managed blocks into per-tool guides under
+.ddl/agents/
+
+Usage: agents <COMMAND>
+
+Commands:
+  sync    Re-home foreign managed blocks into per-tool guides: identical duplicates collapse into
+          one `.ddl/agents/<tool>.md`, conflicting duplicates stay in place with every variant in
+          `<tool>.conflict.md`, nested wrappers move as one unit, and the merged ddl-managed root
+          block is re-rendered with the guide index. Leaves the changes in the working tree for
+          review; creates no commit
+  status  Per-tool guide-stub currency report (spec § Guide Stub Currency): re-hash the resolved
+          tool's `agents-doc` output and compare it against the stub's stamped sha. Verdicts:
+          current, stale, missing, captured — with a not-installed annotation when the resolved
+          binary cannot be run. The one currency enforcement point, shared with `ddl doctor`
+  remove  Remove only ddl-installed stubs (spec § Guide Stub Removal): project `agents-doc` guides
+          (footer-stamped) and global `<tool>-guide` skill stubs (frontmatter-stamped). Captured
+          guides and foreign files are never touched; `ddl gc` calls the same removal for
+          garbage-collected tools
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help  Print help
+
+Examples:
+  ddl agents sync
+  ddl agents sync --json
+
+$ ddl agents sync --help
+Re-home foreign managed blocks into per-tool guides: identical duplicates collapse into one
+`.ddl/agents/<tool>.md`, conflicting duplicates stay in place with every variant in
+`<tool>.conflict.md`, nested wrappers move as one unit, and the merged ddl-managed root block is
+re-rendered with the guide index. Leaves the changes in the working tree for review; creates no
+commit
+
+Usage: sync [OPTIONS]
+
+Options:
+      --global   Install `<tool>-guide` skill stubs into every agent skill directory found on the
+                 machine (shared genesis discovery). Opt-in (spec § Global Skill Stubs):
+                 project-scope sync stays the default and the only sync `ddl init` runs. Requires
+                 DDL_ALLOW_GLOBAL_SKILL=1 (DDL-uu8) unless --dry-run
+      --force    Replace same-named files ddl does not own (no ownership stamp, or stamped by
+                 another installer); they are restamped as ddl's
+      --dry-run  Report the intended changes without writing anything
+  -h, --help     Print help
+
+Examples:
+  ddl agents sync
+  ddl agents sync --json
+  ddl agents sync --global
+
+$ ddl agents status --help
+Per-tool guide-stub currency report (spec § Guide Stub Currency): re-hash the resolved tool's
+`agents-doc` output and compare it against the stub's stamped sha. Verdicts: current, stale,
+missing, captured — with a not-installed annotation when the resolved binary cannot be run. The one
+currency enforcement point, shared with `ddl doctor`
+
+Usage: status
+
+Options:
+  -h, --help  Print help
+
+Examples:
+  ddl agents status
+  ddl agents status --json
+
+$ ddl agents remove --help
+Remove only ddl-installed stubs (spec § Guide Stub Removal): project `agents-doc` guides
+(footer-stamped) and global `<tool>-guide` skill stubs (frontmatter-stamped). Captured guides and
+foreign files are never touched; `ddl gc` calls the same removal for garbage-collected tools
+
+Usage: remove [OPTIONS]
+
+Options:
+      --tool <TOOL>  Restrict removal to this one tool's stubs (registry name)
+  -h, --help         Print help
+
+Examples:
+  ddl agents remove
+  ddl agents remove --tool wai
+  ddl agents remove --json
+
+$ ddl feedback --help
+Submit a feedback issue to the ddl repository
+
+Usage: feedback [OPTIONS] <KIND>
+
+Arguments:
+  <KIND>  Kind of issue (bug|feature|question|chore)
+
+Options:
+      --from-last-error  Auto-populate the body from the last failed ddl command
+      --dry-run          Print the issue body and gh command without submitting
+      --title <TITLE>    Override the issue title (wins over derived titles)
+  -h, --help             Print help
+
+Examples:
+  ddl feedback bug
+  ddl feedback bug --from-last-error --dry-run
+
+$ ddl status --help
+Show cross-tool health overview
+
+Usage: status [OPTIONS]
+
+Options:
+      --refresh  Re-obtain the repo-status feeds and rewrite `.ddl/status.json` via the write
+                 ordering (podras brief --write, bd export, record write). Requires
+                 `.ddl/manifest.json`
+  -h, --help     Print help
+
+Examples:
+  ddl status
+  ddl status --json
+  ddl status --refresh
+
+$ ddl gates --help
+Gate operations (DDL-9kz.6)
+
+Usage: gates <COMMAND>
+
+Commands:
+  run              Run the repo gate detached with progress streaming — immune to the harness tool
+                   timeout
+  close-evidence   Gate the staged beads closes (DDL-myoo): every ticket transitioning to closed in
+                   the staged `.beads/issues.jsonl` must carry close evidence — a resolving commit
+                   SHA, a `command` → result clause, a disposition with rationale, or (typed
+                   tickets) a substantive reason
+  commit-citation  Validate a commit message's ticket citation against the tracked beads store — the
+                   standalone commit-msg gate (DDL-c0a9.1)
+  help-snapshot    Help-snapshot drift gate (DDL-c0a9.18): the committed
+                   `docs/snapshots/ddl-help.txt` must equal the canonical dump of the root and every
+                   subcommand's `--help`. Without `--update` this IS the gate (hook context): it
+                   compares in memory against the snapshot the commit will carry — index, else HEAD,
+                   never the working tree — and exits 1 on drift. It never writes the repository
+  selftest         Prove the managed gates still catch their known-bad fixtures (DDL-c0a9.4) and the
+                   test runners catch a failing test (DDL-c0a9.5 canaries): each fixture/canary is
+                   materialised in a scratch repo outside the working tree and the real command runs
+                   against it. A gate or runner that passes its known-bad fixture is an error
+                   finding (non-zero exit); a missing backing tool is reported unproven and never
+                   fails the run. Verdicts land in `.ddl/gates/selftest.json`
+  help             Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help  Print help
+
+Examples:
+  ddl gates run
+  ddl gates run --detach
+  ddl gates run -- just ci
+
+$ ddl gates run --help
+Run the repo gate detached with progress streaming — immune to the harness tool timeout
+
+Usage: run [OPTIONS] [-- <CMD...>...]
+
+Arguments:
+  [CMD...]...  Gate command to run (default: `just ci`, the repo gate)
+
+Options:
+      --detach            Return the run handle immediately instead of waiting
+      --wait-secs <SECS>  Seconds to wait before releasing to the run handle; 0 = now [default: 100]
+  -h, --help              Print help
+
+Examples:
+  ddl gates run
+  ddl gates run --detach
+  ddl gates run -- just ci
+
+$ ddl gates close-evidence --help
+Gate the staged beads closes (DDL-myoo): every ticket transitioning to closed in the staged
+`.beads/issues.jsonl` must carry close evidence — a resolving commit SHA, a `command` → result
+clause, a disposition with rationale, or (typed tickets) a substantive reason
+
+Usage: close-evidence --staged
+
+Options:
+      --staged  Check the index version of `.beads/issues.jsonl` (the hook context: exactly what
+                this commit will contain)
+  -h, --help    Print help
+
+Examples:
+  ddl gates close-evidence --staged
+  ddl gates close-evidence --staged --json
+
+$ ddl gates commit-citation --help
+Validate a commit message's ticket citation against the tracked beads store — the standalone
+commit-msg gate (DDL-c0a9.1)
+
+Usage: commit-citation <MSG_FILE>
+
+Arguments:
+  <MSG_FILE>  Commit message file (git commit-msg hooks pass it as {1})
+
+Options:
+  -h, --help  Print help
+
+Examples:
+  ddl gates commit-citation .git/COMMIT_EDITMSG
+
+$ ddl gates help-snapshot --help
+Help-snapshot drift gate (DDL-c0a9.18): the committed `docs/snapshots/ddl-help.txt` must equal the
+canonical dump of the root and every subcommand's `--help`. Without `--update` this IS the gate
+(hook context): it compares in memory against the snapshot the commit will carry — index, else HEAD,
+never the working tree — and exits 1 on drift. It never writes the repository
+
+Usage: help-snapshot [OPTIONS]
+
+Options:
+      --update  Rewrite docs/snapshots/ddl-help.txt with the canonical dump (generation mode — the
+                only mode that writes)
+  -h, --help    Print help
+
+Examples:
+  ddl gates help-snapshot --update
+  ddl gates help-snapshot
+
+$ ddl gates selftest --help
+Prove the managed gates still catch their known-bad fixtures (DDL-c0a9.4) and the test runners catch
+a failing test (DDL-c0a9.5 canaries): each fixture/canary is materialised in a scratch repo outside
+the working tree and the real command runs against it. A gate or runner that passes its known-bad
+fixture is an error finding (non-zero exit); a missing backing tool is reported unproven and never
+fails the run. Verdicts land in `.ddl/gates/selftest.json`
+
+Usage: selftest
+
+Options:
+  -h, --help  Print help
+
+Examples:
+  ddl gates selftest
+  ddl gates selftest --json
+
+$ ddl doctor --help
+Run detailed diagnostics across all tools
+
+Usage: doctor [OPTIONS]
+
+Options:
+      --fix     Attempt to auto-fix detected issues
+      --strict  Exit non-zero when any repo-hygiene diagnostic (ddl.repo.*) is at warn/fail level
+                (enforcement gate for CI and fleet sweeps; the report is still emitted first)
+  -h, --help    Print help
+
+Examples:
+  ddl doctor
+  ddl doctor --fix
+
+$ ddl version --help
+Show versions of ddl and all managed tools
+
+Usage: version [OPTIONS]
+
+Options:
+      --check  Check latest available versions (requires network)
+  -h, --help   Print help
+
+Examples:
+  ddl version
+  ddl version --check
+
+$ ddl upgrade --help
+Update all tools to the fleet pins — or, with `--latest`, to the latest releases as declared
+divergences (version-management § Upgrade Command)
+
+Usage: upgrade [OPTIONS] [TOOL]
+
+Arguments:
+  [TOOL]  Optional: upgrade a specific tool only
+
+Options:
+      --global           Target the global default environment instead of the nearest repository
+                         environment
+      --latest           Lock the latest release of each tool as a declared divergence, instead of
+                         the fleet pins (requires --reason)
+      --reason <REASON>  The divergence reason recorded under [diverge] (required with --latest)
+      --fleet <DIR>      Upgrade every environment found under the given directories
+  -h, --help             Print help
+
+Examples:
+  ddl upgrade
+  ddl upgrade wai
+  ddl upgrade wai --latest --reason "canary 2026.12.9"
+  ddl upgrade --fleet ~/org
+
+$ ddl migrate --help
+Relocate tool state into .ddl/ (one reviewable commit)
+
+Usage: migrate [OPTIONS]
+
+Options:
+      --undo   Undo migration — restore the phase-1 symlinked layout
+      --local  Finish the relocation in this clone (moves machine-local state, sets core.hooksPath,
+               creates no commit)
+      --force  Relocate even though git tracks paths under the migration scope (the refusal names
+               them; the move stays one reviewable commit of pure renames — DDL-0p6t)
+  -h, --help   Print help
+
+Examples:
+  ddl migrate
+  ddl migrate --local
+  ddl migrate --undo
+
+$ ddl scope --help
+Show which .ddl/ is active
+
+Usage: scope
+
+Options:
+  -h, --help  Print help
+
+Examples:
+  ddl scope
+  ddl scope --json
+
+$ ddl setup --help
+Guided first-time setup — walk from zero to a verified-initialized repo via the wizard step machine
+(pre-flight → migrate → scope → delegate → verify, backed by the exact `ddl init` code paths)
+
+Usage: setup [OPTIONS]
+
+Options:
+      --tools <TOOLS>  Comma-separated list of tools to install (default: all)
+      --no-install     Skip tool installation, only configure existing tools
+  -h, --help           Print help
+
+Examples:
+  ddl setup
+  ddl setup --no-install
+
+$ ddl completions --help
+Generate shell completions
+
+Usage: completions <SHELL>
+
+Arguments:
+  <SHELL>  The shell to generate completions for [possible values: bash, elvish, fish, powershell,
+           zsh]
+
+Options:
+  -h, --help  Print help
+
+Examples:
+  ddl completions bash >> ~/.local/share/bash-completion/completions/ddl
+  ddl completions zsh > "${fpath[1]}/_ddl"

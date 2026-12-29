@@ -41,6 +41,17 @@
 //! file content is computed before anything is written; no commit is
 //! created (the diff stays in the working tree for review).
 //!
+//! DDL-5e98.2.6 turns `agents-doc` guides into stubs (spec § Guide Stub
+//! Form, design D2/D3/D7): a guide whose source is the tool's own
+//! `agents-doc` print contract holds pointer prose naming `<tool>
+//! agents-doc` plus the provenance footer stamp — never the full body,
+//! which lives in the pinned binary and is re-hashed for currency (spec §
+//! Guide Stub Currency). Captured guides keep full committed content,
+//! byte-identical to the pre-stub renderer. [`guide_status`] is the one
+//! currency enforcement point (`ddl agents status` and doctor);
+//! [`remove_guide_stub`] is the ownership-bound removal core `ddl agents
+//! remove` and `ddl gc` call.
+//!
 //! DDL-5e98.2.5 makes `CLAUDE.md` an import, never a copy (design D5):
 //! when its managed blocks and prose are all already in `AGENTS.md`, sync
 //! reduces the file to exactly `@AGENTS.md`; unique prose blocks the
@@ -550,10 +561,48 @@ fn content_sha(text: &str) -> String {
     format!("{:x}", hasher.finalize())
 }
 
-/// Render a guide's markdown: the body, then the provenance footer naming
-/// generator, tool version, source and content sha (spec § Tool Guides).
+/// Pointer prose of an `agents-doc` stub: names the exact command that
+/// prints the full guide (spec § Guide Stub Form).
+fn stub_pointer_prose(tool: &str) -> String {
+    format!(
+        "This guide is a stub: the full guide lives in the tool. Run `{tool} agents-doc` to \
+         print it."
+    )
+}
+
+/// Render a guide's markdown. For source `captured` this is the body then
+/// the provenance footer (spec § Tool Guides) — byte-identical to the
+/// pre-stub renderer. For source `agents-doc` the guide is a stub (spec §
+/// Guide Stub Form): the declared trigger line, the pointer prose naming
+/// `<tool> agents-doc`, the `always` section re-wrapped in its markers so
+/// a later sync can still re-render it into the root block, and the
+/// footer — whose `sha` stays the content sha256 of that version's FULL
+/// `agents-doc` output (design D2), not of the stub itself.
 pub fn render_guide_md(guide: &Guide) -> String {
-    let mut text = format!("{}\n\n{}\n\n", guide.body.trim(), GUIDE_FOOTER_SEPARATOR);
+    let mut text = String::new();
+    match guide.source {
+        GuideSource::AgentsDoc => {
+            if let Some(trigger) = &guide.trigger {
+                text.push_str(&format!("trigger: {trigger}"));
+                text.push_str("\n\n");
+            }
+            text.push_str(&stub_pointer_prose(&guide.tool));
+            text.push('\n');
+            if let Some(always) = &guide.always {
+                text.push_str(&format!(
+                    "\n{}\n{}\n{}\n",
+                    ALWAYS_SECTION_START_MARKER, always, ALWAYS_SECTION_END_MARKER
+                ));
+            }
+        }
+        GuideSource::Captured => {
+            text.push_str(&format!(
+                "{}\n\n{}\n\n",
+                guide.body.trim(),
+                GUIDE_FOOTER_SEPARATOR
+            ));
+        }
+    }
     text.push_str("<!-- ddl-guide-provenance\n");
     text.push_str(&format!("generator={GUIDE_GENERATOR}\n"));
     text.push_str(&format!("tool={}\n", guide.tool));
@@ -650,6 +699,155 @@ pub fn guide_is_stale(guide_text: &str, resolved_version: &str) -> bool {
         Some(p) => p.version.as_deref().map(|v| v != resolved_version) == Some(true),
         None => false,
     }
+}
+// ── Stub currency and removal (DDL-5e98.2.6, spec § Guide Stub Currency
+// and § Guide Stub Removal) ────────────────────────────────────────────
+
+/// Currency verdict for one tool's guide (spec § Guide Stub Currency).
+/// `NotInstalled` stands in for a currency verdict when the resolved
+/// binary cannot be run — no fix hint may then require the binary.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GuideVerdict {
+    /// The stub's stamped sha matches the resolved tool's `agents-doc` hash.
+    Current,
+    /// The hash differs — the next sync rewrites the stub.
+    Stale,
+    /// No `.ddl/agents/<tool>.md` exists.
+    Missing,
+    /// The guide's source is `captured`; no tool subprocess is run.
+    Captured,
+    /// The resolved tool binary cannot be run.
+    NotInstalled,
+}
+
+/// One tool's guide verdict plus the version reported with it: the
+/// resolved version when the binary answered, else the stamped version.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuideStatus {
+    pub tool: String,
+    pub verdict: GuideVerdict,
+    pub version: Option<String>,
+}
+
+/// The path of `tool`'s project guide.
+fn guide_path(repo_root: &std::path::Path, tool_name: &str) -> std::path::PathBuf {
+    repo_root
+        .join(".ddl")
+        .join("agents")
+        .join(format!("{tool_name}.md"))
+}
+
+/// A command against the resolved binary when given, else the tool on
+/// `PATH`.
+fn tool_cmd(binary: Option<&std::path::Path>, tool_name: &str) -> std::process::Command {
+    match binary {
+        Some(bin) => std::process::Command::new(bin),
+        None => std::process::Command::new(tool_name),
+    }
+}
+
+/// The resolved version of the tool, when its binary answers `--version`.
+fn resolved_version(binary: Option<&std::path::Path>, tool_name: &str) -> Option<String> {
+    let mut version_cmd = tool_cmd(binary, tool_name);
+    version_cmd.arg("--version");
+    let out = version_cmd.output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    Some(text).filter(|t| !t.is_empty())
+}
+
+/// Verdict for one tool's guide, the shared implementation of `ddl agents
+/// status` and the doctor check (design D4). Missing (no
+/// `.ddl/agents/<tool>.md`) | Captured (footer source is `captured` — no
+/// tool run) | for `agents-doc` guides the resolved tool's `agents-doc`
+/// output — the same mechanism the sync flow feeds
+/// [`Guide::from_agents_doc`] — is hashed and compared against the
+/// footer's stamped sha: Current | Stale. When the binary cannot be run
+/// the verdict is NotInstalled, carrying the stamped version, and no fix
+/// hint requires the binary.
+pub fn guide_status(
+    repo_root: &std::path::Path,
+    tool_name: &str,
+    binary: Option<&std::path::Path>,
+) -> crate::error::Result<GuideStatus> {
+    let path = guide_path(repo_root, tool_name);
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(GuideStatus {
+                tool: tool_name.to_string(),
+                verdict: GuideVerdict::Missing,
+                version: None,
+            });
+        }
+        Err(e) => return Err(crate::error::DdlError::Io(e)),
+    };
+    let Some(p) = parse_guide_provenance(&text) else {
+        // Present but not a ddl guide: nothing to re-derive, nothing to
+        // run — reported like a captured guide (retained, never removed).
+        return Ok(GuideStatus {
+            tool: tool_name.to_string(),
+            verdict: GuideVerdict::Captured,
+            version: None,
+        });
+    };
+    if p.source != GuideSource::AgentsDoc.as_str() {
+        return Ok(GuideStatus {
+            tool: tool_name.to_string(),
+            verdict: GuideVerdict::Captured,
+            version: p.version,
+        });
+    }
+    let mut cmd = tool_cmd(binary, tool_name);
+    cmd.arg("agents-doc");
+    let out = match cmd.output() {
+        Ok(out) if out.status.success() => out,
+        // Unresolvable or failing binary: the stamped state stands in for
+        // a currency verdict (spec § Tool binary missing).
+        _ => {
+            return Ok(GuideStatus {
+                tool: tool_name.to_string(),
+                verdict: GuideVerdict::NotInstalled,
+                version: p.version,
+            });
+        }
+    };
+    let output = String::from_utf8_lossy(&out.stdout);
+    let sha = content_sha(output.trim());
+    let version = resolved_version(binary, tool_name).or(p.version);
+    Ok(GuideStatus {
+        tool: tool_name.to_string(),
+        verdict: if sha == p.sha {
+            GuideVerdict::Current
+        } else {
+            GuideVerdict::Stale
+        },
+        version,
+    })
+}
+
+/// Delete `.ddl/agents/<tool>.md` — but only when its footer names
+/// `agents-doc` as the source (design D5: removal is ownership-bound).
+/// `Ok(false)` for a captured guide or a missing file; the caller reports
+/// it as retained.
+pub fn remove_guide_stub(
+    repo_root: &std::path::Path,
+    tool_name: &str,
+) -> crate::error::Result<bool> {
+    let path = guide_path(repo_root, tool_name);
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(crate::error::DdlError::Io(e)),
+    };
+    match parse_guide_provenance(&text) {
+        Some(p) if p.source == GuideSource::AgentsDoc.as_str() => {}
+        _ => return Ok(false),
+    }
+    std::fs::remove_file(&path)?;
+    Ok(true)
 }
 // ── Block re-homing (DDL-5e98.2.4, spec § Block Re-homing) ────────────
 

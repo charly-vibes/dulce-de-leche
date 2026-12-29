@@ -139,8 +139,50 @@ pub enum AgentsCmd {
     /// merged ddl-managed root block is re-rendered with the guide index.
     /// Leaves the changes in the working tree for review; creates no
     /// commit.
-    #[command(after_help = "Examples:\n  ddl agents sync\n  ddl agents sync --json")]
-    Sync,
+    #[command(
+        after_help = "Examples:\n  ddl agents sync\n  ddl agents sync --json\n  ddl agents sync --global"
+    )]
+    Sync {
+        /// Install `<tool>-guide` skill stubs into every agent skill
+        /// directory found on the machine (shared genesis discovery).
+        /// Opt-in (spec § Global Skill Stubs): project-scope sync stays
+        /// the default and the only sync `ddl init` runs. Requires
+        /// DDL_ALLOW_GLOBAL_SKILL=1 (DDL-uu8) unless --dry-run.
+        #[arg(long)]
+        global: bool,
+
+        /// Replace same-named files ddl does not own (no ownership stamp,
+        /// or stamped by another installer); they are restamped as ddl's.
+        #[arg(long)]
+        force: bool,
+
+        /// Report the intended changes without writing anything.
+        #[arg(long)]
+        dry_run: bool,
+    },
+
+    /// Per-tool guide-stub currency report (spec § Guide Stub Currency):
+    /// re-hash the resolved tool's `agents-doc` output and compare it
+    /// against the stub's stamped sha. Verdicts: current, stale, missing,
+    /// captured — with a not-installed annotation when the resolved
+    /// binary cannot be run. The one currency enforcement point, shared
+    /// with `ddl doctor`.
+    #[command(after_help = "Examples:\n  ddl agents status\n  ddl agents status --json")]
+    Status,
+
+    /// Remove only ddl-installed stubs (spec § Guide Stub Removal):
+    /// project `agents-doc` guides (footer-stamped) and global
+    /// `<tool>-guide` skill stubs (frontmatter-stamped). Captured guides
+    /// and foreign files are never touched; `ddl gc` calls the same
+    /// removal for garbage-collected tools.
+    #[command(
+        after_help = "Examples:\n  ddl agents remove\n  ddl agents remove --tool wai\n  ddl agents remove --json"
+    )]
+    Remove {
+        /// Restrict removal to this one tool's stubs (registry name).
+        #[arg(long, value_name = "TOOL")]
+        tool: Option<String>,
+    },
 }
 
 /// dulce-de-leche (ddl) — orchestrate the charly-vibes tool ecosystem.

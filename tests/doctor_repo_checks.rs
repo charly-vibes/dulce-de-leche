@@ -1825,6 +1825,7 @@ fn blocks_check_ignores_untracked_tool_dir() {
             "init",
         ],
     );
+// ===================== guide stub currency (add-agent-doc-stubs group 4) =====================
 
     let findings = |root: &Path| {
         // `doctor_data` appends `--json` itself.
@@ -1839,17 +1840,166 @@ fn blocks_check_ignores_untracked_tool_dir() {
             .cloned()
             .unwrap_or(json!(null))
     };
+/// The fixture `wai`'s `agents-doc` stdout: the exact bytes the shim below
+/// prints, and the content side of every stub-currency comparison.
+const WAI_AGENTS_DOC: &str =
+    "trigger: Read when picking the next task.\n\n## wai\nNever park an item without saying why.\n";
 
     let before = findings(root);
+/// Pointer prose of a stub, standing in for the real sync output.
+const WAI_STUB_PROSE: &str = "The wai guide is generated — run `wai agents-doc` for its full text.";
 
     // The working copy gains a machine-local, git-ignored `.beads/` store;
     // usage signals must not change.
     std::fs::create_dir_all(root.join(".beads")).unwrap();
     std::fs::write(root.join(".beads/issues.jsonl"), FIXTURE_BEADS_EXPORT).unwrap();
+/// sha256 hex of `text`, the same hashing the provenance footer uses.
+fn stub_sha(text: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(text.trim().as_bytes());
+    format!("{:x}", hasher.finalize())
+}
 
     let after = findings(root);
     assert_eq!(
         before, after,
         "an untracked ignored .beads/ changed ddl.repo.blocks findings"
+/// A scratch dir holding a `wai` shim that implements the agents-doc
+/// contract: `--version` prints a fixed version, `agents-doc` prints
+/// [`WAI_AGENTS_DOC`].
+fn wai_shim(temp: &Path) -> std::path::PathBuf {
+    let bin = temp.join("fixture-bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    write_exec(
+        &bin,
+        "wai",
+        r#"if [ "$1" = --version ]; then echo 9.9.9; exit 0; fi
+if [ "$1" = agents-doc ]; then
+printf 'trigger: Read when picking the next task.\n\n## wai\nNever park an item without saying why.\n'
+exit 0
+fi
+exit 64"#,
+    );
+    bin
+}
+
+/// Write `.ddl/agents/<tool>.md` as sync would: pointer prose plus the
+/// provenance footer carrying `source`, a version, and `sha`.
+fn write_stub(root: &Path, tool: &str, source: &str, sha: &str) {
+    let dir = root.join(".ddl/agents");
+    std::fs::create_dir_all(&dir).unwrap();
+    let text = format!(
+        "{WAI_STUB_PROSE}\n\n---\n\n<!-- ddl-guide-provenance\ngenerator=ddl \
+         agents sync\ntool={tool}\nversion=9.9.9\nsource={source}\nsha={sha}\n-->\n"
+    );
+    std::fs::write(dir.join(format!("{tool}.md")), text).unwrap();
+}
+
+/// Scope `wai` to the fixture via `.ddl/wai/` (health § Repository
+/// Instrumentation Check).
+fn scope_wai(root: &Path) {
+    std::fs::create_dir_all(root.join(".ddl/wai")).unwrap();
+}
+
+/// Every `ddl.repo.blocks` entry of one doctor run with `path` as PATH.
+fn inst_blocks_on_path(root: &Path, path: &str) -> Vec<Value> {
+    let mut cmd = Command::cargo_bin("ddl").unwrap();
+    common::clean_git_env(&mut cmd);
+    cmd.current_dir(root)
+        .env("PATH", path)
+        .arg("doctor")
+        .arg("--json")
+        .timeout(CMD_TIMEOUT);
+    let out = cmd.assert().success().get_output().stdout.clone();
+    let envelope: Value = serde_json::from_slice(&out).expect("valid JSON envelope");
+    repo_checks(&envelope["data"])
+        .into_iter()
+        .filter(|c| c["check"] == json!("ddl.repo.blocks"))
+        .collect()
+}
+
+/// Currency-current stub passes: the stamped sha matches the resolved
+/// tool's `agents-doc` output, so doctor emits no wai finding at all.
+#[test]
+fn stubs_currency_current_stub_passes() {
+    let f = inst_fixture();
+    let bin = wai_shim(f.0.path());
+    scope_wai(f.root());
+    write_stub(f.root(), "wai", "agents-doc", &stub_sha(WAI_AGENTS_DOC));
+    let entries = inst_blocks_on_path(f.root(), &shim_path(&bin));
+    assert!(
+        entries
+            .iter()
+            .all(|e| !e["detail"].as_str().is_some_and(|d| d.contains("wai"))),
+        "a current stub must pass silently: {entries:?}"
+    );
+}
+
+/// Stale stub warns: the stamped sha differs from the resolved tool's
+/// output, so doctor warns naming wai and `ddl agents sync`, and the run
+/// still exits 0 (warnings stay warnings).
+#[test]
+fn stubs_stale_stub_warns_naming_tool_and_sync() {
+    let f = inst_fixture();
+    let bin = wai_shim(f.0.path());
+    scope_wai(f.root());
+    write_stub(f.root(), "wai", "agents-doc", &"0".repeat(64));
+    let entries = inst_blocks_on_path(f.root(), &shim_path(&bin));
+    let hit = entries
+        .iter()
+        .find(|e| e["detail"].as_str().is_some_and(|d| d.contains("wai")))
+        .unwrap_or_else(|| panic!("expected a stale-stub warning: {entries:?}"));
+    assert_eq!(hit["level"], json!("warn"));
+    assert!(
+        hit["detail"].as_str().unwrap().contains("ddl agents sync"),
+        "{hit}"
+    );
+    assert_eq!(hit["fix"], json!("ddl agents sync"));
+}
+
+/// Captured guide is evaluated on committed content: with `source=captured`
+/// doctor runs no tool subprocess, so a shim that fails everything still
+/// leaves the committed guide passing.
+#[test]
+fn stubs_captured_guide_is_evaluated_on_committed_content() {
+    let f = inst_fixture();
+    // A shim that exits 64 for every invocation: any subprocess run would
+    // surface as a finding or an unverified annotation.
+    let bin = f.0.path().join("broken-bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    write_exec(&bin, "wai", "exit 64");
+    scope_wai(f.root());
+    write_stub(f.root(), "wai", "captured", &stub_sha(WAI_STUB_PROSE));
+    let entries = inst_blocks_on_path(f.root(), &shim_path(&bin));
+    assert!(
+        entries
+            .iter()
+            .all(|e| !e["detail"].as_str().is_some_and(|d| d.contains("wai"))),
+        "a captured guide passes on its committed content, no subprocess: {entries:?}"
+    );
+}
+
+/// Not-installed annotation path: an `agents-doc` stub in a repo whose
+/// `wai` binary is unreachable is reported together with "not installed"
+/// and carries no fix hint that would need the missing binary.
+#[test]
+fn stubs_not_installed_stub_reports_state_without_binary_fix() {
+    let f = inst_fixture();
+    scope_wai(f.root());
+    write_stub(f.root(), "wai", "agents-doc", &stub_sha(WAI_AGENTS_DOC));
+    let entries = inst_blocks_on_path(f.root(), &path_without("wai"));
+    let hit = entries
+        .iter()
+        .find(|e| e["detail"].as_str().is_some_and(|d| d.contains("wai")))
+        .unwrap_or_else(|| panic!("expected a not-installed finding: {entries:?}"));
+    assert_eq!(hit["level"], json!("warn"));
+    assert!(
+        hit["detail"].as_str().unwrap().contains("not installed"),
+        "{hit}"
+    );
+    assert!(
+        hit.get("fix").is_none(),
+        "no fix hint may require the missing binary: {hit}"
     );
 }

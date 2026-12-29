@@ -464,3 +464,132 @@ fn gc_sync_records_environments() {
         "syncing an unchanged environment is byte-identical"
     );
 }
+
+// ===================== stubs_ (openspec add-agent-doc-stubs, task 2.3)
+// =====================
+// Scenario: Gc removes orphaned stubs
+// WHEN `ddl gc` garbage-collects the last reference of a tool
+// THEN the tool's project guide stub and global skill stub are removed in
+// the same gc pass; a kept tool's stubs and a captured guide survive.
+
+/// Seed a global `<tool>-guide` skill stub in the sandboxed HOME the way
+/// `ddl agents sync --global` would (genesis helper, ddl-owned stamp).
+fn seed_global_stub(home: &Path, tool: &str) -> PathBuf {
+    let skills = home.join(".claude").join("skills");
+    std::fs::create_dir_all(&skills).unwrap();
+    genesis::aix::install(
+        &genesis::aix::StubParams {
+            tool: tool.to_string(),
+            skill: format!("{tool}-guide"),
+            guide_command: format!("{tool} agents-doc"),
+            version: "9.9.9".to_string(),
+            content_sha256: "a".repeat(64),
+            installer: genesis::aix::InstallIdentity::new("ddl", "9.9.9"),
+        },
+        &skills,
+        false,
+        false,
+    )
+    .expect("seed global stub");
+    skills.join(format!("{tool}-guide.md"))
+}
+
+#[test]
+fn gc_stubs_remove_orphaned_stubs_in_same_pass() {
+    let temp = tempfile::tempdir().unwrap();
+    let home = temp.path().join("ddl-home");
+    let store = store::store_root(&home);
+    let repo = temp.path().join("repo");
+    std::fs::create_dir_all(&repo).unwrap();
+
+    // Two stray tools gc will fully collect; one carries an agents-doc
+    // stub, the other a captured guide.
+    let zz_archive = tar_gz(&[("zz-gc-fixture", &fixture_binary(b"zz"))]);
+    let zz_sha = sha256_hex(&zz_archive);
+    let yy_archive = tar_gz(&[("yy-gc-fixture", &fixture_binary(b"yy"))]);
+    let yy_sha = sha256_hex(&yy_archive);
+    let wai_archive = tar_gz(&[("wai", &fixture_binary(b"kept"))]);
+    let wai_sha = sha256_hex(&wai_archive);
+    let server = FixtureServer::serve(vec![
+        ("/zz-gc-fixture-9.9.9.tar.gz", zz_archive),
+        ("/yy-gc-fixture-9.9.9.tar.gz", yy_archive),
+        ("/wai-2026.12.2.tar.gz", wai_archive),
+    ]);
+    install_entry(&store, &server, "zz-gc-fixture", "9.9.9", &zz_sha);
+    install_entry(&store, &server, "yy-gc-fixture", "9.9.9", &yy_sha);
+
+    // `wai` stays: the working-tree lock references its version.
+    git(&repo, &["init"]);
+    write_lock(
+        &repo,
+        "wai",
+        "2026.12.2",
+        &server.url("/wai-2026.12.2.tar.gz"),
+        &wai_sha,
+    );
+    commit(&repo, "lock the kept version", None);
+    install_entry(&store, &server, "wai", "2026.12.2", &wai_sha);
+    store::record_environment(&home, &repo.join(".ddl/tools.lock")).unwrap();
+
+    // Project guides: agents-doc stubs for zz and wai, a captured guide
+    // for yy. Global skill stubs for zz and wai.
+    let agents_dir = repo.join(".ddl").join("agents");
+    std::fs::create_dir_all(&agents_dir).unwrap();
+    for (tool, body) in [
+        ("zz-gc-fixture", "# zz stub body\n"),
+        ("wai", "# wai stub body\n"),
+    ] {
+        dulce_de_leche::agent_docs::write_guide(
+            &agents_dir,
+            &dulce_de_leche::agent_docs::Guide::from_agents_doc(tool, body, "9.9.9"),
+        )
+        .unwrap();
+    }
+    dulce_de_leche::agent_docs::write_guide(
+        &agents_dir,
+        &dulce_de_leche::agent_docs::Guide::from_captured("yy-gc-fixture", "captured body", None),
+    )
+    .unwrap();
+    let zz_global = seed_global_stub(&home, "zz-gc-fixture");
+    let wai_global = seed_global_stub(&home, "wai");
+    assert!(zz_global.exists() && wai_global.exists(), "seed re-check");
+
+    // `ddl gc` end to end: HOME sandboxed so the removal walks this
+    // fixture's store, registry, and agent dirs only.
+    let mut cmd = Command::cargo_bin("ddl").unwrap();
+    common::clean_ddl_env_assert(&mut cmd);
+    common::clean_git_env(&mut cmd);
+    cmd.env("HOME", &home);
+    cmd.env("DDL_HOME", &home);
+    cmd.current_dir(&repo);
+    cmd.arg("gc");
+    let output = cmd.assert().success().get_output().stdout.clone();
+    let text = String::from_utf8_lossy(&output);
+
+    assert!(
+        text.contains(&format!("dropped zz-gc-fixture 9.9.9 {}", current_target())),
+        "the stray entry is dropped:\n{text}"
+    );
+    assert!(
+        !repo.join(".ddl/agents/zz-gc-fixture.md").exists(),
+        "the gc'd tool's project stub is removed"
+    );
+    assert!(
+        !zz_global.exists(),
+        "the gc'd tool's global skill stub is removed"
+    );
+    assert!(
+        text.contains("removed stub"),
+        "the removal is reported:\n{text}"
+    );
+    let yy_guide = repo.join(".ddl/agents/yy-gc-fixture.md");
+    assert!(yy_guide.exists(), "the captured guide survives");
+    assert!(
+        text.contains("retained captured guide"),
+        "captured retention is reported:\n{text}"
+    );
+    assert!(
+        repo.join(".ddl/agents/wai.md").exists() && wai_global.exists(),
+        "a kept tool's stubs survive gc"
+    );
+}
