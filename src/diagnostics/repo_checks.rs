@@ -1042,8 +1042,9 @@ fn leftover_entries(dir: &Path) -> String {
 /// not finished); otherwise a locked version meeting the tool's floor WARNs
 /// toward `ddl migrate`, a version below it reports informationally
 /// (advisory, renders pass-level) naming the floor. A leftover
-/// `versions.ddl.toml` beside `.ddl/tools.toml` warns; a root with every
-/// relocatable tool moved and the pins file retired passes.
+/// `versions.ddl.toml` beside `.ddl/tools.toml` warns — except in the self
+/// source repo, where `src/manifest.rs` embeds the pins at build time; a
+/// root with every relocatable tool moved and the pins file retired passes.
 pub struct RepoRootCleanCheck;
 
 impl DoctorCheck for RepoRootCleanCheck {
@@ -1065,7 +1066,13 @@ impl DoctorCheck for RepoRootCleanCheck {
             .flatten();
         let mut findings = Vec::new();
 
-        if root.join("versions.ddl.toml").exists() && root.join(".ddl/tools.toml").exists() {
+        // The self source repo embeds the pins at build time
+        // (`src/manifest.rs` include_str!) — there the file is required,
+        // never legacy.
+        if root.join("versions.ddl.toml").exists()
+            && root.join(".ddl/tools.toml").exists()
+            && !crate::dot_ddl::is_self_source_repo(&root)
+        {
             findings.push(LintResult::with_fix(
                 "versions.ddl.toml still pins tools at the root while .ddl/tools.toml is the \
                  tracked pin source — retire the legacy pins file with ddl migrate",

@@ -140,7 +140,7 @@ pre-push: fmt-check lint test
 # no-op. A clone that has not run `ddl migrate --local` yet still points at
 # the legacy path — run that first (the relocation commit body names it).
 hooks:
-    git config core.hooksPath .beads/hooks
+    git config core.hooksPath .ddl/beads/hooks
     bd hooks install --beads || true
     bd hooks list
 

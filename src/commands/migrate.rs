@@ -104,6 +104,12 @@ fn print_relocation(outcome: &crate::dot_ddl::RelocationOutcome) {
                 differing.join(", ")
             );
         }
+        crate::dot_ddl::PinReport::KeptSelf => {
+            println!(
+                "  kept versions.ddl.toml — ddl's own fleet-pin source: src/manifest.rs \
+                 embeds it at build time (include_str!)"
+            );
+        }
         crate::dot_ddl::PinReport::KeptNoDeclaration => {
             println!(
                 "  kept versions.ddl.toml — no .ddl/tools.toml declaration exists yet \

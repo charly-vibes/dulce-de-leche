@@ -66,6 +66,22 @@ spelling, but the repo is always the third column):
 This table lists only the tools whose binary and crate names mismatch and is
 drift-tested in `tests/tool_registry_drift.rs`.
 
+## When to use
+
+- Use `ddl` when you set up or maintain charly-vibes tool repos and want one
+  command to install, configure, diagnose, and upgrade the whole 19-tool
+  fleet.
+- Use `ddl` when onboarding a clean macOS, Linux, or Windows machine:
+  `ddl init` installs every tool at its pinned version and wires its config.
+- Use `ddl` in CI to keep installs pinned and drift-checked
+  (`ddl doctor --strict`).
+
+**Don't use it when** you only need one specific tool — install that tool
+directly (`brew install <tool>` / `cargo install <crate>`). `ddl` assumes
+your repos adopt the charly-vibes conventions: a `.ddl/` directory, managed
+agent-doc blocks in `AGENTS.md`, and pinned CI installs (§4 of
+[standardization](docs/standardization.md)).
+
 ## Installation
 
 ```bash
@@ -107,6 +123,18 @@ ddl upgrade
 # See full documentation
 ddl --help
 ```
+
+## Common workflows
+
+1. **Bootstrap a clean machine** — `ddl init --yes` → every managed tool
+   installed at its locked version and configured; `ddl status` renders the
+   health matrix and writes the repo status record.
+2. **Diagnose drift** — `ddl doctor` → one finding per problem, each naming
+   a fix command; `ddl doctor --strict` exits non-zero so CI and fleet
+   sweeps can gate on it.
+3. **Upgrade the fleet** — `ddl upgrade` → the lock moves to the fleet pins;
+   `ddl upgrade <tool> --latest --reason "canary …"` locks a newer release
+   as a declared divergence instead.
 
 ## The problem
 
@@ -231,6 +259,32 @@ decisions ([DDL-ei3]). Upstream release coverage is tracked in
 | `ddl agents status` | Stub currency report (`current`/`stale`/`missing`/`captured`, `--json`) |
 | `ddl agents sync` | Refresh guide stubs under `.ddl/agents/` (`--global` installs skill stubs machine-wide) |
 | `ddl agents remove` | Remove ddl-installed guide and skill stubs only |
+
+## FAQ
+
+### Do I need this if I only use one charly-vibes tool?
+No — install that tool directly. `ddl` pays off once you maintain several
+fleet repos or bring up fresh machines.
+
+### What does ddl write or modify?
+`.ddl/` (manifest, lock, relocated tool state, agent guides), per-tool
+config directories, managed blocks in `AGENTS.md`, and — on
+`ddl init --gates` — lefthook/git gate wiring. Legacy root state moves into
+`.ddl/` via `ddl migrate`; `ddl migrate --undo` rolls a relocation back.
+
+### How do I run it in CI?
+Pin the version (`.ddl/tools.toml`), install it in the workflow, and gate on
+`ddl doctor --strict`. `just ci` remains the single quality gate per repo.
+
+### Why does `ddl doctor` fail on a fresh clone?
+The bd database is machine-local and never committed. Run `just hooks` once
+per checkout to re-wire `core.hooksPath`, and `ddl migrate --local` after
+pulling a relocation commit. See
+[troubleshooting](docs/src/troubleshooting.md).
+
+### How do I disable a tool or opt out of the gates?
+`ddl init --tools <subset>` selects the toolset; the gates are plain
+lefthook config — remove the managed block in `lefthook.yml` to opt out.
 
 ## Project structure
 

@@ -413,6 +413,22 @@ pub(crate) enum PinReport {
     /// Kept: no `.ddl/tools.toml` exists to supersede the file (the
     /// `ddl sync` import still reads it to create the declaration).
     KeptNoDeclaration,
+    /// Kept: this repo compiles ddl itself — `src/manifest.rs` embeds
+    /// `versions.ddl.toml` via `include_str!`, so retiring the file would
+    /// break `cargo build` in ddl's own repository.
+    KeptSelf,
+}
+
+/// Whether `root` compiles ddl itself: its `Cargo.toml` declares the
+/// `dulce-de-leche` package, so `src/manifest.rs`'s
+/// `include_str!("../versions.ddl.toml")` makes the root pins file a
+/// build-time requirement. Migrate keeps the file beside a declaration and
+/// the root-clean check does not call it legacy.
+pub(crate) fn is_self_source_repo(root: &Path) -> bool {
+    let Ok(text) = std::fs::read_to_string(root.join("Cargo.toml")) else {
+        return false;
+    };
+    text.lines().any(|l| l.trim() == "name = \"dulce-de-leche\"")
 }
 
 /// The `core.hooksPath` rewrite (beads hooks, DDL-sl9 chain).
@@ -747,6 +763,9 @@ fn pins_decision(root: &Path) -> PinReport {
     let Ok(pins_text) = std::fs::read_to_string(root.join("versions.ddl.toml")) else {
         return PinReport::Absent;
     };
+    if is_self_source_repo(root) {
+        return PinReport::KeptSelf;
+    }
     let declared = std::fs::read_to_string(root.join(".ddl/tools.toml"))
         .ok()
         .and_then(|text| ToolsToml::parse(&text).ok())

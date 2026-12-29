@@ -390,6 +390,41 @@ fn legacy_pins_removed_once_declaration_exists_without_force() {
     );
 }
 
+/// dot-ddl / Relocation Migration / *Self pins source is kept*: a repo that
+/// compiles ddl itself (Cargo.toml package `dulce-de-leche`) embeds
+/// `versions.ddl.toml` at build time (`src/manifest.rs` include_str!), so
+/// migrate keeps the file even beside a declaration — retiring it broke
+/// `cargo build` in ddl's own repository.
+#[test]
+fn self_source_repo_keeps_versions_pins() {
+    let temp = repo_fixture(&[]);
+    let root = temp.path();
+    std::fs::write(
+        root.join("Cargo.toml"),
+        "[package]\nname = \"dulce-de-leche\"\n",
+    )
+    .unwrap();
+    std::fs::write(root.join(".ddl/tools.toml"), "[tools]\nwai = \"999.0.0\"\n").unwrap();
+    std::fs::write(
+        root.join("versions.ddl.toml"),
+        "[tools]\nwai = \"2026.11.17\"\n",
+    )
+    .unwrap();
+    commit_all(root, "fixture: self repo with declaration and pins");
+
+    let run = run_migrate(root, &["--force"]);
+    assert!(run.success, "migrate must succeed: {}", run.output);
+    assert!(
+        root.join("versions.ddl.toml").is_file(),
+        "the self source repo keeps its build-time pins file"
+    );
+    assert!(
+        run.output.contains("kept versions.ddl.toml"),
+        "the keep must be announced with the build-time reason, got:\n{}",
+        run.output
+    );
+}
+
 /// dot-ddl / Relocation Migration / *Re-run is a no-op*: a second run
 /// reports nothing to relocate and creates no commit.
 #[test]

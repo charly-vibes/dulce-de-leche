@@ -324,6 +324,42 @@ fn clean_legacy_pins_file_warns() {
     assert!(detail.contains("ddl migrate"), "names the fix: {detail}");
 }
 
+/// health / Self source repo: `versions.ddl.toml` beside `.ddl/tools.toml`
+/// in a repo whose Cargo.toml declares the `dulce-de-leche` package does
+/// NOT warn — `src/manifest.rs` embeds the pins via include_str! at build
+/// time, so the file is required, never legacy.
+#[test]
+fn clean_self_source_repo_pins_do_not_warn() {
+    let (temp, global_dir) = fixture(None);
+    std::fs::write(
+        temp.path().join("Cargo.toml"),
+        "[package]\nname = \"dulce-de-leche\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        temp.path().join("versions.ddl.toml"),
+        "[tools]\nwai = \"1.2.3\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        temp.path().join(".ddl/tools.toml"),
+        "[tools]\nwai = \"1.2.3\"\n",
+    )
+    .unwrap();
+
+    let repo = repo_checks(&mut ddl_doctor(temp.path(), global_dir.path()));
+    let findings = root_clean_findings(&repo);
+    assert_eq!(
+        findings.len(),
+        1,
+        "exactly the pass-level entry: {findings:?}"
+    );
+    assert_eq!(
+        findings[0]["level"], "pass",
+        "self source pins are not legacy: {findings:?}"
+    );
+}
+
 /// health / Clean root: no legacy state, no leftover pins file — the
 /// root-clean check passes (exactly one pass-level entry).
 #[test]
