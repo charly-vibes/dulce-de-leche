@@ -479,14 +479,25 @@ fn conflict_findings(root: &Path) -> Vec<LintResult> {
         .collect()
 }
 
-/// DDL-9kz.1: the session-close protocol span in AGENTS.md is ddl-owned.
-/// Missing markers → one warning; markers present but the body no longer
-/// matches [`crate::session_protocol_block`] → one drifted warning. A
-/// conforming span emits nothing.
+/// DDL-9kz.1: the session-close protocol in AGENTS.md is ddl-owned. A
+/// standalone span must match [`crate::session_protocol_block_for`] byte
+/// for byte; a missing span is fine when the merged DDL block carries the
+/// ritual (the progressive-agent-docs render folds it in and removes the
+/// standalone span) — detected by the heading plus the repo's relocation
+/// state's export command. Anything else → one warning naming the writer.
 fn session_protocol_finding(text: &str, root: &Path) -> Option<LintResult> {
     let start = crate::SESSION_PROTOCOL_MARKER;
     let end = "<!-- SESSION-PROTOCOL:END -->";
     let Some(begin) = text.find(start) else {
+        let merged = text.contains("## Session-close protocol (every harness, every session)")
+            && text.contains(if crate::bd_relocated(root) {
+                crate::RELOCATED_BD_EXPORT_LINE
+            } else {
+                crate::LEGACY_BD_EXPORT_LINE
+            });
+        if merged {
+            return None;
+        }
         return Some(LintResult::with_fix(
             "AGENTS.md missing the session-close protocol block — harnesses \
              that stop at the repo root never see the close ritual",
@@ -1258,7 +1269,7 @@ impl DoctorCheck for RepoCloseEvidenceCheck {
         let (total, vague) = close_evidence_stats(&jsonl);
         if total == 0 {
             return Ok(vec![LintResult::new(
-                "skipped: no closed bug/task closes in .beads/issues.jsonl",
+                "skipped: no closed bug/task closes in the issues.jsonl export",
                 Severity::Advisory,
             )]);
         }
@@ -1365,7 +1376,7 @@ impl DoctorCheck for RepoCommitCitationCheck {
         let (total, citing) = commit_citation_stats(&records);
         if total == 0 {
             return Ok(vec![LintResult::new(
-                "skipped: no closed bug/task closes in .beads/issues.jsonl",
+                "skipped: no closed bug/task closes in the issues.jsonl export",
                 Severity::Advisory,
             )]);
         }
@@ -1470,7 +1481,7 @@ impl DoctorCheck for RepoBugProvenanceCheck {
         let (total, unknown) = bug_provenance_stats(&records);
         if total == 0 {
             return Ok(vec![LintResult::new(
-                "skipped: no closed bugs in .beads/issues.jsonl",
+                "skipped: no closed bugs in the issues.jsonl export",
                 Severity::Advisory,
             )]);
         }

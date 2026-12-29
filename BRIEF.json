@@ -6,7 +6,7 @@
   "data": {
     "schema_version": "brief.v1",
     "as_of": "2026-12-29",
-    "generated_at": "2026-12-29T17:29:04.437669959Z",
+    "generated_at": "2026-12-29T17:37:52.820883452Z",
     "sources": [
       {
         "name": "beads",
@@ -18,7 +18,7 @@
       {
         "name": "git",
         "status": "present",
-        "observed_at": "2026-12-29T17:19:39Z",
+        "observed_at": "2026-12-29T17:29:36Z",
         "staleness": "fresh",
         "detail": null
       },
@@ -57,6 +57,12 @@
     "needs_retriage": [],
     "recent": [
       {
+        "sha": "99720f648b61e11e74b0368ceddf2c8a45cffccf",
+        "committed_at": "2026-12-29T17:29:36Z",
+        "subject": "gates + relocation follow-through: enforcement on, agent docs re-synced, status refreshed",
+        "outcome": null
+      },
+      {
         "sha": "06c30f2526823ed02cb8839f198e6ee28cb8bae2",
         "committed_at": "2026-12-29T17:19:39Z",
         "subject": "chore: init wai workspace",
@@ -79,12 +85,6 @@
         "committed_at": "2026-12-29T16:54:53Z",
         "subject": "housekeeping: commit pending whisper session note (resume-DDL-7gzo handoff entry)",
         "outcome": null
-      },
-      {
-        "sha": "d265a9ed4b3d19731c6a5a05cc572a5850dcc7c3",
-        "committed_at": "2026-12-29T16:54:41Z",
-        "subject": "whisper: adopt Format:1 entries, truncate token-shaped references; drop resolved conflict files",
-        "outcome": null
       }
     ],
     "health": {
@@ -100,8 +100,8 @@
         "recent": 195
       }
     },
-    "head_sha": "06c30f2526823ed02cb8839f198e6ee28cb8bae2",
-    "source_hash": "7a6f1046d08113793956e96021378a471fd5be7be5bbf7d0e94c58212f2e700b",
+    "head_sha": "99720f648b61e11e74b0368ceddf2c8a45cffccf",
+    "source_hash": "bcf3ea40b65166fa4abc9f43158efa31cc3d2c36ffc8a517b3c89b03820a5076",
     "warnings": [
       {
         "source": "beads",

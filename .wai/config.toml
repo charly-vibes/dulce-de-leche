@@ -1,9 +1,0 @@
-plugins = []
-
-[project]
-name = "dulce-de-leche"
-version = "2026.11.17"
-description = ""
-tool_commit = "5a9a135"
-
-[llm]

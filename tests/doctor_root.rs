@@ -324,6 +324,39 @@ fn clean_legacy_pins_file_warns() {
     assert!(detail.contains("ddl migrate"), "names the fix: {detail}");
 }
 
+/// health / Merged session ritual: when the merged DDL block carries the
+/// session-close ritual (heading + the relocation state's export command)
+/// and no standalone span exists, the session-close check passes — the
+/// progressive-agent-docs render folds the ritual into the merged block
+/// and removes the standalone span (DDL-9kz.1 + agent-docs merge).
+#[test]
+fn merged_session_ritual_satisfies_session_close_check() {
+    let (temp, global_dir) = fixture(None);
+    std::fs::create_dir_all(temp.path().join(".ddl/beads")).unwrap();
+    std::fs::write(
+        temp.path().join("AGENTS.md"),
+        "# Repo\n\n\
+         <!-- DDL:START -->\n\
+         ## Session-close protocol (every harness, every session)\n\n\
+         4. Export the tracker: \
+         `bd export -o .ddl/beads/issues.jsonl && git add .ddl/beads/issues.jsonl && git commit`\n\
+         <!-- DDL:END -->\n",
+    )
+    .unwrap();
+
+    let repo = repo_checks(&mut ddl_doctor(temp.path(), global_dir.path()));
+    let blocks = repo
+        .iter()
+        .filter(|i| i["check"] == "ddl.repo.blocks")
+        .collect::<Vec<_>>();
+    assert_eq!(blocks.len(), 1, "the check always renders: {blocks:?}");
+    let detail = blocks[0]["detail"].as_str().unwrap_or("");
+    assert!(
+        !detail.contains("session-close protocol block"),
+        "the merged ritual satisfies the check: {detail}"
+    );
+}
+
 /// health / Self source repo: `versions.ddl.toml` beside `.ddl/tools.toml`
 /// in a repo whose Cargo.toml declares the `dulce-de-leche` package does
 /// NOT warn — `src/manifest.rs` embeds the pins via include_str! at build

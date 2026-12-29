@@ -2,13 +2,13 @@
   "ok": true,
   "envelope_version": "0.1",
   "schema_version": "repo-status.v1",
-  "generated_at": "2026-12-29T17:29:05.987184953+00:00",
+  "generated_at": "2026-12-29T17:37:53.835299327+00:00",
   "header": "Repo status record — produced by ddl (ddl status --refresh); the generated_at timestamp is the write stamp of this record, and this file (.ddl/status.json) is the single source of truth for repo status. Hand-written status documents are not authoritative.",
   "data": {
     "feeds": [
       {
         "name": "podras",
-        "observed_at": "2026-12-29T17:29:05.030978233+00:00",
+        "observed_at": "2026-12-29T17:37:53.298571244+00:00",
         "staleness": "fresh",
         "payload": {
           "cli_version": "0.5.1",
@@ -20,8 +20,8 @@
               "updated_at": "2026-11-18T21:37:03.806048164Z"
             },
             "focus": [],
-            "generated_at": "2026-12-29T17:29:04.713362691Z",
-            "head_sha": "06c30f2526823ed02cb8839f198e6ee28cb8bae2",
+            "generated_at": "2026-12-29T17:37:52.981032883Z",
+            "head_sha": "99720f648b61e11e74b0368ceddf2c8a45cffccf",
             "health": {
               "basis": "none",
               "owner": "charly",
@@ -35,6 +35,12 @@
             "parked": [],
             "purpose_lite": "dulce-de-leche (ddl) — orchestrator that installs, configures, and updates every charly-vibes tool",
             "recent": [
+              {
+                "committed_at": "2026-12-29T17:29:36Z",
+                "outcome": null,
+                "sha": "99720f648b61e11e74b0368ceddf2c8a45cffccf",
+                "subject": "gates + relocation follow-through: enforcement on, agent docs re-synced, status refreshed"
+              },
               {
                 "committed_at": "2026-12-29T17:19:39Z",
                 "outcome": null,
@@ -58,16 +64,10 @@
                 "outcome": null,
                 "sha": "4e3ad60a4650ca9caa3d5e6a2792793080c21cea",
                 "subject": "housekeeping: commit pending whisper session note (resume-DDL-7gzo handoff entry)"
-              },
-              {
-                "committed_at": "2026-12-29T16:54:41Z",
-                "outcome": null,
-                "sha": "d265a9ed4b3d19731c6a5a05cc572a5850dcc7c3",
-                "subject": "whisper: adopt Format:1 entries, truncate token-shaped references; drop resolved conflict files"
               }
             ],
             "schema_version": "brief.v1",
-            "source_hash": "7a6f1046d08113793956e96021378a471fd5be7be5bbf7d0e94c58212f2e700b",
+            "source_hash": "bcf3ea40b65166fa4abc9f43158efa31cc3d2c36ffc8a517b3c89b03820a5076",
             "sources": [
               {
                 "detail": ".beads/issues.jsonl does not exist",
@@ -79,7 +79,7 @@
               {
                 "detail": null,
                 "name": "git",
-                "observed_at": "2026-12-29T17:19:39Z",
+                "observed_at": "2026-12-29T17:29:36Z",
                 "staleness": "fresh",
                 "status": "present"
               },
@@ -133,7 +133,7 @@
       },
       {
         "name": "bd",
-        "observed_at": "2026-12-29T17:29:05.574878880+00:00",
+        "observed_at": "2026-12-29T17:37:53.621239981+00:00",
         "staleness": "fresh",
         "payload": [
           {
@@ -3905,19 +3905,19 @@
       },
       {
         "name": "git",
-        "observed_at": "2026-12-29T17:29:05.585307044+00:00",
+        "observed_at": "2026-12-29T17:37:53.634146066+00:00",
         "staleness": "fresh",
         "payload": {
-          "ahead": 6,
+          "ahead": 7,
           "behind": 0,
           "branch": "main",
-          "dirty_files": 19,
+          "dirty_files": 9,
           "upstream_detail": null
         }
       },
       {
         "name": "openspec",
-        "observed_at": "2026-12-29T17:29:05.987167144+00:00",
+        "observed_at": "2026-12-29T17:37:53.835283892+00:00",
         "staleness": "fresh",
         "payload": {
           "active_changes": 10,
