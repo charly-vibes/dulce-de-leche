@@ -289,6 +289,36 @@ version, source, content sha) and is regenerated when the locked version
 changes. ddl never edits what a tool says about itself — guides are copied
 or captured, never rewritten.
 
+**Guide stubs** (add-agent-doc-stubs). When a guide's source is `agents-doc`,
+the committed guide becomes a stub: pointer prose naming the
+`<tool> agents-doc` command plus the provenance footer stamp, which carries
+the resolved version and the content sha256 of that version's full guide.
+The full guide is not committed — an agent that needs it runs
+`<tool> agents-doc`. A guide whose source is `captured` keeps full committed
+content: it has no live source to re-derive it from. On a version change,
+`ddl sync` runs the tool's `agents-doc` once, computes the new content sha,
+and writes a stub stamped with the new version and sha; the stub replaces a
+captured guide the same way once the tool implements `agents-doc`.
+
+Stub currency is checked by `ddl agents status` (`--json` supported): it
+re-hashes the resolved tool's `agents-doc` output and compares against the
+stamp, reporting one verdict per tool — `current`, `stale`, `missing` (no
+guide file), or `captured` (no subprocess is run) — or a not-installed
+annotation when the resolved binary cannot be run. Stubs are advisory
+pointers; this check, shared by `ddl doctor` (a stale stub is a warning
+naming `ddl agents sync`), is the only enforcement point.
+
+`ddl agents remove [--tool]` deletes only ddl-installed stubs — project
+guides and global skill stubs — never captured guides, foreign skill files,
+or prose. It is bound to the tool lifecycle: `ddl gc` removes the stubs of
+the tools it garbage-collects, so uninstalling a tool cannot leave orphan
+pointers. `ddl agents sync --global` opt-in installs `<tool>-guide` stubs
+into the agent skill directories found on the machine (`--dry-run`,
+`--json`; refuses to replace a same-named file ddl does not own unless
+`--force`). Project-scope sync stays the default, and it is all `ddl init`
+runs. The root block and the session-close ritual are unchanged — stub
+guides never hold always-on lines, so the measurement gate is unaffected.
+
 **Always-on sources.** A tool's always-on lines come from the `always`
 section of its `agents-doc` output or, for tools ddl cannot change, from
 lines ddl's registry owns (`src/platform/tool.rs`): bd's registry lines are
