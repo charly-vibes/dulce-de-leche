@@ -1498,7 +1498,7 @@ fn bug_provenance_message(total: usize, unknown: usize) -> String {
 ///
 /// - malformed `pretender.toml`: `ddl init --gates` refuses it (the
 ///   testaruda#111 posture); doctor must not pretend it reads.
-/// - `check.mode` other than `gate`: boundary findings only hard-fail in
+/// - `mode` other than `gate`: boundary findings only hard-fail in
 ///   gate mode; tiered silently degrades to advisory.
 /// - no `[[boundaries]]` table: the rule is undeclared.
 /// - `[[boundaries]]` declared but `src/features`/`src/core` absent: the
@@ -1560,16 +1560,18 @@ impl DoctorCheck for RepoEnforcementCheck {
         let parsed = parsed.unwrap();
 
         let mut findings = Vec::new();
+        // The live knob is [pretender].mode (PretenderSection); there is
+        // no [check] table in the schema.
         let mode = parsed
-            .get("check")
+            .get("pretender")
             .and_then(|c| c.get("mode"))
             .and_then(|m| m.as_str());
         if mode != Some("gate") {
             findings.push(LintResult::with_fix(
                 format!(
-                    "boundary enforcement inactive: check.mode is {} — findings only hard-fail in gate mode",
-                    mode.map(|m| format!("`{m}`")).unwrap_or_else(|| "unset".into())
-                ),
+                    "boundary enforcement inactive: mode is {} — findings only hard-fail in gate mode",
+                    mode.map(|m| format!("`{m}`")).unwrap_or_else(|| "unset".into()))
+                ,
                 Severity::Warning,
                 "set mode = \"gate\" in pretender.toml, or rerun ddl init --gates",
             ));
