@@ -428,7 +428,8 @@ pub(crate) fn is_self_source_repo(root: &Path) -> bool {
     let Ok(text) = std::fs::read_to_string(root.join("Cargo.toml")) else {
         return false;
     };
-    text.lines().any(|l| l.trim() == "name = \"dulce-de-leche\"")
+    text.lines()
+        .any(|l| l.trim() == "name = \"dulce-de-leche\"")
 }
 
 /// The `core.hooksPath` rewrite (beads hooks, DDL-sl9 chain).

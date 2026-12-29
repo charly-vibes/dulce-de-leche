@@ -1285,8 +1285,7 @@ pub fn sync_agents(repo_root: &std::path::Path) -> Result<SyncReport, crate::err
         // distinct managed blocks (wai's main + `WAI:REFLECT:REF`), and
         // their bodies differ by design — identical-check and duplicate
         // removal apply within one name, never across names.
-        let mut by_name: std::collections::BTreeMap<&str, Vec<&RootBlock>> =
-            Default::default();
+        let mut by_name: std::collections::BTreeMap<&str, Vec<&RootBlock>> = Default::default();
         for block in group {
             by_name.entry(block.name.as_str()).or_default().push(block);
         }
@@ -1301,9 +1300,7 @@ pub fn sync_agents(repo_root: &std::path::Path) -> Result<SyncReport, crate::err
         let mut captured_this_tool = false;
         let guide = existing.iter().find(|g| g.tool == *tool);
         for name_group in by_name.values() {
-            if !captured_this_tool
-                && !existing.iter().any(|g| g.tool == *tool)
-            {
+            if !captured_this_tool && !existing.iter().any(|g| g.tool == *tool) {
                 captured.push(Guide::from_captured(
                     tool,
                     &name_group[0].body,
