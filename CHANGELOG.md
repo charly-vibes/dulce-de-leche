@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Beads store back at `.beads/`**: the `.ddl/beads/` relocation
+  (DDL-3jm9.1–.6) is reverted — bd's native layout returns, and with it the
+  DDL-3jm9 bug class disappears. Doctor's beads checks, the instrumentation
+  scoping and the hook chain judge `.beads/` directly; the tracked export is
+  `.beads/issues.jsonl` (force-added past the global ignore), and the
+  committed `.ddl/beads/` shims and export are gone. `just hooks` wires
+  `core.hooksPath` to `.beads/hooks`.
+
+### Removed
+
+- **`ddl gates standard`** (the DDL-khio machinery): the command, the
+  `.ddl/standard.toml` acceptance store, the `ddl-standard` pre-push hook,
+  the `standard` CI recipe, and the standardization section that specified
+  them. The doctor `ddl.repo.*` checks all stay; `ddl.repo.gates` no longer
+  consults acceptances. The guide-stub form (`add-agent-doc-stubs`) and the
+  session-close ritual are unchanged.
+
 ## [0.16.0] - 2026-12-28
 
 ### Added

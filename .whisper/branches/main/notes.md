@@ -525,3 +525,4 @@
   Constraints: pushes to fleet/consumer repos need fresh operator words (WAI rule); arltificial/akielbowicz CI cannot verify until billing fixed.
   
   Next action: operator browser-merges record.yml bumps when filed; owner fixes Actions billing on both accounts; optional Allow-auto-merge toggle (DDL-ub79).
+- 2026-12-23T10:14:54Z [id:40c7c38c26afa19ca2fc37d7379dad4d5fe9b8b3beba0842aeeaa93de2b6eb8f] HEAD 7b7a0b8 (mislabeled 'lock: fix...') arrastra ediciones pre-existentes del usuario: .gitignore AGENTS.md CLAUDE.md .claude/settings.json store.rs — preservadas pero mal atribuidas; NO revertir. Ediciones reales de DDL-ajw viven en cb8b7bf y 33f235e.
