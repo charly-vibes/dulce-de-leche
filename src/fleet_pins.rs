@@ -23,7 +23,10 @@ use serde::Serialize;
 use crate::error::{DdlError, Result};
 
 /// Where the fleet pins are published next to `compatibility.json`.
-pub const PUBLISHED_URL: &str = "https://charly-vibes.github.io/ddl/fleet-pins.toml";
+// The Pages site serves at /<repo-name>/ — project sites have no /ddl/
+// alias, so the short form 404s and every consumer silently fell back to
+// the cache/embedded links (observed 2026-12-29 releasing 0.16.0).
+pub const PUBLISHED_URL: &str = "https://charly-vibes.github.io/dulce-de-leche/fleet-pins.toml";
 
 /// Cache file name inside the ddl home (`.ddl/`) directory, beside
 /// `compatibility-cache.json`.
